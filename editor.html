@@ -733,8 +733,17 @@ function drawElement(element) {
   ctx.fillStyle = element.fill || "transparent";
   ctx.lineWidth = element.lineWidth || 2;
 
-  if (element.type === "rectangle" || element.type === "room") {
+  if (element.type === "rectangle") {
     ctx.strokeRect(element.x, element.y, elementWidth, elementHeight);
+  }
+
+  else if (element.type === "room") {
+    /* The stored rectangle is the clear inside face. Draw its outer face too. */
+    var wallOffset = (typeof getRoomWallThicknessMetres === "function"
+      ? getRoomWallThicknessMetres(element) : 0.15) * SCALE;
+    ctx.strokeRect(element.x, element.y, elementWidth, elementHeight);
+    ctx.strokeRect(element.x - wallOffset, element.y - wallOffset,
+      elementWidth + wallOffset * 2, elementHeight + wallOffset * 2);
   }
 
   else if (element.type === "circle") {
@@ -1289,6 +1298,16 @@ canvas.addEventListener("pointercancel", function() {
   renderCanvas();
 });
 
+/* ---------- SHARED ARCHITECTURAL WALL GEOMETRY ---------- */
+function getRoomWallThicknessMetres(room) {
+  if (Number.isFinite(Number(room.wallThicknessMetres)) && Number(room.wallThicknessMetres) > 0) {
+    return Number(room.wallThicknessMetres);
+  }
+  var storedThickness = Number(room.wallThickness);
+  if (!Number.isFinite(storedThickness) || storedThickness <= 0) return 0.15;
+  return storedThickness > 1 ? storedThickness / 100 : storedThickness;
+}
+
 /* ---------- ROOM GENERATOR ---------- */
 
 function createRoomFromInputs(clearExisting) {
@@ -1321,10 +1340,12 @@ function createRoomFromInputs(clearExisting) {
     name: "Room " + roomCounter,
     x: 100 + (roomCounter - 1) * 35,
     y: 100 + (roomCounter - 1) * 35,
+    /* Stored room dimensions are clear inside dimensions. Thickness input is cm. */
     width: length * SCALE,
     height: width * SCALE,
     wallHeight: wallHeight,
-    wallThickness: wallThickness,
+    wallThickness: wallThickness / 100,
+    wallThicknessMetres: wallThickness / 100,
     rotation: 0,
     area: length * width
   };
@@ -1530,14 +1551,27 @@ function updateEstimate() {
     return;
   }
 
-  var totalArea = rooms.reduce(function(total, room) {
-    return total + (Number(room.area) || 0);
-  }, 0);
+  var totalArea = 0;
+  var totalWallVolume = 0;
+  var totalGrossPlasterArea = 0;
+
+  rooms.forEach(function(room) {
+    var insideLength = Math.abs(Number(room.width) || 0) / SCALE;
+    var insideWidth = Math.abs(Number(room.height) || 0) / SCALE;
+    var wallHeight = Number(room.wallHeight) || 0;
+    var thickness = getRoomWallThicknessMetres(room);
+    var perimeter = 2 * (insideLength + insideWidth);
+    totalArea += insideLength * insideWidth;
+    totalWallVolume += perimeter * wallHeight * thickness;
+    totalGrossPlasterArea += perimeter * wallHeight * 2;
+  });
 
   output.innerHTML =
     "<b>Rooms:</b> " + rooms.length +
-    "<br><b>Total floor area:</b> " + totalArea.toFixed(2) + " m²" +
-    "<br><span class='small'>Conceptual area only. This is not a contractor quotation.</span>";
+    "<br><b>Clear floor area:</b> " + totalArea.toFixed(2) + " m²" +
+    "<br><b>Gross wall volume:</b> " + totalWallVolume.toFixed(2) + " m³" +
+    "<br><b>Gross plaster area (both faces):</b> " + totalGrossPlasterArea.toFixed(2) + " m²" +
+    "<br><span class='small'>Preliminary quantities only. Openings, wall intersections, block size, mortar joints and waste are not yet included. Not a contractor quotation.</span>";
 }
 
 var calculateButton = document.getElementById("calculate");
