@@ -265,3 +265,12 @@ Add an entry for each meaningful test:
 
 **Roadmap owner:** MONCAD project  
 **Working principle:** Build carefully, test honestly, document decisions, and protect the working version.
+
+### Initial code audit — 30 November 2026
+
+- Confirmed the current editor identifies itself as MONCAD Version 4 and contains the Architecture workspace, room generator, room labels, automatic room dimensions and a compact-ribbon layout layer.
+- Confirmed the reported room-dimension movement defect in the code: room dimensions are separate canvas elements linked through `roomId`, while the drag handler originally moved only the selected room.
+- **Repair committed to the development branch:** the room drag handler now translates the four associated dimension endpoints whenever that room moves. Room labels are drawn relative to the room and therefore redraw at the new position.
+- **Status: Testing required.** The source change was committed, but no browser/device runtime test has yet been performed. Verify room movement, all four dimensions, labels, saving/reopening and undo behavior before marking this repair Completed.
+- The editor includes several successive CSS refinement layers for the ribbon and workspace. Review their cascade before making further layout changes; avoid adding another broad override without checking existing rules.
+- The editor file contains a large embedded welcome image. Preserve it during edits unless there is a deliberate asset optimization task.
