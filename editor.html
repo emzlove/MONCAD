@@ -431,7 +431,7 @@ const GRID_SIZE = 20;
 const toolGroups = [
   {name:"Standard & Quick Access", icon:"▣", tools:[]},
   {name:"Draw", icon:"✎", tools:[["↖","Select","select"],["╱","Line","line"],["⌁","Curve","curve"],["▭","Rectangle","rectangle"],["↔","Double Line","double-line"],["○","Circle","circle"],["⬡","Polygon","planned-polygon"],["▰","Wall","wall"],["▢","Room","room"],["🚪","Door","door"],["▥","Window","window"],["▤","Stairs","stairs"],["▦","Column","column"]]},
-  {name:"Modify", icon:"✥", tools:[["✥","Move","move"],["↻","Rotate","planned-rotate"],["▣","Copy","planned-copy"],["↔","Resize","planned-resize"],["⇋","Mirror","planned-mirror"],["⌫","Delete","delete"]]},
+  {name:"Modify", icon:"✥", tools:[["✥","Move","move"],["↻","Rotate","rotate"],["▣","Copy","copy"],["↔","Resize","resize"],["⇋","Mirror","mirror"],["⌫","Delete","delete"]]},
   {name:"Layers", icon:"▤", tools:[["▤","Layer Manager","planned-layers"]]},
   {name:"Properties", icon:"⚙", tools:[["⚙","Element Properties","planned-properties"]]},
   {name:"Styles", icon:"◈", tools:[["◈","Style Manager","planned-styles"]]},
@@ -764,7 +764,54 @@ function buildRibbon() {
   }
 }
 
+function applySelectedModifyCommand(command) {
+  if (!selectedElement) {
+    setStatus("Select an object first, then choose " + command);
+    return;
+  }
+  var item = selectedElement;
+  var value;
+  if (command === "copy") {
+    recordProjectHistory();
+    duplicateSelected();
+    return;
+  }
+  if (command === "rotate") {
+    value = Number(window.prompt("Rotation angle in degrees:", "90"));
+    if (!Number.isFinite(value)) { setStatus("Rotation cancelled"); return; }
+    recordProjectHistory();
+    item.rotation = (Number(item.rotation) || 0) + value;
+    setStatus("Object rotated " + value + " degrees");
+  } else if (command === "resize") {
+    value = Number(window.prompt("New scale percentage:", "100"));
+    if (!Number.isFinite(value) || value <= 0 || value > 1000) {
+      setStatus("Enter a scale above 0% and up to 1000%");
+      return;
+    }
+    recordProjectHistory();
+    var factor = value / 100;
+    ["width", "height", "w", "h", "radius", "lineGap"].forEach(function(key) {
+      if (Number.isFinite(Number(item[key]))) item[key] = Number(item[key]) * factor;
+    });
+    if (Number.isFinite(Number(item.x2))) item.x2 = item.x + (item.x2 - item.x) * factor;
+    if (Number.isFinite(Number(item.y2))) item.y2 = item.y + (item.y2 - item.y) * factor;
+    setStatus("Object resized to " + value + "%");
+  } else if (command === "mirror") {
+    recordProjectHistory();
+    item.mirrorX = !item.mirrorX;
+    setStatus(item.mirrorX ? "Object mirrored horizontally" : "Mirror reversed");
+  }
+  updateInspector();
+  updateEstimate();
+  renderCanvas();
+}
+
 function activateTool(tool) {
+  if (["rotate", "copy", "resize", "mirror"].includes(tool)) {
+    applySelectedModifyCommand(tool);
+    closeRibbonPanel();
+    return;
+  }
   if (tool.startsWith("planned-")) {
     setStatus("This command is planned for a future MONCAD development stage.");
     document.getElementById("toolStatus").textContent = "Planned: " + tool.replace("planned-", "").replaceAll("-", " ");
@@ -938,6 +985,16 @@ function drawElement(element) {
      compatibility fallback for older saved objects. */
   var elementWidth = Number(element.width ?? element.w ?? 0);
   var elementHeight = Number(element.height ?? element.h ?? 0);
+
+  var centerX = (Number(element.x) || 0) + elementWidth / 2;
+  var centerY = (Number(element.y) || 0) + elementHeight / 2;
+  var rotation = (Number(element.rotation) || 0) * Math.PI / 180;
+  if (rotation || element.mirrorX) {
+    ctx.translate(centerX, centerY);
+    if (rotation) ctx.rotate(rotation);
+    if (element.mirrorX) ctx.scale(-1, 1);
+    ctx.translate(-centerX, -centerY);
+  }
 
   ctx.strokeStyle = element.color || "#d9e3ef";
   ctx.fillStyle = element.fill || "transparent";
