@@ -6877,7 +6877,90 @@ function moncadPrintDrawingSheet() {
     "</div>" +
 
     "<script>window.onload=function(){window.print();};<\/script>" +
-    "</body></html>";
+    "
+<style id="moncad-top-workspace-v6">
+/* V6: move drawing setup and architectural controls above the model space. */
+#rightpanel.moncad-top-dock{
+  position:relative!important; inset:auto!important; right:auto!important; top:auto!important; bottom:auto!important;
+  display:flex!important; flex:0 0 auto!important; flex-direction:row!important; align-items:center!important;
+  width:100%!important; max-width:none!important; max-height:104px!important; height:auto!important;
+  overflow-x:auto!important; overflow-y:hidden!important; box-shadow:none!important;
+  border:0!important; border-bottom:1px solid #465b72!important; background:#182638!important;
+  color:#e8eef6!important; gap:0!important; z-index:5!important;
+}
+#rightpanel.moncad-top-dock .panel-head{display:none!important}
+#rightpanel.moncad-top-dock>.panel-section{
+  display:flex!important; flex:0 0 auto!important; flex-direction:row!important; align-items:center!important;
+  gap:8px!important; padding:7px 10px!important; border:0!important; border-right:1px solid #40536a!important;
+  background:transparent!important; min-height:74px!important;
+}
+#rightpanel.moncad-top-dock>.panel-section h3{
+  color:#d6b56d!important; font-size:10px!important; white-space:nowrap!important; margin:0 4px 0 0!important;
+}
+#rightpanel.moncad-top-dock .field{
+  display:flex!important; flex-direction:column!important; align-items:flex-start!important;
+  gap:3px!important; margin:0!important; color:#dce5ef!important; font-size:10px!important; white-space:nowrap!important;
+}
+#rightpanel.moncad-top-dock .field input{width:76px!important;height:29px!important;padding:4px 6px!important}
+#rightpanel.moncad-top-dock .fullbtn{
+  width:auto!important; min-width:82px!important; white-space:nowrap!important; margin:0!important;
+  padding:8px 10px!important; background:#263d58!important; border:1px solid #526b87!important;
+  color:#f1f5fa!important;
+}
+#rightpanel.moncad-top-dock .fullbtn.primary{background:#d6b56d!important;color:#142338!important;border-color:#d6b56d!important}
+#rightpanel.moncad-top-dock .moncad-secondary-panel{
+  flex:0 0 auto!important; min-width:180px!important; max-width:230px!important; color:#e7edf5!important;
+  border:1px solid #52657c!important; border-radius:5px!important; padding:8px!important;
+  max-height:82px!important; overflow:auto!important; background:#202f43!important;
+}
+#rightpanel.moncad-top-dock .moncad-secondary-panel summary{font-size:10px!important;color:#e2c17d!important;white-space:nowrap!important}
+#rightpanel.moncad-top-dock .moncad-secondary-panel[open]{max-height:260px!important}
+#rightpanel.moncad-top-dock #moncadArchitectureControls{display:flex!important;flex-direction:row!important;align-items:center!important;gap:6px!important}
+#rightpanel.moncad-top-dock #moncadArchitectureControls h3{display:none!important}
+#rightpanel.moncad-top-dock #moncadArchitectureControls .fullbtn{font-size:10px!important}
+#rightpanel.moncad-top-dock .panel-section .small{color:#cbd6e3!important}
+#rightpanel.moncad-top-dock .panel-section select{width:auto!important;max-width:110px!important}
+#moncadTop3DButton{height:34px!important;white-space:nowrap!important;border:1px solid #a9894d!important;border-radius:4px!important;background:#d6b56d!important;color:#17263a!important;font-weight:700!important;padding:0 13px!important}
+.app{flex:1 1 0!important;min-height:0!important;height:auto!important}
+.workspace{min-height:0!important}
+.canvas-area{min-height:0!important}
+#leftbar{display:none!important}
+@media(max-width:700px){
+ #rightpanel.moncad-top-dock{max-height:92px!important}
+ #rightpanel.moncad-top-dock>.panel-section{min-height:66px!important;padding:5px 7px!important;gap:6px!important}
+ #rightpanel.moncad-top-dock .field input{width:65px!important;height:26px!important}
+ #rightpanel.moncad-top-dock .fullbtn{min-width:72px!important;padding:6px 8px!important;font-size:10px!important}
+ #rightpanel.moncad-top-dock .moncad-secondary-panel{min-width:155px!important}
+}
+</style>
+<script id="moncad-top-workspace-v6-script">
+(function(){
+ function installTopDock(){
+   var panel=document.getElementById("rightpanel");
+   var app=document.querySelector(".app");
+   if(!panel||!app||panel.dataset.topDockInstalled==="yes")return;
+   panel.dataset.topDockInstalled="yes";
+   panel.classList.add("moncad-top-dock");
+   app.parentNode.insertBefore(panel,app);
+   var head=document.querySelector(".brand");
+   if(head&&!document.getElementById("moncadTop3DButton")){
+     var b=document.createElement("button");
+     b.type="button"; b.id="moncadTop3DButton";
+     b.innerHTML="▱ &nbsp; 3D VIEW";
+     b.title="Open architectural 3D view and wall colour controls";
+     b.addEventListener("click",function(){
+       if(typeof openMoncadVisualization==="function")openMoncadVisualization();
+       else if(typeof buildMoncadVisualization==="function")buildMoncadVisualization();
+     });
+     head.appendChild(b);
+   }
+ }
+ if(document.readyState==="loading")document.addEventListener("DOMContentLoaded",installTopDock);
+ else installTopDock();
+})();
+</script>
+
+</body></html>";
 
   printWindow.document.open();
   printWindow.document.write(html);
