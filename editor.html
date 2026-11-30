@@ -220,6 +220,71 @@ body{display:flex;flex-direction:column;}
 }
 </style>
 </style>
+
+<style id="moncad-cad-workspace-final">
+/* MONCAD professional CAD workspace: dark model space, top ribbon, right automatic drawing. */
+html,body{width:100%;height:100%;min-height:0;overflow:hidden!important}
+body{display:flex!important;flex-direction:column!important;background:#111a26!important;color:#e6edf5!important}
+.brand{height:34px!important;min-height:34px!important;flex:0 0 34px!important;background:#101923!important;border-bottom:1px solid #b89655!important;padding:0 12px!important}
+.brand strong{font-size:17px!important;letter-spacing:2.4px!important;color:#d6b56d!important}
+.brand span{font-size:10px!important;color:#b8c5d4!important}
+.brand .right{font-size:10px!important;color:#aab8c8!important}
+.menus{height:31px!important;min-height:31px!important;flex:0 0 31px!important;background:#202d3d!important;border-bottom:1px solid #35465a!important;overflow-x:auto!important;overflow-y:hidden!important}
+.menu>button{height:31px!important;padding:0 12px!important;font-size:11px!important;color:#e1e8f0!important}
+.menu>button:hover,.menu>button.active{background:#354a62!important}
+#ribbon.ribbon{display:flex!important;flex:0 0 auto!important;flex-direction:column!important;min-height:0!important;max-height:148px!important;overflow:hidden!important;background:#202b39!important;border-bottom:1px solid #526176!important}
+#ribbon .ribbon-search-row{order:2!important;justify-content:flex-end!important;padding:2px 7px!important;background:#202b39!important;border:0!important}
+#ribbon .ribbon-search-wrap{width:min(220px,40vw)!important}
+#ribbon .ribbon-search-wrap input{height:24px!important;background:#111b28!important;color:#edf3fa!important;border-color:#53647a!important;font-size:10px!important}
+#ribbon .ribbon-tabs{order:0!important;min-height:29px!important;height:29px!important;background:#182331!important;border-bottom:1px solid #3c4c60!important;overflow-x:auto!important}
+#ribbon .ribbon-tab{min-height:29px!important;height:29px!important;padding:4px 11px!important;font-size:10px!important;color:#dce5ef!important;border-right:1px solid #35465a!important}
+#ribbon .ribbon-tab.active{background:#2a3a4d!important;color:#f2d18a!important;box-shadow:inset 0 -2px 0 #d6b56d!important}
+#ribbon .ribbon-tab-icon{font-size:12px!important}
+#ribbon .ribbon-panel{order:1!important;display:flex!important;flex:1 1 auto!important;min-height:78px!important;max-height:90px!important;padding:4px 7px!important;gap:3px!important;overflow-x:auto!important;overflow-y:hidden!important;background:#253244!important}
+#ribbon .ribbon-panel[hidden]{display:flex!important}
+#ribbon .ribbon-panel .rgroup{padding:0 7px!important;border-right:1px solid #46566a!important}
+#ribbon .ribbon-panel .rtool{height:57px!important;min-width:48px!important;background:#2e4055!important;color:#edf3fa!important;border:1px solid transparent!important;border-radius:3px!important;font-size:9px!important}
+#ribbon .ribbon-panel .rtool .ico{font-size:19px!important;color:#e5c47c!important}
+#ribbon .ribbon-panel .rtool:hover,#ribbon .ribbon-panel .rtool.active{background:#405773!important;border-color:#d6b56d!important}
+#ribbon .ribbon-panel .rlabel{color:#b8c6d6!important;font-size:8px!important}
+.app{display:flex!important;flex:1 1 auto!important;height:auto!important;min-height:0!important;overflow:hidden!important;background:#080e16!important}
+#leftbar.leftbar{display:none!important;width:0!important;min-width:0!important;padding:0!important}
+.workspace{display:flex!important;flex:1 1 auto!important;min-width:0!important;min-height:0!important;background:#080e16!important}
+.studio-tabs{height:27px!important;min-height:27px!important;flex:0 0 27px!important;background:#1a2736!important;border-bottom:1px solid #42546a!important}
+.studio-tabs button{height:27px!important;padding:0 12px!important;background:#243447!important;color:#cbd7e4!important;border-right:1px solid #405269!important;font-size:10px!important}
+.studio-tabs button.active{background:#101b29!important;color:#f0d28c!important;border-top:2px solid #d6b56d!important}
+.canvas-area{flex:1 1 auto!important;min-height:0!important;background:#080e16!important}
+.canvas-wrap{background:#080e16!important}
+#designCanvas{background:#080e16!important;display:block!important;touch-action:none}
+#rightpanel.rightpanel{display:flex!important;flex:0 0 242px!important;width:242px!important;min-width:220px!important;max-width:260px!important;overflow-y:auto!important;background:#e9eef4!important;color:#1b2b3d!important;border-left:1px solid #64748a!important}
+#rightpanel .panel-head{background:#26384e!important;color:#f0d18a!important;padding:10px 11px!important;font-size:11px!important;letter-spacing:1px!important}
+#rightpanel .panel-section{padding:10px!important}
+#rightpanel .panel-section h3{font-size:11px!important;color:#30445c!important}
+#rightpanel .field{grid-template-columns:minmax(0,1fr) 88px!important;gap:7px!important;font-size:10px!important}
+#rightpanel .field input{padding:7px!important;font-size:11px!important}
+#rightpanel #createRoom{min-height:39px!important;background:#17283e!important;color:#fff!important;border-color:#17283e!important;font-weight:700!important}
+#rightpanel #addRoom{min-height:31px!important}
+#rightpanel .moncad-secondary-panel{margin:8px!important;border-top:1px solid #c8d2de!important;padding-top:7px!important}
+#rightpanel .moncad-secondary-panel summary{padding:6px 2px!important;color:#344b65!important;font-size:10px!important;font-weight:700!important}
+.bottom{height:30px!important;min-height:30px!important;flex:0 0 30px!important;background:#172536!important;color:#dce5ef!important;border-top:1px solid #526176!important;padding:2px 8px!important;gap:8px!important;font-size:10px!important}
+.bottom input#command{height:23px!important;min-width:110px!important;flex:1 1 200px!important;background:#0c1623!important;color:#f2f6fa!important;border:1px solid #52647a!important}
+.bottom button{font-size:10px!important}
+.bottom .status{color:#aebdce!important}
+@media(max-width:850px){
+ #rightpanel.rightpanel{flex-basis:205px!important;width:205px!important;min-width:190px!important}
+ #ribbon.ribbon{max-height:138px!important}
+ #ribbon .ribbon-panel{min-height:70px!important}
+ #ribbon .ribbon-panel .rtool{min-width:43px!important;height:52px!important}
+}
+@media(max-width:600px){
+ .brand .right{display:none!important}
+ #rightpanel.rightpanel{flex-basis:174px!important;width:174px!important;min-width:165px!important}
+ #rightpanel .field{grid-template-columns:minmax(0,1fr) 68px!important}
+ #ribbon .ribbon-tab{padding:4px 7px!important}
+ .bottom .status,.bottom #toolStatus{display:none!important}
+}
+</style>
+
 </head>
 
 <body>
@@ -744,7 +809,7 @@ function drawGrid() {
   const rect = canvas.getBoundingClientRect();
 
   ctx.save();
-  ctx.strokeStyle = "#e4e9ef";
+  ctx.strokeStyle = "#1c2a3a";
   ctx.lineWidth = 0.6;
 
   for (let x = 0; x < rect.width; x += GRID_SIZE) {
@@ -775,7 +840,7 @@ function renderCanvas() {
 
   ctx.clearRect(0, 0, rect.width, rect.height);
 
-  ctx.fillStyle = "#ffffff";
+  ctx.fillStyle = "#080e16";
   ctx.fillRect(0, 0, rect.width, rect.height);
 
   drawGrid();
@@ -808,7 +873,7 @@ function drawElement(element) {
   var elementWidth = Number(element.width ?? element.w ?? 0);
   var elementHeight = Number(element.height ?? element.h ?? 0);
 
-  ctx.strokeStyle = element.color || "#263b55";
+  ctx.strokeStyle = element.color || "#d9e3ef";
   ctx.fillStyle = element.fill || "transparent";
   ctx.lineWidth = element.lineWidth || 2;
 
@@ -900,6 +965,8 @@ function drawElement(element) {
 
 buildMenus();
 buildRibbon();
+/* Open the first compact tool group on launch so the drawing commands are visible immediately. */
+setTimeout(function () { var firstRibbonTab = document.querySelector("#ribbon .ribbon-tab"); if (firstRibbonTab) firstRibbonTab.click(); }, 0);
 buildLeftbar();
 const initialPropertiesPanel = document.getElementById("rightpanel");
 if (initialPropertiesPanel) {
