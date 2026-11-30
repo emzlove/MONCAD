@@ -143,6 +143,82 @@ body{display:flex;flex-direction:column;}
 #rightpanel{display:flex!important;}
 @media (min-width:700px) and (max-width:1099px){#ribbon .ribbon-tabs{grid-template-columns:repeat(6,minmax(0,1fr))!important;}}
 @media (max-width:699px){#ribbon .ribbon-tabs{grid-template-columns:repeat(3,minmax(0,1fr))!important;}#ribbon .ribbon-tab{font-size:9px!important;min-height:34px!important;padding:4px!important;}#ribbon .ribbon-panel{max-height:90px!important;}}
+
+<style id="moncad-toolbar-right-top-v3">
+/* Compact, right-aligned toolbar: keep tool categories and controls at the upper-right. */
+#ribbon.ribbon{
+  display:flex!important;
+  flex-direction:column!important;
+  align-items:stretch!important;
+  width:100%!important;
+  gap:0!important;
+}
+#ribbon .ribbon-search-row{
+  justify-content:flex-end!important;
+  padding:4px 10px!important;
+  min-height:34px!important;
+}
+#ribbon .ribbon-search-wrap{width:min(230px,42vw)!important}
+#ribbon .ribbon-search-wrap input{height:28px!important;font-size:11px!important}
+#ribbon .ribbon-tabs{
+  display:flex!important;
+  justify-content:flex-end!important;
+  align-items:center!important;
+  flex-wrap:wrap!important;
+  gap:3px!important;
+  padding:4px 8px!important;
+  min-height:0!important;
+  height:auto!important;
+  overflow:visible!important;
+}
+#ribbon .ribbon-tab{
+  flex:0 1 auto!important;
+  display:flex!important;
+  align-items:center!important;
+  justify-content:center!important;
+  gap:4px!important;
+  min-width:0!important;
+  min-height:29px!important;
+  height:29px!important;
+  padding:4px 7px!important;
+  border:1px solid #cbd4df!important;
+  border-radius:4px!important;
+  font-size:10px!important;
+  line-height:1!important;
+  white-space:nowrap!important;
+}
+#ribbon .ribbon-tab-icon{font-size:12px!important;flex:0 0 auto!important}
+#ribbon .ribbon-panel{
+  align-self:flex-end!important;
+  justify-content:flex-end!important;
+  flex-wrap:wrap!important;
+  width:min(100%,760px)!important;
+  min-height:0!important;
+  max-height:112px!important;
+  overflow:auto!important;
+  padding:4px 8px!important;
+  gap:4px!important;
+  border-top:1px solid #cbd4df!important;
+}
+#ribbon .ribbon-panel .rgroup{padding:2px 5px!important}
+#ribbon .ribbon-panel .rtools{gap:3px!important}
+#ribbon .ribbon-panel .rtool{
+  min-width:38px!important;
+  width:42px!important;
+  height:38px!important;
+  padding:3px!important;
+  gap:1px!important;
+  font-size:8px!important;
+}
+#ribbon .ribbon-panel .rtool .ico{font-size:15px!important;line-height:1!important}
+#ribbon .ribbon-panel .rlabel{font-size:8px!important;margin-top:2px!important}
+@media(max-width:650px){
+  #ribbon .ribbon-tabs{justify-content:flex-end!important}
+  #ribbon .ribbon-tab{font-size:9px!important;padding:4px 5px!important;min-height:30px!important}
+  #ribbon .ribbon-panel{width:100%!important;max-height:100px!important}
+  #ribbon .ribbon-panel .rtool{width:40px!important;min-width:36px!important;height:38px!important}
+}
+</style>
 </style>
 </head>
 
