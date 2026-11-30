@@ -738,9 +738,12 @@ function drawElement(element) {
   }
 
   else if (element.type === "room") {
-    /* The stored rectangle is the clear inside face. Draw its outer face too. */
-    var wallOffset = (typeof getRoomWallThicknessMetres === "function"
-      ? getRoomWallThicknessMetres(element) : 0.15) * SCALE;
+    /* Room dimensions are clear internal dimensions. The configured
+       0.15 m is the TOTAL allowance across each overall dimension, so
+       the outer boundary is offset by half (0.075 m) on each side. */
+    var totalWallAllowance = (typeof getRoomWallThicknessMetres === "function"
+      ? getRoomWallThicknessMetres(element) : 0.15);
+    var wallOffset = (totalWallAllowance / 2) * SCALE;
     ctx.strokeRect(element.x, element.y, elementWidth, elementHeight);
     ctx.strokeRect(element.x - wallOffset, element.y - wallOffset,
       elementWidth + wallOffset * 2, elementHeight + wallOffset * 2);
@@ -1561,8 +1564,10 @@ function updateEstimate() {
     var wallHeight = Number(room.wallHeight) || 0;
     var thickness = getRoomWallThicknessMetres(room);
     var insidePerimeter = 2 * (insideLength + insideWidth);
-    var outsideLength = insideLength + thickness * 2;
-    var outsideWidth = insideWidth + thickness * 2;
+    /* The agreed 0.15 m is the total increase to each outside
+       dimension, not 0.15 m on both opposite sides. */
+    var outsideLength = insideLength + thickness;
+    var outsideWidth = insideWidth + thickness;
     var outsidePerimeter = 2 * (outsideLength + outsideWidth);
     var wallFootprintArea = outsideLength * outsideWidth - insideLength * insideWidth;
     totalArea += insideLength * insideWidth;
@@ -20166,6 +20171,76 @@ moncad30BuildWorkspace();
     if (screen) screen.classList.add("hidden");
   }
   window.setTimeout(dismissWelcome, 12000);
+})();
+</script>
+
+
+<script id="moncad-total-wall-allowance-dimensions-v1">
+/* MONCAD agreed room convention:
+   - inside room dimensions remain unchanged;
+   - the 0.15 m total allowance increases each outside dimension by 0.15 m;
+   - outer boundary is centred, giving 0.075 m offset at each side;
+   - primary room dimensions stay outside the outer boundary. */
+(function () {
+  var previousAddDimensionsForRoom = addDimensionsForRoom;
+
+  addDimensionsForRoom = function (room) {
+    if (!room || room.type !== "room") {
+      return previousAddDimensionsForRoom(room);
+    }
+
+    removeDimensionsForRoom(room.id);
+
+    var x = Number(room.x) || 0;
+    var y = Number(room.y) || 0;
+    var w = Math.abs(Number(room.width) || 0);
+    var h = Math.abs(Number(room.height) || 0);
+    var halfAllowancePx = getRoomWallThicknessMetres(room) * SCALE / 2;
+    var gap = Number(moncadDimensionSettings.offset) || 48;
+    var outerGap = gap + halfAllowancePx;
+
+    var dimensions = [
+      { x1:x,     y1:y,     x2:x+w, y2:y,     offsetX:0,         offsetY:-outerGap, label:formatMeasurement(w) },
+      { x1:x+w,   y1:y,     x2:x+w, y2:y+h,   offsetX:outerGap,  offsetY:0,         label:formatMeasurement(h) },
+      { x1:x+w,   y1:y+h,   x2:x,   y2:y+h,   offsetX:0,         offsetY:outerGap,  label:formatMeasurement(w) },
+      { x1:x,     y1:y+h,   x2:x,   y2:y,     offsetX:-outerGap, offsetY:0,         label:formatMeasurement(h) }
+    ];
+
+    dimensions.forEach(function (d, index) {
+      elements.push({
+        id: "dimension-" + room.id + "-" + index,
+        type: "dimension",
+        roomId: room.id,
+        x1: d.x1, y1: d.y1, x2: d.x2, y2: d.y2,
+        offsetX: d.offsetX, offsetY: d.offsetY,
+        label: d.label,
+        layer: "Dimensions"
+      });
+    });
+
+    room.dimensionsVisible = true;
+  };
+
+  /* Keep the estimator in step with the drawing convention. */
+  var previousUpdateEstimate = updateEstimate;
+  updateEstimate = function () {
+    previousUpdateEstimate();
+    var output = document.getElementById("estimate");
+    if (!output) return;
+    var rooms = elements.filter(function (item) { return item.type === "room"; });
+    if (!rooms.length) return;
+
+    var summary = rooms.map(function (room) {
+      var insideLength = Math.abs(Number(room.width) || 0) / SCALE;
+      var insideWidth = Math.abs(Number(room.height) || 0) / SCALE;
+      var allowance = getRoomWallThicknessMetres(room);
+      return (insideLength + allowance).toFixed(2) + " m × " +
+        (insideWidth + allowance).toFixed(2) + " m";
+    });
+    output.innerHTML += "<br><b>Outer footprint dimensions:</b> " +
+      summary.join("; ") +
+      "<br><b>Total wall allowance:</b> configured value shared across opposite sides (e.g. 0.15 m = 0.075 m per side when centred)." ;
+  };
 })();
 </script>
 
