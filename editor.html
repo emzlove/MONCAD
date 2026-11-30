@@ -619,6 +619,9 @@ function buildRibbon() {
   ribbon.appendChild(tabs);
   ribbon.appendChild(panel);
 
+  // Open the first ribbon tab on startup, as in a conventional CAD workspace.
+  if (tabButtons.length) tabButtons[0].tab.click();
+
   if (!ribbon.dataset.outsideCloseBound) {
     document.addEventListener("click", event => {
       if (!ribbon.contains(event.target)) closeRibbonPanel();
@@ -20138,6 +20141,79 @@ function moncad30Print() {
   #ribbon .ribbon-panel .rtool{flex-basis:40px!important;width:40px!important;min-width:38px!important}
   .app{grid-template-columns:minmax(0,1fr)!important}
   .rightpanel{position:relative!important;width:100%!important;max-height:38vh!important;overflow:auto!important}
+}
+</style>
+
+<style id="moncad-professional-cad-ribbon-v5">
+/* Professional CAD ribbon: one tab row, full-width tool strip, compact grouped controls. */
+#ribbon.ribbon{
+  display:flex!important;flex-direction:column!important;align-items:stretch!important;
+  width:100%!important;max-width:none!important;gap:0!important;padding:0!important;
+  min-height:0!important;background:#252f3d!important;border-bottom:1px solid #101923!important;
+  overflow:visible!important;flex:0 0 auto!important;
+}
+#ribbon .ribbon-search-row{
+  order:2!important;position:absolute!important;right:8px!important;top:5px!important;
+  z-index:12!important;padding:0!important;background:transparent!important;border:0!important;
+  width:190px!important;min-height:0!important;
+}
+#ribbon .ribbon-search-wrap{width:100%!important}
+#ribbon .ribbon-search-wrap input{
+  height:25px!important;padding:4px 8px 4px 27px!important;border-radius:3px!important;
+  background:#344254!important;border:1px solid #536276!important;color:#f4f6f8!important;font-size:11px!important;
+}
+#ribbon .ribbon-search-wrap input::placeholder{color:#c1cbd6!important}
+#ribbon .ribbon-tabs{
+  order:0!important;display:flex!important;flex-wrap:nowrap!important;justify-content:flex-start!important;
+  align-items:stretch!important;gap:0!important;width:100%!important;min-height:32px!important;height:32px!important;
+  padding:0 205px 0 8px!important;background:#1c2633!important;border-bottom:1px solid #111a24!important;
+  overflow-x:auto!important;overflow-y:hidden!important;
+}
+#ribbon .ribbon-tab{
+  flex:0 0 auto!important;min-height:31px!important;height:31px!important;padding:6px 11px!important;
+  border:0!important;border-right:1px solid #344254!important;border-radius:0!important;
+  background:transparent!important;color:#dce4ed!important;font-size:11px!important;font-weight:500!important;
+}
+#ribbon .ribbon-tab:hover{background:#354355!important}
+#ribbon .ribbon-tab.active{
+  color:#fff!important;background:#3b4b60!important;box-shadow:inset 0 -2px #d6b56d!important;
+}
+#ribbon .ribbon-tab-icon{font-size:12px!important;margin-right:4px!important}
+#ribbon .ribbon-panel{
+  order:1!important;display:flex!important;align-items:stretch!important;align-self:stretch!important;
+  width:100%!important;max-width:none!important;min-height:88px!important;max-height:104px!important;
+  padding:5px 8px 3px!important;gap:0!important;overflow-x:auto!important;overflow-y:hidden!important;
+  background:#303c4b!important;border:0!important;
+}
+#ribbon .ribbon-panel[hidden]{display:none!important}
+#ribbon .ribbon-panel .rgroup{
+  display:flex!important;flex:0 0 auto!important;flex-direction:column!important;justify-content:flex-end!important;
+  min-width:max-content!important;padding:0 10px 2px!important;margin:0!important;
+  border-right:1px solid #536174!important;
+}
+#ribbon .ribbon-panel .rtools{display:flex!important;flex-direction:row!important;flex-wrap:nowrap!important;align-items:flex-start!important;gap:3px!important}
+#ribbon .ribbon-panel .rtool{
+  display:flex!important;flex:0 0 48px!important;flex-direction:column!important;align-items:center!important;
+  justify-content:center!important;gap:3px!important;width:48px!important;min-width:48px!important;
+  height:59px!important;min-height:59px!important;padding:3px 2px!important;
+  color:#edf2f7!important;background:transparent!important;border:1px solid transparent!important;
+  border-radius:3px!important;font-size:9px!important;
+}
+#ribbon .ribbon-panel .rtool:hover,#ribbon .ribbon-panel .rtool.active{
+  background:#46576c!important;border-color:#71839a!important;
+}
+#ribbon .ribbon-panel .rtool .ico{font-size:20px!important;line-height:1!important;color:#f0d28c!important}
+#ribbon .ribbon-panel .rlabel{margin-top:2px!important;color:#c5cfda!important;font-size:9px!important;line-height:1!important}
+#leftbar{display:none!important}
+.app{display:flex!important;min-height:0!important}
+.rightpanel{flex:0 0 260px!important;width:260px!important;position:relative!important;right:auto!important}
+@media(max-width:760px){
+ #ribbon .ribbon-tabs{padding-right:8px!important}
+ #ribbon .ribbon-search-row{position:relative!important;top:auto!important;right:auto!important;order:0!important;width:auto!important;padding:4px 8px!important;background:#252f3d!important}
+ #ribbon .ribbon-tabs{order:1!important}
+ #ribbon .ribbon-panel{order:2!important;min-height:78px!important;max-height:90px!important}
+ #ribbon .ribbon-panel .rtool{flex-basis:44px!important;width:44px!important;min-width:44px!important}
+ .rightpanel{flex-basis:220px!important;width:220px!important}
 }
 </style>
 </head>
