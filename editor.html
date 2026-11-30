@@ -3407,6 +3407,7 @@ var moncadViewState = {
   lastX: 0,
   lastY: 0,
   wallHeight: 3,
+  wallColor: "#416991",
   showLabels: true
 };
 
@@ -3444,6 +3445,11 @@ function buildMoncadVisualization() {
 
       "<div style='display:flex;gap:8px;flex-wrap:wrap;padding:10px;" +
         "background:#17243a;border-bottom:1px solid #384254;'>" +
+        "<label for='moncad3DWallColor' style='display:flex;align-items:center;gap:7px;" +
+          "padding:5px 9px;border:1px solid #59677a;border-radius:7px;color:#e5eaf2;'>" +
+          "Wall Colour <input type='color' id='moncad3DWallColor' value='#416991' " +
+            "aria-label='Choose wall colour' style='width:42px;height:30px;border:0;" +
+            "padding:0;background:transparent;'></label>" +
         "<button type='button' id='moncadIsoView'>Isometric View</button>" +
         "<button type='button' id='moncadTopView'>Top View</button>" +
         "<button type='button' id='moncadRotateLeft'>Rotate Left</button>" +
@@ -3478,6 +3484,12 @@ function buildMoncadVisualization() {
     document.getElementById("moncadPreviewCanvas");
 
   moncadPreviewCtx = moncadPreviewCanvas.getContext("2d");
+
+  document.getElementById("moncad3DWallColor")
+    .addEventListener("input", function(event) {
+      moncadViewState.wallColor = event.target.value;
+      renderMoncadVisualization();
+    });
 
   document.getElementById("moncadClose3D")
     .addEventListener("click", closeMoncadVisualization);
@@ -3673,6 +3685,16 @@ function moncadDrawPolygon(points, fill, stroke) {
 
 /* ---------- DRAW A ROOM AS AN ISOMETRIC BOX ---------- */
 
+/* Convert the user-selected wall colour to translucent face fills. */
+function moncadWallColorWithAlpha(hex, alpha) {
+  var value = String(hex || "#416991").replace("#", "");
+  if (!/^[0-9a-fA-F]{6}$/.test(value)) value = "416991";
+  var red = parseInt(value.slice(0, 2), 16);
+  var green = parseInt(value.slice(2, 4), 16);
+  var blue = parseInt(value.slice(4, 6), 16);
+  return "rgba(" + red + "," + green + "," + blue + "," + alpha + ")";
+}
+
 function moncadDrawRoom3D(room, centerX, centerY, scale) {
   var x = room.x / SCALE;
   var y = room.y / SCALE;
@@ -3705,25 +3727,25 @@ function moncadDrawRoom3D(room, centerX, centerY, scale) {
      Translucent faces preserve visibility of the floor during orbiting. */
   moncadDrawPolygon(
     [p1, p2, t2, t1],
-    "rgba(65,105,145,0.54)",
+    moncadWallColorWithAlpha(moncadViewState.wallColor, 0.54),
     "#8da9c4"
   );
 
   moncadDrawPolygon(
     [p2, p3, t3, t2],
-    "rgba(82,122,157,0.58)",
+    moncadWallColorWithAlpha(moncadViewState.wallColor, 0.58),
     "#8da9c4"
   );
 
   moncadDrawPolygon(
     [p3, p4, t4, t3],
-    "rgba(53,88,124,0.62)",
+    moncadWallColorWithAlpha(moncadViewState.wallColor, 0.62),
     "#8da9c4"
   );
 
   moncadDrawPolygon(
     [p4, p1, t1, t4],
-    "rgba(72,112,151,0.54)",
+    moncadWallColorWithAlpha(moncadViewState.wallColor, 0.54),
     "#8da9c4"
   );
 
