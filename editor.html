@@ -20206,7 +20206,13 @@ moncad30BuildWorkspace();
         type: "dimension",
         roomId: room.id,
         x1: x1, y1: y1, x2: x2, y2: y2,
-        offsetX: offsetX, offsetY: offsetY,
+        /* The smart-dimension renderer uses one signed perpendicular offset.
+           Convert the requested horizontal/vertical offset into that convention
+           so every dimension line is drawn OUTSIDE the outside wall boundary. */
+        offset: (x2 !== x1)
+          ? (offsetY || 0) * Math.sign(x2 - x1)
+          : -(offsetX || 0) * Math.sign(y2 - y1),
+        text: label,
         label: label,
         layer: "Dimensions"
       });
