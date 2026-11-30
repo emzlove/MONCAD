@@ -3700,7 +3700,15 @@ function moncadDrawRoom3D(room, centerX, centerY, scale) {
     "#9db2c8"
   );
 
-  /* Side walls */
+  /* Four complete perimeter walls: back, right, front and left.
+     Keep the blue architectural wall palette and gold edge detailing.
+     Translucent faces preserve visibility of the floor during orbiting. */
+  moncadDrawPolygon(
+    [p1, p2, t2, t1],
+    "rgba(65,105,145,0.54)",
+    "#8da9c4"
+  );
+
   moncadDrawPolygon(
     [p2, p3, t3, t2],
     "rgba(82,122,157,0.58)",
@@ -3709,26 +3717,34 @@ function moncadDrawRoom3D(room, centerX, centerY, scale) {
 
   moncadDrawPolygon(
     [p3, p4, t4, t3],
-    "rgba(53,88,124,0.72)",
+    "rgba(53,88,124,0.62)",
     "#8da9c4"
   );
 
-  /* Back and side wall outlines */
+  moncadDrawPolygon(
+    [p4, p1, t1, t4],
+    "rgba(72,112,151,0.54)",
+    "#8da9c4"
+  );
+
+  /* Gold outlines around all four wall tops and all four corners. */
   var ctx = moncadPreviewCtx;
 
   ctx.save();
   ctx.strokeStyle = "#d7bd82";
   ctx.lineWidth = 1.5;
 
-  /* Only outline the two raised walls. The front corner stays open
-     so the room reads as an architectural cutaway, not a closed box. */
   ctx.beginPath();
-  ctx.moveTo(t2.x, t2.y);
+  ctx.moveTo(t1.x, t1.y);
+  ctx.lineTo(t2.x, t2.y);
   ctx.lineTo(t3.x, t3.y);
   ctx.lineTo(t4.x, t4.y);
+  ctx.closePath();
   ctx.stroke();
 
   ctx.beginPath();
+  ctx.moveTo(p1.x, p1.y);
+  ctx.lineTo(t1.x, t1.y);
   ctx.moveTo(p2.x, p2.y);
   ctx.lineTo(t2.x, t2.y);
   ctx.moveTo(p3.x, p3.y);
