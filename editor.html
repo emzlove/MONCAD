@@ -20184,7 +20184,18 @@ moncad30BuildWorkspace();
   addDimensionsForRoom = function (room) {
     if (!room || room.type !== "room") return;
 
-    removeDimensionsForRoom(room.id);
+    /* Clear all dimensions attached to this room, including legacy V4
+       entries that used ownerId rather than roomId. This prevents stale
+       10.15 m measurements from remaining under the new 10.30 m line. */
+    for (var i = elements.length - 1; i >= 0; i--) {
+      var existingDimension = elements[i];
+      if (!existingDimension || existingDimension.type !== "dimension") continue;
+      var belongsToRoom =
+        existingDimension.roomId === room.id ||
+        existingDimension.ownerId === room.id ||
+        String(existingDimension.id || "").indexOf("dimension-" + room.id + "-") === 0;
+      if (belongsToRoom) elements.splice(i, 1);
+    }
 
     var x = Number(room.x) || 0;
     var y = Number(room.y) || 0;
@@ -20205,6 +20216,7 @@ moncad30BuildWorkspace();
         id: "dimension-" + room.id + "-" + key,
         type: "dimension",
         roomId: room.id,
+        ownerId: room.id,
         x1: x1, y1: y1, x2: x2, y2: y2,
         /* The smart-dimension renderer uses one signed perpendicular offset.
            Convert the requested horizontal/vertical offset into that convention
