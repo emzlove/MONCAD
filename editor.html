@@ -20197,18 +20197,35 @@ moncad30BuildWorkspace();
     var h = Math.abs(Number(room.height) || 0);
     var halfAllowancePx = getRoomWallThicknessMetres(room) * SCALE / 2;
     var gap = Number(moncadDimensionSettings.offset) || 48;
-    var outerGap = gap + halfAllowancePx;
+    var secondDimensionGap = Math.max(28, Number(moncadDimensionSettings.textSize) * 2 + 12);
+
+    /* Draw two complete dimension sets:
+       1) internal room size (10.00 m × 10.00 m);
+       2) outside footprint (10.15 m × 10.15 m).
+       Both dimension lines sit beyond the outer wall, on separate tracks. */
+    var outerX = x - halfAllowancePx;
+    var outerY = y - halfAllowancePx;
+    var outerW = w + halfAllowancePx * 2;
+    var outerH = h + halfAllowancePx * 2;
+    var innerTrack = gap + halfAllowancePx;
+    var outerTrack = innerTrack + secondDimensionGap;
+    var outerLength = formatMeasurement(w + halfAllowancePx * 2);
+    var outerHeight = formatMeasurement(h + halfAllowancePx * 2);
 
     var dimensions = [
-      { x1:x,     y1:y,     x2:x+w, y2:y,     offsetX:0,         offsetY:-outerGap, label:formatMeasurement(w) },
-      { x1:x+w,   y1:y,     x2:x+w, y2:y+h,   offsetX:outerGap,  offsetY:0,         label:formatMeasurement(h) },
-      { x1:x+w,   y1:y+h,   x2:x,   y2:y+h,   offsetX:0,         offsetY:outerGap,  label:formatMeasurement(w) },
-      { x1:x,     y1:y+h,   x2:x,   y2:y,     offsetX:-outerGap, offsetY:0,         label:formatMeasurement(h) }
+      { key:"inner-top", x1:x, y1:y, x2:x+w, y2:y, offsetX:0, offsetY:-innerTrack, label:formatMeasurement(w) },
+      { key:"inner-right", x1:x+w, y1:y, x2:x+w, y2:y+h, offsetX:innerTrack, offsetY:0, label:formatMeasurement(h) },
+      { key:"inner-bottom", x1:x+w, y1:y+h, x2:x, y2:y+h, offsetX:0, offsetY:innerTrack, label:formatMeasurement(w) },
+      { key:"inner-left", x1:x, y1:y+h, x2:x, y2:y, offsetX:-innerTrack, offsetY:0, label:formatMeasurement(h) },
+      { key:"outer-top", x1:outerX, y1:outerY, x2:outerX+outerW, y2:outerY, offsetX:0, offsetY:-outerTrack, label:outerLength },
+      { key:"outer-right", x1:outerX+outerW, y1:outerY, x2:outerX+outerW, y2:outerY+outerH, offsetX:outerTrack, offsetY:0, label:outerHeight },
+      { key:"outer-bottom", x1:outerX+outerW, y1:outerY+outerH, x2:outerX, y2:outerY+outerH, offsetX:0, offsetY:outerTrack, label:outerLength },
+      { key:"outer-left", x1:outerX, y1:outerY+outerH, x2:outerX, y2:outerY, offsetX:-outerTrack, offsetY:0, label:outerHeight }
     ];
 
-    dimensions.forEach(function (d, index) {
+    dimensions.forEach(function (d) {
       elements.push({
-        id: "dimension-" + room.id + "-" + index,
+        id: "dimension-" + room.id + "-" + d.key,
         type: "dimension",
         roomId: room.id,
         x1: d.x1, y1: d.y1, x2: d.x2, y2: d.y2,
