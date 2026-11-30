@@ -20221,6 +20221,19 @@ moncad30BuildWorkspace();
     room.dimensionsVisible = true;
   };
 
+  /* The toolbar's automatic-dimension command must use the same
+     outer-box spacing and unchanged internal room measurements. */
+  addAutomaticDimensions = function () {
+    if (!selectedElement || selectedElement.type !== "room") {
+      setStatus("Select a room before adding dimensions");
+      return;
+    }
+    if (typeof recordProjectHistory === "function") recordProjectHistory();
+    addDimensionsForRoom(selectedElement);
+    renderCanvas();
+    setStatus("Room dimensions added outside the outer wall boundary");
+  };
+
   /* Keep the estimator in step with the drawing convention. */
   var previousUpdateEstimate = updateEstimate;
   updateEstimate = function () {
