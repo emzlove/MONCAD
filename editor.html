@@ -1560,10 +1560,14 @@ function updateEstimate() {
     var insideWidth = Math.abs(Number(room.height) || 0) / SCALE;
     var wallHeight = Number(room.wallHeight) || 0;
     var thickness = getRoomWallThicknessMetres(room);
-    var perimeter = 2 * (insideLength + insideWidth);
+    var insidePerimeter = 2 * (insideLength + insideWidth);
+    var outsideLength = insideLength + thickness * 2;
+    var outsideWidth = insideWidth + thickness * 2;
+    var outsidePerimeter = 2 * (outsideLength + outsideWidth);
+    var wallFootprintArea = outsideLength * outsideWidth - insideLength * insideWidth;
     totalArea += insideLength * insideWidth;
-    totalWallVolume += perimeter * wallHeight * thickness;
-    totalGrossPlasterArea += perimeter * wallHeight * 2;
+    totalWallVolume += wallFootprintArea * wallHeight;
+    totalGrossPlasterArea += (insidePerimeter + outsidePerimeter) * wallHeight;
   });
 
   output.innerHTML =
