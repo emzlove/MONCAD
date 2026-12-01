@@ -6774,8 +6774,8 @@ function moncadCreateLineChamfer(firstItem,firstClick,secondItem,secondClick,dis
   var first=moncadGetEditableSegment(firstItem),second=moncadGetEditableSegment(secondItem);
   if(!first||!second)return {changed:false,message:"CHAMFER requires two valid straight segments."};
   if(!Number.isFinite(distance1)||!Number.isFinite(distance2)||distance1<=0||distance2<=0)return {changed:false,message:"Both CHAMFER distances must be greater than zero."};
-  var intersection=moncadInfiniteLineFiniteSegmentIntersection(first,second);
-  if(!intersection)return {changed:false,message:"The supporting lines must intersect within the finite extent of the second line."};
+  var intersection=moncadFiniteSegmentIntersection(first,second);
+  if(!intersection)return {changed:false,message:"The two finite line segments must intersect before they can be chamfered."};
   function rayFor(seg,click){var dx=seg.x2-seg.x1,dy=seg.y2-seg.y1,len=Math.hypot(dx,dy);if(len<1e-9)return null;var projection=(click.x-intersection.x)*dx/len+(click.y-intersection.y)*dy/len,sign=projection>=0?1:-1,ux=dx/len*sign,uy=dy/len*sign,p1=(seg.x1-intersection.x)*ux+(seg.y1-intersection.y)*uy,p2=(seg.x2-intersection.x)*ux+(seg.y2-intersection.y)*uy;return {x:ux,y:uy,available:Math.max(p1,p2,0)};}
   var u=rayFor(first,firstClick),v=rayFor(second,secondClick);if(!u||!v)return {changed:false,message:"Cannot determine the selected line directions."};
   var dot=Math.max(-1,Math.min(1,u.x*v.x+u.y*v.y)),angle=Math.acos(dot);if(angle<1e-5||Math.PI-angle<1e-5)return {changed:false,message:"Selected directions must form a non-parallel corner."};
@@ -6889,6 +6889,8 @@ function moncadRunGeometryTests() {
   check("CHAMFER rejects parallel lines",!chamferParallel.changed);
   var chamferZero=moncadCreateLineChamfer(makeLine(-10,0,10,0),{x:5,y:0},makeLine(0,-10,0,10),{x:0,y:5},0,1);
   check("CHAMFER rejects zero distance",!chamferZero.changed);
+  var chamferOutside=moncadCreateLineChamfer(makeLine(0,0,2,0),{x:1,y:0},makeLine(5,-5,5,5),{x:5,y:2},1,1);
+  check("CHAMFER rejects intersection outside finite first segment",!chamferOutside.changed);
 
   var passed = cases.filter(function(test){return test.passed;}).length;
   var failed = cases.length - passed;
