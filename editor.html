@@ -1751,6 +1751,43 @@ function handleCanvasPointerDown(event) {
 
   /* TRIM / EXTEND: choose a boundary, then the target segment. */
   var geometryTool = moncadPart11State.activeModifyTool;
+  if (geometryTool === "offset") {
+    if (moncadPart11State.geometryModifyStage !== "side") {
+      var offsetSource = findElementAtPoint(point);
+      if (!offsetSource || !["line","wall"].includes(offsetSource.type)) {
+        moncadSetAdvancedStatus("OFFSET currently supports straight line and wall segments. Select one first.");
+        return;
+      }
+      moncadPart11State.pendingGeometryBoundary = offsetSource;
+      moncadPart11State.geometryModifyStage = "side";
+      moncadSetAdvancedStatus("Source selected. Now click on the side where you want the parallel copy.");
+      return;
+    }
+    var offsetDistanceInput = document.getElementById("moncadOffsetDistance");
+    var offsetDistance = offsetDistanceInput ? Number(offsetDistanceInput.value) : 0;
+    if (!Number.isFinite(offsetDistance) || offsetDistance <= 0) {
+      moncadSetAdvancedStatus("Enter an OFFSET distance greater than zero.");
+      return;
+    }
+    var offsetResult = moncadCreateParallelOffset(
+      moncadPart11State.pendingGeometryBoundary, point, offsetDistance
+    );
+    if (!offsetResult.changed) {
+      moncadSetAdvancedStatus(offsetResult.message || "OFFSET could not create a parallel segment.");
+      return;
+    }
+    recordProjectHistory();
+    elements.push(offsetResult.replacement);
+    selectedElement = offsetResult.replacement;
+    selectedElements = [selectedElement];
+    moncadPart11State.pendingGeometryBoundary = null;
+    moncadPart11State.geometryModifyStage = "source";
+    updateInspector();
+    renderCanvas();
+    moncadSetAdvancedStatus("OFFSET created a parallel copy " + offsetDistance + " drawing units from the source.");
+    return;
+  }
+
   if (geometryTool === "trim" || geometryTool === "extend") {
     var geometryHit = findElementAtPoint(point);
     if (!geometryHit || !["line", "wall"].includes(geometryHit.type)) {
@@ -6201,10 +6238,15 @@ function moncadBuildAdvancedToolsPanel() {
       "<option value='mirror'>Mirror</option>" +
       "<option value='trim'>Trim</option>" +
       "<option value='extend'>Extend</option>" +
+      "<option value='offset'>Offset</option>" +
     "</select>" +
 
     "<label for='moncadPolygonSides'>Polygon Sides</label>" +
     "<input id='moncadPolygonSides' type='number' min='3' max='24' value='6' " +
+      "style='width:100%;margin:6px 0;'>" +
+
+    "<label for='moncadOffsetDistance'>Offset Distance (drawing units)</label>" +
+    "<input id='moncadOffsetDistance' type='number' min='0.001' step='0.1' value='15' " +
       "style='width:100%;margin:6px 0;'>" +
 
     "<label for='moncadScaleFactor'>Scale Factor</label>" +
@@ -6281,6 +6323,10 @@ function moncadActivateAdvancedTool(tool) {
     moncadSetAdvancedStatus(
       tool.toUpperCase() + ": click a boundary line first, then click the target line."
     );
+  } else if (tool === "offset") {
+    moncadPart11State.geometryModifyStage = "source";
+    moncadPart11State.pendingGeometryBoundary = null;
+    moncadSetAdvancedStatus("OFFSET: click a line or wall, then click the side where the parallel copy should be created.");
   } else if (["move", "rotate", "scale", "mirror"].includes(tool)) {
     moncadSetAdvancedStatus("Select an object, then use Apply Modify Tool.");
   }
@@ -6565,6 +6611,35 @@ function moncadApplyLineBoundaryOperation(operation,boundaryItem,targetItem,clic
 }
 
  
+
+/* Create a parallel copy of a line/wall at a requested perpendicular distance.
+   The side is chosen by the user's second click relative to the source direction. */
+function moncadCreateParallelOffset(sourceItem,sidePoint,distance) {
+  var source=moncadGetEditableSegment(sourceItem);
+  if(!source) return {changed:false,message:"The selected object is not a valid straight line or wall."};
+  if(!Number.isFinite(distance)||distance<=0)
+    return {changed:false,message:"Offset distance must be a positive number."};
+  var dx=source.x2-source.x1, dy=source.y2-source.y1;
+  var length=Math.hypot(dx,dy);
+  var cross=dx*(sidePoint.y-source.y1)-dy*(sidePoint.x-source.x1);
+  if(Math.abs(cross)<1e-8)
+    return {changed:false,message:"Click clearly to one side of the source line to choose the offset direction."};
+  var side=cross>0?1:-1;
+  var nx=(-dy/length)*side, ny=(dx/length)*side;
+  var ox=nx*distance, oy=ny*distance;
+  var replacement=Object.assign({},sourceItem);
+  replacement.id="offset-"+Date.now()+"-"+Math.floor(Math.random()*100000);
+  replacement.name=(sourceItem.name||"Line")+" Offset";
+  replacement.x=source.x1+ox; replacement.y=source.y1+oy;
+  if(Number.isFinite(Number(replacement.x2))) {
+    replacement.x2=source.x2+ox; replacement.y2=source.y2+oy;
+  } else {
+    replacement.width=source.x2-source.x1;
+    replacement.height=source.y2-source.y1;
+  }
+  return {changed:true,replacement:replacement,side:side,distance:distance};
+}
+
 /* ---------- GEOMETRY REGRESSION TEST SUITE ---------- */
 /* These tests use isolated sample geometry and do not modify the active drawing. */
 function moncadRunGeometryTests() {
@@ -6623,6 +6698,24 @@ function moncadRunGeometryTests() {
   var extendInside = moncadApplyLineBoundaryOperation("extend",
     makeLine(5,-5,5,5),makeLine(0,0,10,0),{x:9,y:0});
   check("EXTEND rejects boundary inside target", !extendInside.changed);
+
+  var offsetRight = moncadCreateParallelOffset(makeLine(0,0,10,0),{x:5,y:4},2);
+  check("OFFSET horizontal line to left side", !!offsetRight.changed &&
+    near(offsetRight.replacement.y,2) && near(offsetRight.replacement.y2,2));
+  var offsetOtherSide = moncadCreateParallelOffset(makeLine(0,0,10,0),{x:5,y:-4},2);
+  check("OFFSET horizontal line to opposite side", !!offsetOtherSide.changed &&
+    near(offsetOtherSide.replacement.y,-2) && near(offsetOtherSide.replacement.y2,-2));
+  var offsetVertical = moncadCreateParallelOffset(makeLine(3,0,3,10),{x:0,y:5},1.5);
+  check("OFFSET vertical line", !!offsetVertical.changed &&
+    near(offsetVertical.replacement.x,1.5) && near(offsetVertical.replacement.x2,1.5));
+  var offsetAngled = moncadCreateParallelOffset(makeLine(0,0,3,4),{x:0,y:5},2);
+  check("OFFSET angled line preserves length", !!offsetAngled.changed &&
+    near(Math.hypot(offsetAngled.replacement.x2-offsetAngled.replacement.x,
+      offsetAngled.replacement.y2-offsetAngled.replacement.y),5));
+  var offsetZero = moncadCreateParallelOffset(makeLine(0,0,10,0),{x:5,y:4},0);
+  check("OFFSET rejects zero distance", !offsetZero.changed);
+  var offsetAmbiguous = moncadCreateParallelOffset(makeLine(0,0,10,0),{x:5,y:0},2);
+  check("OFFSET rejects side click on source", !offsetAmbiguous.changed);
 
   var passed = cases.filter(function(test){return test.passed;}).length;
   var failed = cases.length - passed;
