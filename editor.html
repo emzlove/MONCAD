@@ -6525,13 +6525,13 @@ function moncadApplyLineBoundaryOperation(operation,boundaryItem,targetItem,clic
       return {changed:false,message:"Click clearly on the portion of the target line you want to remove."};
     var keepStart=clickT>trimIntersection.t, trimmed=Object.assign({},targetItem);
     if(keepStart) {
-      trimmed.x=trimIntersection.x; trimmed.y=trimIntersection.y;
-      if(Number.isFinite(Number(trimmed.x2))) {trimmed.x2=target.x2;trimmed.y2=target.y2;}
-      else {trimmed.width=target.x2-trimIntersection.x;trimmed.height=target.y2-trimIntersection.y;}
-    } else {
       trimmed.x=target.x1; trimmed.y=target.y1;
       if(Number.isFinite(Number(trimmed.x2))) {trimmed.x2=trimIntersection.x;trimmed.y2=trimIntersection.y;}
       else {trimmed.width=trimIntersection.x-target.x1;trimmed.height=trimIntersection.y-target.y1;}
+    } else {
+      trimmed.x=trimIntersection.x; trimmed.y=trimIntersection.y;
+      if(Number.isFinite(Number(trimmed.x2))) {trimmed.x2=target.x2;trimmed.y2=target.y2;}
+      else {trimmed.width=target.x2-trimIntersection.x;trimmed.height=target.y2-trimIntersection.y;}
     }
     return {changed:true,replacement:trimmed};
   }
