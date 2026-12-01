@@ -6493,43 +6493,63 @@ function moncadFiniteSegmentIntersection(a, b) {
   return {x:a.x1+t*rx,y:a.y1+t*ry,t:t,u:u};
 }
 
-/* TRIM removes the clicked side. EXTEND moves the nearest clicked endpoint. */
+/* Intersect an infinite target line with a finite boundary segment.
+   t is unbounded on the target; u must remain within the boundary segment. */
+function moncadInfiniteLineFiniteSegmentIntersection(target,boundary) {
+  var rx=target.x2-target.x1, ry=target.y2-target.y1;
+  var sx=boundary.x2-boundary.x1, sy=boundary.y2-boundary.y1;
+  var denominator=rx*sy-ry*sx;
+  if(Math.abs(denominator)<1e-9) return null;
+  var qpx=boundary.x1-target.x1, qpy=boundary.y1-target.y1;
+  var t=(qpx*sy-qpy*sx)/denominator;
+  var u=(qpx*ry-qpy*rx)/denominator;
+  var epsilon=1e-8;
+  if(u < -epsilon || u > 1+epsilon) return null;
+  u=Math.max(0,Math.min(1,u));
+  return {x:target.x1+t*rx,y:target.y1+t*ry,t:t,u:u};
+}
+
+/* TRIM removes the clicked side. EXTEND lengthens the selected endpoint to a boundary. */
 function moncadApplyLineBoundaryOperation(operation,boundaryItem,targetItem,clickPoint) {
   var boundary=moncadGetEditableSegment(boundaryItem), target=moncadGetEditableSegment(targetItem);
   if(!boundary||!target) return {changed:false,message:"The selected segment has invalid or zero-length geometry."};
-  var intersection=moncadFiniteSegmentIntersection(target,boundary);
-  if(!intersection) return {changed:false,message:"No finite intersection found. Parallel, collinear or non-crossing segments are not modified."};
   var dx=target.x2-target.x1, dy=target.y2-target.y1, lengthSquared=dx*dx+dy*dy;
   var clickT=((clickPoint.x-target.x1)*dx+(clickPoint.y-target.y1)*dy)/lengthSquared;
 
   if(operation==="trim") {
-    if(intersection.t<=1e-7||intersection.t>=1-1e-7)
+    var trimIntersection=moncadFiniteSegmentIntersection(target,boundary);
+    if(!trimIntersection) return {changed:false,message:"No finite intersection found. Parallel, collinear or non-crossing segments are not modified."};
+    if(trimIntersection.t<=1e-7||trimIntersection.t>=1-1e-7)
       return {changed:false,message:"The intersection is already at a target endpoint; there is no segment beyond it to trim."};
-    if(Math.abs(clickT-intersection.t)<1e-5)
+    if(Math.abs(clickT-trimIntersection.t)<1e-5)
       return {changed:false,message:"Click clearly on the portion of the target line you want to remove."};
-    var keepStart=clickT>intersection.t, trimmed=Object.assign({},targetItem);
+    var keepStart=clickT>trimIntersection.t, trimmed=Object.assign({},targetItem);
     if(keepStart) {
-      trimmed.x=intersection.x; trimmed.y=intersection.y;
+      trimmed.x=trimIntersection.x; trimmed.y=trimIntersection.y;
       if(Number.isFinite(Number(trimmed.x2))) {trimmed.x2=target.x2;trimmed.y2=target.y2;}
-      else {trimmed.width=target.x2-intersection.x;trimmed.height=target.y2-intersection.y;}
+      else {trimmed.width=target.x2-trimIntersection.x;trimmed.height=target.y2-trimIntersection.y;}
     } else {
       trimmed.x=target.x1; trimmed.y=target.y1;
-      if(Number.isFinite(Number(trimmed.x2))) {trimmed.x2=intersection.x;trimmed.y2=intersection.y;}
-      else {trimmed.width=intersection.x-target.x1;trimmed.height=intersection.y-target.y1;}
+      if(Number.isFinite(Number(trimmed.x2))) {trimmed.x2=trimIntersection.x;trimmed.y2=trimIntersection.y;}
+      else {trimmed.width=trimIntersection.x-target.x1;trimmed.height=trimIntersection.y-target.y1;}
     }
     return {changed:true,replacement:trimmed};
   }
 
   if(operation==="extend") {
+    var extendIntersection=moncadInfiniteLineFiniteSegmentIntersection(target,boundary);
+    if(!extendIntersection) return {changed:false,message:"The target's extended path does not intersect the finite boundary segment, or the lines are parallel/collinear."};
     var startDistance=Math.hypot(clickPoint.x-target.x1,clickPoint.y-target.y1);
     var endDistance=Math.hypot(clickPoint.x-target.x2,clickPoint.y-target.y2);
     var extendStart=startDistance<=endDistance;
-    if((extendStart&&intersection.t>=1-1e-7)||(!extendStart&&intersection.t<=1e-7))
-      return {changed:false,message:"The chosen endpoint would extend backward through the target segment."};
+    if(extendStart && extendIntersection.t>=-1e-7)
+      return {changed:false,message:"The boundary is not beyond the selected start endpoint. Choose the other endpoint or another boundary."};
+    if(!extendStart && extendIntersection.t<=1+1e-7)
+      return {changed:false,message:"The boundary is not beyond the selected end endpoint. Choose the other endpoint or another boundary."};
     var extended=Object.assign({},targetItem);
-    if(extendStart) {extended.x=intersection.x;extended.y=intersection.y;}
-    else if(Number.isFinite(Number(extended.x2))) {extended.x2=intersection.x;extended.y2=intersection.y;}
-    else {extended.width=intersection.x-target.x1;extended.height=intersection.y-target.y1;}
+    if(extendStart) {extended.x=extendIntersection.x;extended.y=extendIntersection.y;}
+    else if(Number.isFinite(Number(extended.x2))) {extended.x2=extendIntersection.x;extended.y2=extendIntersection.y;}
+    else {extended.width=extendIntersection.x-target.x1;extended.height=extendIntersection.y-target.y1;}
     return {changed:true,replacement:extended};
   }
   return {changed:false,message:"Unsupported geometric operation."};
