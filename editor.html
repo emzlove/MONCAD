@@ -2615,6 +2615,10 @@ function redo() {
    Selection clicks only create history entries when an object is hit. */
 canvas.addEventListener("pointerdown", function(event) {
   if (currentTool === "pan" || event.button === 1) return;
+  /* Geometry-edit clicks are workflow selections, not document edits.
+     The operation records one history snapshot only after valid geometry is found. */
+  if (typeof moncadPart11State !== "undefined" &&
+      ["trim", "extend"].includes(moncadPart11State.activeModifyTool)) return;
   if (currentTool !== "select") {
     recordProjectHistory();
     return;
