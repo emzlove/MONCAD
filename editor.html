@@ -2257,12 +2257,35 @@ function redo() {
   setStatus("Redo completed");
 }
 
-/* Record history before canvas drawing starts. */
-canvas.addEventListener("pointerdown", function() {
+/* Capture the pre-edit state for drawing, moving and deleting.
+   Selection clicks only create history entries when an object is hit. */
+canvas.addEventListener("pointerdown", function(event) {
+  if (currentTool === "pan" || event.button === 1) return;
   if (currentTool !== "select") {
     recordProjectHistory();
+    return;
   }
+  var point = getCanvasPoint(event);
+  if (findElementAtPoint(point)) recordProjectHistory();
 }, true);
+
+/* Standard CAD keyboard shortcuts. Ignore typing inside form fields. */
+document.addEventListener("keydown", function(event) {
+  var target = event.target;
+  var tag = target && target.tagName ? target.tagName.toLowerCase() : "";
+  var typing = tag === "input" || tag === "textarea" || tag === "select" ||
+    (target && target.isContentEditable);
+  if (typing || !(event.ctrlKey || event.metaKey)) return;
+
+  var key = event.key.toLowerCase();
+  if (key === "z" && !event.shiftKey) {
+    event.preventDefault();
+    undo();
+  } else if (key === "y" || (key === "z" && event.shiftKey)) {
+    event.preventDefault();
+    redo();
+  }
+});
 
 /* Record history before room creation. */
 var originalCreateRoomFromInputs = createRoomFromInputs;
