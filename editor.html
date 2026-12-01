@@ -1790,7 +1790,7 @@ function handleCanvasPointerDown(event) {
 
   if (geometryTool === "fillet") {
     var filletHit = findElementAtPoint(point);
-    if (!filletHit || !["line","wall"].includes(filletHit.type)) {
+    if (!filletHit || filletHit.type !== "line") {
       moncadSetAdvancedStatus("FILLET currently supports straight line and wall segments.");
       return;
     }
@@ -6826,7 +6826,7 @@ function moncadRunGeometryTests() {
     near(Math.hypot(fillet90.tangentA.x-fillet90.center.x,fillet90.tangentA.y-fillet90.center.y),2) &&
     near(Math.hypot(fillet90.tangentB.x-fillet90.center.x,fillet90.tangentB.y-fillet90.center.y),2));
   check("FILLET trims first line",!!fillet90.changed && near(fillet90.firstReplacement.x2,2));
-  check("FILLET trims second line",!!fillet90.changed && near(fillet90.secondReplacement.y,2));
+  check("FILLET trims second line",!!fillet90.changed && near(fillet90.secondReplacement.y2,2));
   var filletAngled=moncadCreateLineFillet(makeLine(-10,0,10,0),{x:5,y:0},makeLine(0,-10,10,10),{x:2,y:2},1);
   check("FILLET angled corner",!!filletAngled.changed &&
     near(Math.hypot(filletAngled.tangentA.x-filletAngled.center.x,filletAngled.tangentA.y-filletAngled.center.y),1));
