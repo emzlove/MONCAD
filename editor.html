@@ -820,6 +820,17 @@ function applySelectedModifyCommand(command) {
 }
 
 function activateTool(tool) {
+  /* MONCAD_GRID_SNAP_TOGGLE_V1 */
+  if (tool === "planned-snap") {
+    snapEnabled = !snapEnabled;
+    setStatus("Grid snap " + (snapEnabled ? "enabled" : "disabled"));
+    var snapButtons = document.querySelectorAll(".rtool");
+    snapButtons.forEach(function(button){
+      if ((button.title || button.getAttribute("aria-label") || "").toLowerCase().includes("grid snap")) button.classList.toggle("active", snapEnabled);
+    });
+    closeRibbonPanel();
+    return;
+  }
   if (["rotate", "copy", "resize", "mirror"].includes(tool)) {
     applySelectedModifyCommand(tool);
     closeRibbonPanel();
