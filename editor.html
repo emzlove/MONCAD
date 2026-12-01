@@ -1788,6 +1788,22 @@ function handleCanvasPointerDown(event) {
     return;
   }
 
+  if (geometryTool === "chamfer") {
+    var chamferHit=findElementAtPoint(point);
+    if(!chamferHit||chamferHit.type!=="line"){moncadSetAdvancedStatus("CHAMFER currently supports straight line entities only. Select a line.");return;}
+    if(moncadPart11State.geometryModifyStage!=="second"){moncadPart11State.pendingGeometryBoundary={item:chamferHit,click:{x:point.x,y:point.y}};moncadPart11State.geometryModifyStage="second";moncadSetAdvancedStatus("First line selected. Click the second line on the side to bevel.");return;}
+    var firstChamfer=moncadPart11State.pendingGeometryBoundary;
+    if(!firstChamfer||chamferHit===firstChamfer.item){moncadSetAdvancedStatus("Choose a different second line.");return;}
+    var d1Input=document.getElementById("moncadChamferDistance1"),d2Input=document.getElementById("moncadChamferDistance2"),d1=d1Input?Number(d1Input.value):0,d2=d2Input?Number(d2Input.value):0;
+    var chamferResult=moncadCreateLineChamfer(firstChamfer.item,firstChamfer.click,chamferHit,point,d1,d2);
+    if(!chamferResult.changed){moncadSetAdvancedStatus(chamferResult.message||"CHAMFER could not create the bevel.");return;}
+    var c1=elements.indexOf(firstChamfer.item),c2=elements.indexOf(chamferHit);
+    if(c1<0||c2<0){moncadSetAdvancedStatus("Selected lines are no longer in the drawing. Please try again.");return;}
+    recordProjectHistory();elements[c1]=chamferResult.firstReplacement;elements[c2]=chamferResult.secondReplacement;elements.push(chamferResult.line);
+    selectedElement=chamferResult.line;selectedElements=[selectedElement];moncadPart11State.pendingGeometryBoundary=null;moncadPart11State.geometryModifyStage="first";
+    updateInspector();renderCanvas();moncadSetAdvancedStatus("CHAMFER created using distances "+d1+" and "+d2+" drawing units.");return;
+  }
+
   if (geometryTool === "fillet") {
     var filletHit = findElementAtPoint(point);
     if (!filletHit || filletHit.type !== "line") {
@@ -2700,7 +2716,7 @@ canvas.addEventListener("pointerdown", function(event) {
   /* Geometry-edit clicks are workflow selections, not document edits.
      The operation records one history snapshot only after valid geometry is found. */
   if (typeof moncadPart11State !== "undefined" &&
-      ["trim", "extend", "offset", "fillet"].includes(moncadPart11State.activeModifyTool)) return;
+      ["trim", "extend", "offset", "fillet", "chamfer"].includes(moncadPart11State.activeModifyTool)) return;
   if (currentTool !== "select") {
     recordProjectHistory();
     return;
@@ -6290,6 +6306,7 @@ function moncadBuildAdvancedToolsPanel() {
       "<option value='extend'>Extend</option>" +
       "<option value='offset'>Offset</option>" +
       "<option value='fillet'>Fillet</option>" +
+      "<option value='chamfer'>Chamfer</option>" +
     "</select>" +
 
     "<label for='moncadPolygonSides'>Polygon Sides</label>" +
@@ -6297,6 +6314,10 @@ function moncadBuildAdvancedToolsPanel() {
       "style='width:100%;margin:6px 0;'>" +
 
     "<label for='moncadFilletRadius'>Fillet Radius (drawing units)</label>" +
+    "<label for='moncadChamferDistance1'>Chamfer Distance 1 (drawing units)</label>" +
+    "<input id='moncadChamferDistance1' type='number' min='0.001' step='0.1' value='10' style='width:100%;margin:6px 0;'>" +
+    "<label for='moncadChamferDistance2'>Chamfer Distance 2 (drawing units)</label>" +
+    "<input id='moncadChamferDistance2' type='number' min='0.001' step='0.1' value='10' style='width:100%;margin:6px 0;'>" +
     "<input id='moncadFilletRadius' type='number' min='0.001' step='0.1' value='10' style='width:100%;margin:6px 0;'>" +
 
     "<label for='moncadOffsetDistance'>Offset Distance (drawing units)</label>" +
@@ -6385,6 +6406,10 @@ function moncadActivateAdvancedTool(tool) {
     moncadPart11State.geometryModifyStage = "first";
     moncadPart11State.pendingGeometryBoundary = null;
     moncadSetAdvancedStatus("FILLET: click the first line on the side to round, then click the second line.");
+  } else if (tool === "chamfer") {
+    moncadPart11State.geometryModifyStage = "first";
+    moncadPart11State.pendingGeometryBoundary = null;
+    moncadSetAdvancedStatus("CHAMFER: click two straight lines on the corner sides to bevel.");
   } else if (["move", "rotate", "scale", "mirror"].includes(tool)) {
     moncadSetAdvancedStatus("Select an object, then use Apply Modify Tool.");
   }
@@ -6744,6 +6769,23 @@ function moncadCreateLineFillet(firstItem,firstClick,secondItem,secondClick,radi
     secondReplacement:trimmed(secondItem,second,v,tb),arc:arc,tangentA:ta,tangentB:tb,center:center};
 }
 
+function moncadCreateLineChamfer(firstItem,firstClick,secondItem,secondClick,distance1,distance2) {
+  if (!firstItem || !secondItem || firstItem.type !== "line" || secondItem.type !== "line") return {changed:false,message:"CHAMFER currently supports two straight line entities only."};
+  var first=moncadGetEditableSegment(firstItem),second=moncadGetEditableSegment(secondItem);
+  if(!first||!second)return {changed:false,message:"CHAMFER requires two valid straight segments."};
+  if(!Number.isFinite(distance1)||!Number.isFinite(distance2)||distance1<=0||distance2<=0)return {changed:false,message:"Both CHAMFER distances must be greater than zero."};
+  var intersection=moncadInfiniteLineFiniteSegmentIntersection(first,second);
+  if(!intersection)return {changed:false,message:"The supporting lines must intersect within the finite extent of the second line."};
+  function rayFor(seg,click){var dx=seg.x2-seg.x1,dy=seg.y2-seg.y1,len=Math.hypot(dx,dy);if(len<1e-9)return null;var projection=(click.x-intersection.x)*dx/len+(click.y-intersection.y)*dy/len,sign=projection>=0?1:-1,ux=dx/len*sign,uy=dy/len*sign,p1=(seg.x1-intersection.x)*ux+(seg.y1-intersection.y)*uy,p2=(seg.x2-intersection.x)*ux+(seg.y2-intersection.y)*uy;return {x:ux,y:uy,available:Math.max(p1,p2,0)};}
+  var u=rayFor(first,firstClick),v=rayFor(second,secondClick);if(!u||!v)return {changed:false,message:"Cannot determine the selected line directions."};
+  var dot=Math.max(-1,Math.min(1,u.x*v.x+u.y*v.y)),angle=Math.acos(dot);if(angle<1e-5||Math.PI-angle<1e-5)return {changed:false,message:"Selected directions must form a non-parallel corner."};
+  if(distance1>u.available+1e-7||distance2>v.available+1e-7)return {changed:false,message:"Chamfer distances exceed the available lengths on the selected sides."};
+  var a={x:intersection.x+u.x*distance1,y:intersection.y+u.y*distance1},b={x:intersection.x+v.x*distance2,y:intersection.y+v.y*distance2};
+  function trimmed(item,seg,ray,tangent){var clone=Object.assign({},item),p1=(seg.x1-intersection.x)*ray.x+(seg.y1-intersection.y)*ray.y,p2=(seg.x2-intersection.x)*ray.x+(seg.y2-intersection.y)*ray.y;if(p1>p2){clone.x=tangent.x;clone.y=tangent.y;}else{clone.x2=tangent.x;clone.y2=tangent.y;}clone.width=clone.x2-clone.x;clone.height=clone.y2-clone.y;return clone;}
+  var chamfer={id:"chamfer-"+Date.now()+"-"+Math.floor(Math.random()*100000),type:"line",name:"Chamfer",x:a.x,y:a.y,x2:b.x,y2:b.y,width:b.x-a.x,height:b.y-a.y,rotation:0,layer:activeLayer||"Walls"};
+  return {changed:true,firstReplacement:trimmed(firstItem,first,u,a),secondReplacement:trimmed(secondItem,second,v,b),line:chamfer,intersection:intersection,pointA:a,pointB:b};
+}
+
 /* ---------- GEOMETRY REGRESSION TEST SUITE ---------- */
 /* These tests use isolated sample geometry and do not modify the active drawing. */
 function moncadRunGeometryTests() {
@@ -6834,6 +6876,19 @@ function moncadRunGeometryTests() {
   check("FILLET rejects excessive radius",!filletTooLarge.changed);
   var filletParallel=moncadCreateLineFillet(makeLine(0,0,10,0),{x:5,y:0},makeLine(0,2,10,2),{x:5,y:2},1);
   check("FILLET rejects parallel lines",!filletParallel.changed);
+
+  var chamfer90=moncadCreateLineChamfer(makeLine(-10,0,10,0),{x:5,y:0},makeLine(0,-10,0,10),{x:0,y:5},2,3);
+  check("CHAMFER right-angle unequal distances",!!chamfer90.changed&&near(chamfer90.pointA.x,2)&&near(chamfer90.pointB.y,3));
+  check("CHAMFER trims first source line",!!chamfer90.changed&&near(chamfer90.firstReplacement.x2,2));
+  check("CHAMFER trims second source line",!!chamfer90.changed&&near(chamfer90.secondReplacement.y2,3));
+  var chamferAngled=moncadCreateLineChamfer(makeLine(-10,0,10,0),{x:7,y:0},makeLine(0,-10,10,10),{x:7,y:4},1,2);
+  check("CHAMFER angled corner",!!chamferAngled.changed&&near(chamferAngled.pointA.x,6)&&near(chamferAngled.pointB.x,5+2/Math.sqrt(5))&&near(chamferAngled.pointB.y,4/Math.sqrt(5)));
+  var chamferTooLarge=moncadCreateLineChamfer(makeLine(-1,0,1,0),{x:0.5,y:0},makeLine(0,-1,0,1),{x:0,y:0.5},5,5);
+  check("CHAMFER rejects excessive distances",!chamferTooLarge.changed);
+  var chamferParallel=moncadCreateLineChamfer(makeLine(0,0,10,0),{x:5,y:0},makeLine(0,2,10,2),{x:5,y:2},1,1);
+  check("CHAMFER rejects parallel lines",!chamferParallel.changed);
+  var chamferZero=moncadCreateLineChamfer(makeLine(-10,0,10,0),{x:5,y:0},makeLine(0,-10,0,10),{x:0,y:5},0,1);
+  check("CHAMFER rejects zero distance",!chamferZero.changed);
 
   var passed = cases.filter(function(test){return test.passed;}).length;
   var failed = cases.length - passed;
