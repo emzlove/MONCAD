@@ -3037,8 +3037,8 @@ function runMONCADCommand() {
     return;
   }
 
-  var alignMatch = command.match(/^align\\s+(left|right|top|bottom|centerx|center-y|center-x|centery)$/);
-  var distributeMatch = command.match(/^distribute\\s+(horizontal|vertical)$/);
+  var alignMatch = command.match(/^align\s+(left|right|top|bottom|centerx|center-y|center-x|centery)$/);
+  var distributeMatch = command.match(/^distribute\s+(horizontal|vertical)$/);
   if (alignMatch) {
     var alignMode = alignMatch[1].replace("centerx", "center-x").replace("centery", "center-y");
     alignSelectedObjects(alignMode);
