@@ -6262,10 +6262,14 @@ function moncadActivateAdvancedTool(tool) {
     moncadSetAdvancedStatus(
       "Select three points: start, end and arc control point."
     );
-  } else if (["move", "rotate", "scale", "mirror", "trim", "extend"].includes(tool)) {
+  } else if (tool === "trim" || tool === "extend") {
+    moncadPart11State.geometryModifyStage = "boundary";
+    moncadPart11State.pendingGeometryBoundary = null;
     moncadSetAdvancedStatus(
-      "Select an object, then use Apply Modify Tool."
+      tool.toUpperCase() + ": click a boundary line first, then click the target line."
     );
+  } else if (["move", "rotate", "scale", "mirror"].includes(tool)) {
+    moncadSetAdvancedStatus("Select an object, then use Apply Modify Tool.");
   }
 
   currentTool = "select";
@@ -6518,10 +6522,11 @@ function moncadApplyLineBoundaryOperation(operation,boundaryItem,targetItem,clic
     var extendStart=startDistance<=endDistance;
     if((extendStart&&intersection.t>=1-1e-7)||(!extendStart&&intersection.t<=1e-7))
       return {changed:false,message:"The chosen endpoint would extend backward through the target segment."};
-    if(extendStart) {targetItem.x=intersection.x;targetItem.y=intersection.y;}
-    else if(Number.isFinite(Number(targetItem.x2))) {targetItem.x2=intersection.x;targetItem.y2=intersection.y;}
-    else {targetItem.width=intersection.x-target.x1;targetItem.height=intersection.y-target.y1;}
-    return {changed:true};
+    var extended=Object.assign({},targetItem);
+    if(extendStart) {extended.x=intersection.x;extended.y=intersection.y;}
+    else if(Number.isFinite(Number(extended.x2))) {extended.x2=intersection.x;extended.y2=intersection.y;}
+    else {extended.width=intersection.x-target.x1;extended.height=intersection.y-target.y1;}
+    return {changed:true,replacement:extended};
   }
   return {changed:false,message:"Unsupported geometric operation."};
 }
@@ -6529,11 +6534,6 @@ function moncadApplyLineBoundaryOperation(operation,boundaryItem,targetItem,clic
 /* ---------- MODIFY TOOL ---------- */
 
 function moncadApplyModifyTool() {
-  if (!selectedElement) {
-    moncadSetAdvancedStatus("Select an object first.");
-    return;
-  }
-
   var tool = moncadPart11State.activeModifyTool;
 
   if (!tool || tool === "polygon" || tool === "arc") {
@@ -6548,6 +6548,11 @@ function moncadApplyModifyTool() {
     );
     moncadPart11State.pendingGeometryBoundary = null;
     moncadPart11State.geometryModifyStage = "boundary";
+    return;
+  }
+
+  if (!selectedElement) {
+    moncadSetAdvancedStatus("Select an object first.");
     return;
   }
 
