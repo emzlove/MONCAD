@@ -1470,7 +1470,7 @@ function alignSelectedObjects(mode) {
   });
   /* Attached room dimensions follow the same movement as their room. */
   targets.forEach(function(item) {
-    if (item.type === "dimension" && item.roomId &&
+    if (selection.indexOf(item) < 0 && item.type === "dimension" && item.roomId &&
         selection.some(function(room){return room.type === "room" && room.id === item.roomId;})) {
       var room = selection.find(function(candidate){return candidate.type === "room" && candidate.id === item.roomId;});
       var oldBounds = entries.find(function(e){return e.item === room;});
