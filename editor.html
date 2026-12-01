@@ -1841,6 +1841,25 @@ function addAutomaticDimensions() {
 /* ---------- DELETE AND DUPLICATE ---------- */
 
 function deleteSelected() {
+  if (selectedElements.length > 1) {
+    if (typeof recordProjectHistory === "function") recordProjectHistory();
+    var selectedSet = new Set(selectedElements);
+    var selectedRoomIds = selectedElements
+      .filter(function(item) { return item.type === "room" && item.id; })
+      .map(function(item) { return item.id; });
+    elements = elements.filter(function(item) {
+      return !selectedSet.has(item) &&
+        !(item.type === "dimension" && selectedRoomIds.indexOf(item.roomId) >= 0);
+    });
+    selectedElements = [];
+    selectedElement = null;
+    updateInspector();
+    renderCanvas();
+    updateEstimate();
+    setStatus("Selected objects deleted");
+    return;
+  }
+
   if (!selectedElement) {
     setStatus("Select an object before deleting");
     return;
