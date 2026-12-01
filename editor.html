@@ -1684,6 +1684,28 @@ function handleCanvasPointerUp(event) {
   previewPoint = null;
 }
 
+/* Wheel zoom keeps the world point beneath the pointer stationary.
+   passive:false is required so the canvas can prevent page scrolling. */
+canvas.addEventListener("wheel", function(event) {
+  if (currentStudio !== "architecture") return;
+  event.preventDefault();
+
+  const rect = canvas.getBoundingClientRect();
+  const pointerX = event.clientX - rect.left;
+  const pointerY = event.clientY - rect.top;
+  const worldX = (pointerX - viewOffsetX) / viewScale;
+  const worldY = (pointerY - viewOffsetY) / viewScale;
+  const zoomFactor = Math.exp(-event.deltaY * 0.0015);
+  const nextScale = Math.max(0.2, Math.min(5, viewScale * zoomFactor));
+
+  viewScale = nextScale;
+  viewOffsetX = pointerX - worldX * viewScale;
+  viewOffsetY = pointerY - worldY * viewScale;
+
+  document.getElementById("toolStatus").textContent = "View: " + Math.round(viewScale * 100) + "%";
+  renderCanvas();
+}, { passive: false });
+
 canvas.addEventListener("pointerdown", handleCanvasPointerDown);
 canvas.addEventListener("pointermove", handleCanvasPointerMove);
 canvas.addEventListener("pointerup", handleCanvasPointerUp);
