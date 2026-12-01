@@ -433,6 +433,7 @@ let snapEnabled = true;
 let viewScale = 1;
 let viewOffsetX = 0;
 let viewOffsetY = 0;
+let panState = null;
 let drawingStart = null;
 let previewPoint = null;
 let dragState = null;
@@ -454,7 +455,7 @@ const toolGroups = [
   {name:"Styles", icon:"◈", tools:[["◈","Style Manager","planned-styles"]]},
   {name:"Dimensions", icon:"↔", tools:[["↔","Horizontal","dim-horizontal"],["↕","Vertical","dim-vertical"],["⟋","Aligned","dim-aligned"],["▤","Auto 4 Sides","auto-dimension"]]},
   {name:"Object Snap", icon:"⌖", tools:[["⌖","Grid Snap","planned-snap"]]},
-  {name:"Navigation & View", icon:"⌕", tools:[["＋","Zoom In","planned-zoom-in"],["－","Zoom Out","planned-zoom-out"],["▣","Fit Drawing","planned-fit"]]},
+  {name:"Navigation & View", icon:"⌕", tools:[["✋","Pan View","pan"],["＋","Zoom In","planned-zoom-in"],["－","Zoom Out","planned-zoom-out"],["▣","Fit Drawing","planned-fit"]]},
   {name:"Orbit", icon:"⟳", tools:[["⟳","Orbit View","planned-orbit"]]},
   {name:"Inquiry", icon:"?", tools:[["?","Measure / Inquiry","planned-inquiry"]]},
   {name:"References", icon:"⌑", tools:[["⌑","Reference Manager","planned-references"]]},
@@ -840,6 +841,15 @@ function activateTool(tool) {
     closeRibbonPanel();
     return;
   }
+  if (tool === "pan") {
+    currentTool = "pan";
+    canvas.style.cursor = "grab";
+    setStatus("Pan View active — drag the canvas to move around; middle mouse also pans");
+    document.getElementById("toolStatus").textContent = "Pan View";
+    closeRibbonPanel();
+    return;
+  }
+
   if (tool === "planned-zoom-in" || tool === "planned-zoom-out") {
     const rect = canvas.getBoundingClientRect();
     const nextScale = Math.max(0.2, Math.min(5, viewScale * (tool === "planned-zoom-in" ? 1.25 : 0.8)));
@@ -906,6 +916,7 @@ function activateTool(tool) {
   }
 
   currentTool = tool;
+  if (canvas) canvas.style.cursor = "";
   closeRibbonPanel();
 
   document.getElementById("toolStatus").textContent =
@@ -1485,6 +1496,17 @@ function createDrawingElement(start, end, tool) {
 function handleCanvasPointerDown(event) {
   if (currentStudio !== "architecture") return;
 
+  /* Pan with the Pan tool or the middle mouse button. Use screen pixels
+     so the viewport moves without changing drawing geometry. */
+  if (currentTool === "pan" || event.button === 1) {
+    event.preventDefault();
+    panState = { pointerId: event.pointerId, lastX: event.clientX, lastY: event.clientY };
+    if (canvas.setPointerCapture) canvas.setPointerCapture(event.pointerId);
+    canvas.style.cursor = "grabbing";
+    setStatus("Pan view — drag to move around the drawing");
+    return;
+  }
+
   var point = getCanvasPoint(event);
   updateCoordinates(point);
 
@@ -1525,6 +1547,15 @@ function handleCanvasPointerDown(event) {
 
 function handleCanvasPointerMove(event) {
   if (currentStudio !== "architecture") return;
+
+  if (panState) {
+    viewOffsetX += event.clientX - panState.lastX;
+    viewOffsetY += event.clientY - panState.lastY;
+    panState.lastX = event.clientX;
+    panState.lastY = event.clientY;
+    renderCanvas();
+    return;
+  }
 
   var point = getCanvasPoint(event);
   updateCoordinates(point);
@@ -1613,6 +1644,12 @@ function handleCanvasPointerMove(event) {
 }
 
 function handleCanvasPointerUp(event) {
+  if (panState) {
+    panState = null;
+    canvas.style.cursor = currentTool === "pan" ? "grab" : "";
+    setStatus("View repositioned");
+    return;
+  }
   if (dragState) {
     var didMove = dragState.moved;
     dragState = null;
@@ -1651,6 +1688,8 @@ canvas.addEventListener("pointerdown", handleCanvasPointerDown);
 canvas.addEventListener("pointermove", handleCanvasPointerMove);
 canvas.addEventListener("pointerup", handleCanvasPointerUp);
 canvas.addEventListener("pointercancel", function() {
+  panState = null;
+  canvas.style.cursor = currentTool === "pan" ? "grab" : "";
   drawingStart = null;
   previewPoint = null;
   renderCanvas();
