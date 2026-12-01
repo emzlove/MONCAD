@@ -1608,9 +1608,10 @@ function updateInspector() {
       var x = Number(document.getElementById("editX").value);
       var y = Number(document.getElementById("editY").value);
 
+      var isLinearObject = item.type === "line" || item.type === "wall";
       if (![width, height, x, y].every(Number.isFinite) ||
-          width < 0 || height < 0) {
-        setStatus("Enter valid positions and non-negative dimensions");
+          (!isLinearObject && (width < 0 || height < 0))) {
+        setStatus("Enter valid positions and dimensions");
         return;
       }
 
