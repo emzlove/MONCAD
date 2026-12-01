@@ -2998,6 +2998,46 @@ function runMONCADCommand() {
   var command = input.value.trim().toLowerCase();
   if (!command) return;
 
+  /* A pair of measurements creates a precisely sized rectangle.
+     Units may be m, cm or mm; omitted units default to metres. */
+  var sizeMatch = command.match(/^(?:(?:rect|rectangle|box)\\s+)?(-?\\d+(?:\\.\\d+)?)\\s*(mm|cm|m)?\\s*(?:,|x|×)\\s*(-?\\d+(?:\\.\\d+)?)\\s*(mm|cm|m)?$/i);
+  if (sizeMatch) {
+    var unitFactor = function(unit) {
+      return unit === "mm" ? 0.001 : unit === "cm" ? 0.01 : 1;
+    };
+    var widthMetres = Number(sizeMatch[1]) * unitFactor(sizeMatch[2] || "m");
+    var heightMetres = Number(sizeMatch[3]) * unitFactor(sizeMatch[4] || "m");
+    if (!Number.isFinite(widthMetres) || !Number.isFinite(heightMetres) ||
+        widthMetres <= 0 || heightMetres <= 0 ||
+        widthMetres > 500 || heightMetres > 500) {
+      setStatus("Enter positive drawing dimensions up to 500 m");
+    } else {
+      recordProjectHistory();
+      var worldCenterX = (canvas.clientWidth / 2 - viewOffsetX) / viewScale;
+      var worldCenterY = (canvas.clientHeight / 2 - viewOffsetY) / viewScale;
+      var rectangle = {
+        id: "object-" + Date.now() + "-" + Math.floor(Math.random() * 10000),
+        type: "rectangle",
+        name: "Rectangle",
+        x: worldCenterX - widthMetres * SCALE / 2,
+        y: worldCenterY - heightMetres * SCALE / 2,
+        width: widthMetres * SCALE,
+        height: heightMetres * SCALE,
+        rotation: 0
+      };
+      elements.push(rectangle);
+      selectedElement = rectangle;
+      selectedElements = [rectangle];
+      updateInspector();
+      updateEstimate();
+      renderCanvas();
+      setStatus("Rectangle created — " + widthMetres.toFixed(2) +
+        " m × " + heightMetres.toFixed(2) + " m");
+    }
+    input.value = "";
+    return;
+  }
+
   if (command === "undo") {
     undo();
   } else if (command === "redo") {
@@ -3023,10 +3063,12 @@ function runMONCADCommand() {
     activateTool("select");
   } else if (command === "line") {
     activateTool("line");
-  } else if (command === "rectangle") {
+  } else if (command === "rectangle" || command === "rect") {
     activateTool("rectangle");
   } else if (command === "circle") {
     activateTool("circle");
+  } else if (command === "dimension" || command === "dimensions") {
+    addAutomaticDimensions();
   } else {
     setStatus("Unknown command: " + command);
   }
@@ -3285,16 +3327,68 @@ function addDimensionsForRoom(room) {
 }
 
 function addAutomaticDimensions() {
-  if (!selectedElement || selectedElement.type !== "room") {
-    setStatus("Select a room before adding dimensions");
+  var selection = Array.isArray(selectedElements) && selectedElements.length
+    ? selectedElements.slice()
+    : (selectedElement ? [selectedElement] : []);
+  selection = selection.filter(function(item, index, list) {
+    return item && item.type !== "dimension" && list.indexOf(item) === index;
+  });
+
+  if (!selection.length) {
+    setStatus("Select a room or drawing object before adding dimensions");
     return;
   }
 
+  var created = 0;
   recordProjectHistory();
-  addDimensionsForRoom(selectedElement);
-  renderCanvas();
 
-  setStatus("Four room dimensions added");
+  selection.forEach(function(item) {
+    if (item.type === "room") {
+      addDimensionsForRoom(item);
+      created += 4;
+      return;
+    }
+
+    var bounds = typeof getAlignmentBounds === "function"
+      ? getAlignmentBounds(item)
+      : null;
+    if (!bounds || bounds.width < 1 || bounds.height < 1) return;
+
+    var gap = Math.max(28, Number(moncadDimensionSettings.offset) || 48);
+    var sides = [
+      {x1:bounds.left,y1:bounds.top,x2:bounds.right,y2:bounds.top,offsetX:0,offsetY:-gap,label:formatMeasurement(bounds.width)},
+      {x1:bounds.right,y1:bounds.top,x2:bounds.right,y2:bounds.bottom,offsetX:gap,offsetY:0,label:formatMeasurement(bounds.height)},
+      {x1:bounds.right,y1:bounds.bottom,x2:bounds.left,y2:bounds.bottom,offsetX:0,offsetY:gap,label:formatMeasurement(bounds.width)},
+      {x1:bounds.left,y1:bounds.bottom,x2:bounds.left,y2:bounds.top,offsetX:-gap,offsetY:0,label:formatMeasurement(bounds.height)}
+    ];
+
+    sides.forEach(function(side, index) {
+      elements.push({
+        id: "dimension-" + (item.id || ("shape-" + Date.now())) +
+          "-" + Date.now() + "-" + index,
+        type: "dimension",
+        sourceId: item.id || null,
+        x1: side.x1,
+        y1: side.y1,
+        x2: side.x2,
+        y2: side.y2,
+        offsetX: side.offsetX,
+        offsetY: side.offsetY,
+        label: side.label
+      });
+      created++;
+    });
+  });
+
+  if (created) {
+    updateInspector();
+    updateEstimate();
+    renderCanvas();
+    setStatus(created + " dimensions added to " + selection.length +
+      (selection.length === 1 ? " selected object" : " selected objects"));
+  } else {
+    setStatus("The selection has no measurable rectangular width and height");
+  }
 }
 
 /* ---------- ROOM LABELS ---------- */
