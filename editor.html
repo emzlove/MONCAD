@@ -1788,6 +1788,51 @@ function handleCanvasPointerDown(event) {
     return;
   }
 
+  if (geometryTool === "fillet") {
+    var filletHit = findElementAtPoint(point);
+    if (!filletHit || !["line","wall"].includes(filletHit.type)) {
+      moncadSetAdvancedStatus("FILLET currently supports straight line and wall segments.");
+      return;
+    }
+    if (moncadPart11State.geometryModifyStage !== "second") {
+      moncadPart11State.pendingGeometryBoundary = {item:filletHit,click:{x:point.x,y:point.y}};
+      moncadPart11State.geometryModifyStage = "second";
+      moncadSetAdvancedStatus("First line selected. Click the second line on the side you want rounded.");
+      return;
+    }
+    var firstFillet = moncadPart11State.pendingGeometryBoundary;
+    if (!firstFillet || filletHit === firstFillet.item) {
+      moncadSetAdvancedStatus("Choose a different second line.");
+      return;
+    }
+    var radiusInput = document.getElementById("moncadFilletRadius");
+    var filletRadius = radiusInput ? Number(radiusInput.value) : 0;
+    if (!Number.isFinite(filletRadius) || filletRadius <= 0) {
+      moncadSetAdvancedStatus("Enter a FILLET radius greater than zero.");
+      return;
+    }
+    var filletResult = moncadCreateLineFillet(firstFillet.item,firstFillet.click,filletHit,point,filletRadius);
+    if (!filletResult.changed) {
+      moncadSetAdvancedStatus(filletResult.message || "FILLET could not create a tangent arc.");
+      return;
+    }
+    var firstIndex=elements.indexOf(firstFillet.item), secondIndex=elements.indexOf(filletHit);
+    if(firstIndex<0||secondIndex<0) {
+      moncadSetAdvancedStatus("Selected lines are no longer in the drawing. Please try again.");
+      return;
+    }
+    recordProjectHistory();
+    elements[firstIndex]=filletResult.firstReplacement;
+    elements[secondIndex]=filletResult.secondReplacement;
+    elements.push(filletResult.arc);
+    selectedElement=filletResult.arc; selectedElements=[selectedElement];
+    moncadPart11State.pendingGeometryBoundary=null;
+    moncadPart11State.geometryModifyStage="first";
+    updateInspector(); renderCanvas();
+    moncadSetAdvancedStatus("FILLET created with radius "+filletRadius+" drawing units.");
+    return;
+  }
+
   if (geometryTool === "trim" || geometryTool === "extend") {
     var geometryHit = findElementAtPoint(point);
     if (!geometryHit || !["line", "wall"].includes(geometryHit.type)) {
@@ -2655,7 +2700,7 @@ canvas.addEventListener("pointerdown", function(event) {
   /* Geometry-edit clicks are workflow selections, not document edits.
      The operation records one history snapshot only after valid geometry is found. */
   if (typeof moncadPart11State !== "undefined" &&
-      ["trim", "extend", "offset"].includes(moncadPart11State.activeModifyTool)) return;
+      ["trim", "extend", "offset", "fillet"].includes(moncadPart11State.activeModifyTool)) return;
   if (currentTool !== "select") {
     recordProjectHistory();
     return;
@@ -3624,6 +3669,11 @@ function drawWindowSymbol(item) {
 var moncadOriginalDrawElement = drawElement;
 
 drawElement = function(item) {
+  if (item.type === "filletArc") {
+    ctx.save();ctx.beginPath();
+    ctx.arc(item.center.x,item.center.y,item.radius,item.startAngle,item.endAngle,item.counterclockwise);
+    ctx.strokeStyle=item.color||"#24364b";ctx.lineWidth=2;ctx.stroke();ctx.restore();return;
+  }
   if (item.type === "dimension") {
     drawDimensionLine(item);
     return;
@@ -6239,11 +6289,15 @@ function moncadBuildAdvancedToolsPanel() {
       "<option value='trim'>Trim</option>" +
       "<option value='extend'>Extend</option>" +
       "<option value='offset'>Offset</option>" +
+      "<option value='fillet'>Fillet</option>" +
     "</select>" +
 
     "<label for='moncadPolygonSides'>Polygon Sides</label>" +
     "<input id='moncadPolygonSides' type='number' min='3' max='24' value='6' " +
       "style='width:100%;margin:6px 0;'>" +
+
+    "<label for='moncadFilletRadius'>Fillet Radius (drawing units)</label>" +
+    "<input id='moncadFilletRadius' type='number' min='0.001' step='0.1' value='10' style='width:100%;margin:6px 0;'>" +
 
     "<label for='moncadOffsetDistance'>Offset Distance (drawing units)</label>" +
     "<input id='moncadOffsetDistance' type='number' min='0.001' step='0.1' value='15' " +
@@ -6327,6 +6381,10 @@ function moncadActivateAdvancedTool(tool) {
     moncadPart11State.geometryModifyStage = "source";
     moncadPart11State.pendingGeometryBoundary = null;
     moncadSetAdvancedStatus("OFFSET: click a line or wall, then click the side where the parallel copy should be created.");
+  } else if (tool === "fillet") {
+    moncadPart11State.geometryModifyStage = "first";
+    moncadPart11State.pendingGeometryBoundary = null;
+    moncadSetAdvancedStatus("FILLET: click the first line on the side to round, then click the second line.");
   } else if (["move", "rotate", "scale", "mirror"].includes(tool)) {
     moncadSetAdvancedStatus("Select an object, then use Apply Modify Tool.");
   }
@@ -6640,6 +6698,52 @@ function moncadCreateParallelOffset(sourceItem,sidePoint,distance) {
   return {changed:true,replacement:replacement,side:side,distance:distance};
 }
 
+/* Create a circular tangent fillet between two finite line segments. */
+function moncadCreateLineFillet(firstItem,firstClick,secondItem,secondClick,radius) {
+  var first=moncadGetEditableSegment(firstItem), second=moncadGetEditableSegment(secondItem);
+  if(!first||!second) return {changed:false,message:"FILLET requires two valid straight segments."};
+  if(!Number.isFinite(radius)||radius<=0) return {changed:false,message:"Fillet radius must be positive."};
+  var intersection=moncadInfiniteLineFiniteSegmentIntersection(first,second);
+  if(!intersection) return {changed:false,message:"The lines must have one non-parallel intersection within the finite boundary extent."};
+  function rayFor(seg,click) {
+    var dx=seg.x2-seg.x1,dy=seg.y2-seg.y1,len=Math.hypot(dx,dy);
+    var projection=(click.x-intersection.x)*dx/len+(click.y-intersection.y)*dy/len;
+    var sign=projection>=0?1:-1,ux=dx/len*sign,uy=dy/len*sign;
+    var p1=(seg.x1-intersection.x)*ux+(seg.y1-intersection.y)*uy;
+    var p2=(seg.x2-intersection.x)*ux+(seg.y2-intersection.y)*uy;
+    return {x:ux,y:uy,available:Math.max(p1,p2,0)};
+  }
+  var u=rayFor(first,firstClick),v=rayFor(second,secondClick);
+  var dot=Math.max(-1,Math.min(1,u.x*v.x+u.y*v.y)),theta=Math.acos(dot);
+  if(theta<1e-5||Math.PI-theta<1e-5) return {changed:false,message:"Selected directions do not form a usable corner."};
+  var tangentDistance=radius/Math.tan(theta/2);
+  if(!Number.isFinite(tangentDistance)||tangentDistance<=0||tangentDistance>u.available+1e-7||tangentDistance>v.available+1e-7)
+    return {changed:false,message:"Radius is too large for the available line lengths on the selected sides."};
+  var bx=u.x+v.x,by=u.y+v.y,bl=Math.hypot(bx,by);
+  if(bl<1e-8) return {changed:false,message:"Cannot determine the fillet center."};
+  var centerDistance=radius/Math.sin(theta/2);
+  var center={x:intersection.x+bx/bl*centerDistance,y:intersection.y+by/bl*centerDistance};
+  var ta={x:intersection.x+u.x*tangentDistance,y:intersection.y+u.y*tangentDistance};
+  var tb={x:intersection.x+v.x*tangentDistance,y:intersection.y+v.y*tangentDistance};
+  function trimmed(item,seg,ray,tangent) {
+    var clone=Object.assign({},item);
+    var p1=(seg.x1-intersection.x)*ray.x+(seg.y1-intersection.y)*ray.y;
+    var p2=(seg.x2-intersection.x)*ray.x+(seg.y2-intersection.y)*ray.y;
+    if(p1>p2){clone.x=tangent.x;clone.y=tangent.y;}
+    else if(Number.isFinite(Number(clone.x2))){clone.x2=tangent.x;clone.y2=tangent.y;}
+    else {clone.width=tangent.x-seg.x1;clone.height=tangent.y-seg.y1;}
+    return clone;
+  }
+  var cross=u.x*v.y-u.y*v.x;
+  var arc={id:"fillet-"+Date.now()+"-"+Math.floor(Math.random()*100000),type:"filletArc",
+    name:"Fillet R"+radius,center:center,radius:radius,
+    startAngle:Math.atan2(ta.y-center.y,ta.x-center.x),
+    endAngle:Math.atan2(tb.y-center.y,tb.x-center.x),counterclockwise:cross<0,
+    x:center.x-radius,y:center.y-radius,width:2*radius,height:2*radius,layer:activeLayer||"Walls"};
+  return {changed:true,firstReplacement:trimmed(firstItem,first,u,ta),
+    secondReplacement:trimmed(secondItem,second,v,tb),arc:arc,tangentA:ta,tangentB:tb,center:center};
+}
+
 /* ---------- GEOMETRY REGRESSION TEST SUITE ---------- */
 /* These tests use isolated sample geometry and do not modify the active drawing. */
 function moncadRunGeometryTests() {
@@ -6716,6 +6820,20 @@ function moncadRunGeometryTests() {
   check("OFFSET rejects zero distance", !offsetZero.changed);
   var offsetAmbiguous = moncadCreateParallelOffset(makeLine(0,0,10,0),{x:5,y:0},2);
   check("OFFSET rejects side click on source", !offsetAmbiguous.changed);
+
+  var fillet90=moncadCreateLineFillet(makeLine(-10,0,10,0),{x:5,y:0},makeLine(0,-10,0,10),{x:0,y:5},2);
+  check("FILLET 90-degree tangent radius",!!fillet90.changed &&
+    near(Math.hypot(fillet90.tangentA.x-fillet90.center.x,fillet90.tangentA.y-fillet90.center.y),2) &&
+    near(Math.hypot(fillet90.tangentB.x-fillet90.center.x,fillet90.tangentB.y-fillet90.center.y),2));
+  check("FILLET trims first line",!!fillet90.changed && near(fillet90.firstReplacement.x2,2));
+  check("FILLET trims second line",!!fillet90.changed && near(fillet90.secondReplacement.y,2));
+  var filletAngled=moncadCreateLineFillet(makeLine(-10,0,10,0),{x:5,y:0},makeLine(0,-10,10,10),{x:2,y:2},1);
+  check("FILLET angled corner",!!filletAngled.changed &&
+    near(Math.hypot(filletAngled.tangentA.x-filletAngled.center.x,filletAngled.tangentA.y-filletAngled.center.y),1));
+  var filletTooLarge=moncadCreateLineFillet(makeLine(-1,0,1,0),{x:0.5,y:0},makeLine(0,-1,0,1),{x:0,y:0.5},5);
+  check("FILLET rejects excessive radius",!filletTooLarge.changed);
+  var filletParallel=moncadCreateLineFillet(makeLine(0,0,10,0),{x:5,y:0},makeLine(0,2,10,2),{x:5,y:2},1);
+  check("FILLET rejects parallel lines",!filletParallel.changed);
 
   var passed = cases.filter(function(test){return test.passed;}).length;
   var failed = cases.length - passed;
@@ -7595,6 +7713,15 @@ function moncadBuildDrawingSVG() {
         '" fill="none" stroke="' + color +
         '" stroke-width="' + strokeWidth + '"/>'
       );
+    }
+
+    else if (item.type === "filletArc" && item.center && Number.isFinite(item.radius)) {
+      var sx=item.center.x+item.radius*Math.cos(item.startAngle),sy=item.center.y+item.radius*Math.sin(item.startAngle);
+      var ex=item.center.x+item.radius*Math.cos(item.endAngle),ey=item.center.y+item.radius*Math.sin(item.endAngle);
+      var delta=item.endAngle-item.startAngle;
+      if(item.counterclockwise){while(delta>0)delta-=Math.PI*2;}else{while(delta<0)delta+=Math.PI*2;}
+      var largeArc=Math.abs(delta)>Math.PI?1:0;
+      output.push('<path d="M '+sx+' '+sy+' A '+item.radius+' '+item.radius+' 0 '+largeArc+' '+(item.counterclockwise?0:1)+' '+ex+' '+ey+'" fill="none" stroke="'+color+'" stroke-width="'+strokeWidth+'"/>');
     }
 
     else if (item.type === "arc" && item.startPoint &&
