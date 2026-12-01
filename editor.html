@@ -1894,29 +1894,66 @@ function deleteSelected() {
 }
 
 function duplicateSelected() {
-  if (!selectedElement) {
-    setStatus("Select an object before duplicating");
+  var sourceSelection = selectedElements.length ? selectedElements.slice() :
+    (selectedElement ? [selectedElement] : []);
+  if (!sourceSelection.length) {
+    setStatus("Select one or more objects before duplicating");
     return;
   }
 
-  var copy = JSON.parse(JSON.stringify(selectedElement));
+  /* Include dimensions generated for selected rooms so copied rooms
+     retain their perimeter annotations and association. */
+  var sourceItems = sourceSelection.slice();
+  var roomIds = sourceSelection
+    .filter(function(item) { return item.type === "room" && item.id; })
+    .map(function(item) { return item.id; });
+  elements.forEach(function(item) {
+    if (item.type === "dimension" && item.roomId &&
+        roomIds.indexOf(item.roomId) >= 0 && sourceItems.indexOf(item) < 0) {
+      sourceItems.push(item);
+    }
+  });
 
-  copy.id = "object-" + Date.now() + "-" + Math.floor(Math.random() * 10000);
-  copy.x = (Number(copy.x) || 0) + 25;
-  copy.y = (Number(copy.y) || 0) + 25;
-  copy.name = (copy.name || "Object") + " Copy";
+  var idMap = {};
+  sourceItems.forEach(function(item) {
+    if (item.id) idMap[item.id] = "object-" + Date.now() + "-" +
+      Math.floor(Math.random() * 1000000);
+  });
 
-  if (copy.x2 !== undefined) copy.x2 += 25;
-  if (copy.y2 !== undefined) copy.y2 += 25;
+  var copies = sourceItems.map(function(item) {
+    var copy = JSON.parse(JSON.stringify(item));
+    if (item.id) copy.id = idMap[item.id];
+    if (copy.x !== undefined) copy.x = (Number(copy.x) || 0) + 25;
+    if (copy.y !== undefined) copy.y = (Number(copy.y) || 0) + 25;
+    if (copy.x1 !== undefined) copy.x1 += 25;
+    if (copy.y1 !== undefined) copy.y1 += 25;
+    if (copy.x2 !== undefined) copy.x2 += 25;
+    if (copy.y2 !== undefined) copy.y2 += 25;
+    if (Array.isArray(copy.points)) copy.points.forEach(function(point) {
+      point.x += 25; point.y += 25;
+    });
+    if (Array.isArray(copy.vertices)) copy.vertices.forEach(function(point) {
+      point.x += 25; point.y += 25;
+    });
+    if (copy.roomId && idMap[copy.roomId]) copy.roomId = idMap[copy.roomId];
+    copy.name = (copy.name || "Object") + " Copy";
+    return copy;
+  });
 
-  elements.push(copy);
-  selectedElement = copy;
-  selectedElements = [copy];
+  copies.forEach(function(copy) { elements.push(copy); });
+  selectedElements = copies.filter(function(copy) {
+    return sourceSelection.some(function(source) {
+      return source.id && idMap[source.id] === copy.id;
+    });
+  });
+  selectedElement = selectedElements.length ? selectedElements[selectedElements.length - 1] : copies[copies.length - 1];
 
   updateInspector();
   renderCanvas();
   updateEstimate();
-  setStatus("Object duplicated");
+  setStatus(copies.length > 1
+    ? copies.length + " objects duplicated with their relative spacing preserved"
+    : "Object duplicated");
 }
 
 var deleteButton = document.getElementById("deleteSelected");
@@ -2320,6 +2357,9 @@ document.addEventListener("keydown", function(event) {
   } else if (key === "y" || (key === "z" && event.shiftKey)) {
     event.preventDefault();
     redo();
+  } else if (key === "d" && !event.shiftKey) {
+    event.preventDefault();
+    duplicateSelected();
   }
 });
 
