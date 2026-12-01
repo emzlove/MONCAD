@@ -67,6 +67,7 @@
 @media(max-width:600px){#welcomeScreen .welcome{min-height:94svh;padding:12px 6px}#welcomeScreen .welcome-animation{height:clamp(190px,36vh,300px);width:min(94vw,430px)}#welcomeScreen .welcome h1{letter-spacing:5px}#welcomeScreen .welcome-title{max-width:95vw}}
 @media(prefers-reduced-motion:reduce){#welcomeScreen *,#welcomeScreen *:before{animation-duration:.01ms!important;animation-delay:0s!important;animation-iteration-count:1!important;scroll-behavior:auto!important}}
 
+.alignment-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:6px;margin:10px 0}.alignment-grid button{min-height:34px;padding:6px 5px;background:#263c5b;color:#f2f5fa;border:1px solid #526782;border-radius:4px;font-size:11px}.alignment-grid button:active{background:#c9a45c;color:#101722}
 </style>
 
 <style id="moncad-compact-ribbon-styles">
@@ -1377,6 +1378,180 @@ function findElementAtPoint(point) {
   return null;
 }
 
+
+function getAlignmentBounds(item) {
+  var xs = [], ys = [];
+  function add(x, y) {
+    if (Number.isFinite(Number(x)) && Number.isFinite(Number(y))) {
+      xs.push(Number(x)); ys.push(Number(y));
+    }
+  }
+  if (item.type === "dimension") {
+    add(item.x1 + (item.offsetX || 0), item.y1 + (item.offsetY || 0));
+    add(item.x2 + (item.offsetX || 0), item.y2 + (item.offsetY || 0));
+  } else if (item.type === "line" || item.type === "wall") {
+    add(item.x, item.y); add(item.x2, item.y2);
+  } else if (item.type === "circle") {
+    var radius = Math.abs(Number(item.radius) || 0);
+    var cx = Number(item.x) || 0, cy = Number(item.y) || 0;
+    xs.push(cx - radius, cx + radius); ys.push(cy - radius, cy + radius);
+  } else if (Array.isArray(item.points) && item.points.length) {
+    item.points.forEach(function(p) { add(p.x, p.y); });
+  } else if (Array.isArray(item.vertices) && item.vertices.length) {
+    item.vertices.forEach(function(p) { add(p.x, p.y); });
+  } else {
+    var x = Number(item.x) || 0, y = Number(item.y) || 0;
+    var w = Number(item.width ?? item.w ?? 0), h = Number(item.height ?? item.h ?? 0);
+    xs.push(x, x + w); ys.push(y, y + h);
+  }
+  if (!xs.length || !ys.length) return null;
+  return {left:Math.min.apply(null,xs), right:Math.max.apply(null,xs),
+    top:Math.min.apply(null,ys), bottom:Math.max.apply(null,ys),
+    width:Math.max.apply(null,xs)-Math.min.apply(null,xs),
+    height:Math.max.apply(null,ys)-Math.min.apply(null,ys)};
+}
+
+function translateAlignmentItem(item, dx, dy) {
+  if (Number.isFinite(item.x)) item.x += dx;
+  if (Number.isFinite(item.y)) item.y += dy;
+  if (Number.isFinite(item.x1)) item.x1 += dx;
+  if (Number.isFinite(item.y1)) item.y1 += dy;
+  if (Number.isFinite(item.x2)) item.x2 += dx;
+  if (Number.isFinite(item.y2)) item.y2 += dy;
+  if (Number.isFinite(item.offsetX)) item.offsetX += 0;
+  if (Number.isFinite(item.offsetY)) item.offsetY += 0;
+  if (Array.isArray(item.points)) item.points.forEach(function(p) { p.x += dx; p.y += dy; });
+  if (Array.isArray(item.vertices)) item.vertices.forEach(function(p) { p.x += dx; p.y += dy; });
+}
+
+function getAlignmentTargets(selection) {
+  var targets = selection.slice();
+  var roomIds = selection.filter(function(item) {
+    return item.type === "room" && item.id;
+  }).map(function(item) { return item.id; });
+  elements.forEach(function(item) {
+    if (item.type === "dimension" && roomIds.indexOf(item.roomId) >= 0 &&
+        targets.indexOf(item) < 0) targets.push(item);
+  });
+  return targets;
+}
+
+function alignSelectedObjects(mode) {
+  var selection = selectedElements.length ? selectedElements.slice() :
+    (selectedElement ? [selectedElement] : []);
+  if (selection.length < 2) {
+    setStatus("Select at least two objects to align");
+    return;
+  }
+  var entries = selection.map(function(item) {
+    return {item:item, bounds:getAlignmentBounds(item)};
+  }).filter(function(entry) { return entry.bounds; });
+  if (entries.length < 2) {
+    setStatus("These objects do not have alignable geometry");
+    return;
+  }
+  var group = {
+    left:Math.min.apply(null,entries.map(function(e){return e.bounds.left;})),
+    right:Math.max.apply(null,entries.map(function(e){return e.bounds.right;})),
+    top:Math.min.apply(null,entries.map(function(e){return e.bounds.top;})),
+    bottom:Math.max.apply(null,entries.map(function(e){return e.bounds.bottom;}))
+  };
+  var targets = getAlignmentTargets(selection);
+  recordProjectHistory();
+  entries.forEach(function(entry) {
+    var b = entry.bounds, dx = 0, dy = 0;
+    if (mode === "left") dx = group.left - b.left;
+    if (mode === "right") dx = group.right - b.right;
+    if (mode === "top") dy = group.top - b.top;
+    if (mode === "bottom") dy = group.bottom - b.bottom;
+    if (mode === "center-x") dx = (group.left + group.right) / 2 - (b.left + b.right) / 2;
+    if (mode === "center-y") dy = (group.top + group.bottom) / 2 - (b.top + b.bottom) / 2;
+    if (dx || dy) translateAlignmentItem(entry.item, dx, dy);
+  });
+  /* Attached room dimensions follow the same movement as their room. */
+  targets.forEach(function(item) {
+    if (item.type === "dimension" && item.roomId &&
+        selection.some(function(room){return room.type === "room" && room.id === item.roomId;})) {
+      var room = selection.find(function(candidate){return candidate.type === "room" && candidate.id === item.roomId;});
+      var oldBounds = entries.find(function(e){return e.item === room;});
+      if (oldBounds) {
+        var rb = oldBounds.bounds, dx = 0, dy = 0;
+        if (mode === "left") dx = group.left - rb.left;
+        if (mode === "right") dx = group.right - rb.right;
+        if (mode === "top") dy = group.top - rb.top;
+        if (mode === "bottom") dy = group.bottom - rb.bottom;
+        if (mode === "center-x") dx = (group.left + group.right) / 2 - (rb.left + rb.right) / 2;
+        if (mode === "center-y") dy = (group.top + group.bottom) / 2 - (rb.top + rb.bottom) / 2;
+        translateAlignmentItem(item, dx, dy);
+      }
+    }
+  });
+  updateInspector(); renderCanvas(); updateEstimate();
+  setStatus("Objects aligned: " + mode.replace("-", " "));
+}
+
+function distributeSelectedObjects(axis) {
+  var selection = selectedElements.length ? selectedElements.slice() :
+    (selectedElement ? [selectedElement] : []);
+  if (selection.length < 3) {
+    setStatus("Select at least three objects to distribute evenly");
+    return;
+  }
+  var entries = selection.map(function(item) {
+    return {item:item, bounds:getAlignmentBounds(item)};
+  }).filter(function(entry) { return entry.bounds; });
+  if (entries.length < 3) {
+    setStatus("At least three objects need alignable geometry");
+    return;
+  }
+  var horizontal = axis === "horizontal";
+  entries.sort(function(a,b) {
+    var av = horizontal ? a.bounds.left : a.bounds.top;
+    var bv = horizontal ? b.bounds.left : b.bounds.top;
+    return av - bv;
+  });
+  var first = entries[0].bounds, last = entries[entries.length-1].bounds;
+  var totalSize = horizontal
+    ? last.right - first.left : last.bottom - first.top;
+  var occupied = entries.reduce(function(sum,e) {
+    return sum + (horizontal ? e.bounds.width : e.bounds.height);
+  },0);
+  var gap = (totalSize - occupied) / (entries.length - 1);
+  if (!Number.isFinite(gap) || gap < 0) {
+    setStatus("Objects overlap too much to distribute within the current span");
+    return;
+  }
+  recordProjectHistory();
+  var cursor = horizontal ? first.left : first.top;
+  entries.forEach(function(entry,index) {
+    var b = entry.bounds;
+    var target = cursor;
+    var delta = target - (horizontal ? b.left : b.top);
+    if (index > 0 && index < entries.length - 1) {
+      translateAlignmentItem(entry.item, horizontal ? delta : 0, horizontal ? 0 : delta);
+    }
+    cursor += (horizontal ? b.width : b.height) + gap;
+  });
+  /* Keep generated dimensions attached when a room is among the selection. */
+  var roomEntries = entries.filter(function(e){return e.item.type === "room" && e.item.id;});
+  roomEntries.forEach(function(entry) {
+    var index = entries.indexOf(entry), b = entry.bounds;
+    if (index <= 0 || index >= entries.length - 1) return;
+    var cursorAtRoom = horizontal ? b.left : b.top;
+    var previous = entries.slice(0,index).reduce(function(sum,e) {
+      return sum + (horizontal ? e.bounds.width : e.bounds.height) + gap;
+    }, horizontal ? first.left : first.top);
+    var delta = previous - cursorAtRoom;
+    elements.forEach(function(item) {
+      if (item.type === "dimension" && item.roomId === entry.item.id) {
+        translateAlignmentItem(item, horizontal ? delta : 0, horizontal ? 0 : delta);
+      }
+    });
+  });
+  updateInspector(); renderCanvas(); updateEstimate();
+  setStatus("Objects distributed evenly: " + axis);
+}
+
 /* ---------- OBJECT INSPECTOR ---------- */
 
 function updateInspector() {
@@ -1386,7 +1561,19 @@ function updateInspector() {
 
   if (selectedElements.length > 1) {
     inspector.innerHTML = "<b>" + selectedElements.length +
-      " objects selected</b><p>Hold Shift and tap another object to add or remove it. Drag any selected object to move the group together.</p>";
+      " objects selected</b><p>Hold Shift and tap another object to add or remove it. Drag any selected object to move the group together.</p>" +
+      "<div class='panel-section'><b>Precision alignment</b>" +
+      "<div class='alignment-grid'>" +
+      "<button type='button' data-align='left'>Align Left</button><button type='button' data-align='center-x'>Center X</button><button type='button' data-align='right'>Align Right</button>" +
+      "<button type='button' data-align='top'>Align Top</button><button type='button' data-align='center-y'>Center Y</button><button type='button' data-align='bottom'>Align Bottom</button>" +
+      "<button type='button' data-distribute='horizontal'>Distribute H</button><button type='button' data-distribute='vertical'>Distribute V</button>" +
+      "</div><p class='small'>Distribute requires 3 or more objects. Rotated objects are aligned by their unrotated drawing bounds.</p></div>";
+    inspector.querySelectorAll("[data-align]").forEach(function(button) {
+      button.addEventListener("click", function() { alignSelectedObjects(button.dataset.align); });
+    });
+    inspector.querySelectorAll("[data-distribute]").forEach(function(button) {
+      button.addEventListener("click", function() { distributeSelectedObjects(button.dataset.distribute); });
+    });
     return;
   }
 
