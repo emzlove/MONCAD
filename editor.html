@@ -424,6 +424,7 @@ const ctx = canvas.getContext("2d");
 
 let elements = [];
 let selectedElement = null;
+let selectedElements = [];
 let currentTool = "select";
 let doubleLineEnabled = false;
 let currentStudio = "architecture";
@@ -1152,7 +1153,7 @@ function drawElement(element) {
     moncadDrawFurnitureSymbol(ctx, element);
   }
 
-  if (element === selectedElement) {
+  if (element === selectedElement || selectedElements.indexOf(element) >= 0) {
     ctx.strokeStyle = "#c9a45c";
     ctx.lineWidth = 3;
     ctx.setLineDash([5, 4]);
@@ -1383,6 +1384,12 @@ function updateInspector() {
 
   if (!inspector) return;
 
+  if (selectedElements.length > 1) {
+    inspector.innerHTML = "<b>" + selectedElements.length +
+      " objects selected</b><p>Hold Shift and tap another object to add or remove it. Drag any selected object to move the group together.</p>";
+    return;
+  }
+
   if (!selectedElement) {
     inspector.textContent = "Select an object to view its properties.";
     return;
@@ -1514,17 +1521,29 @@ function handleCanvasPointerDown(event) {
     drawingStart = null;
     previewPoint = null;
     var hit = findElementAtPoint(point);
-    /* Clicking empty canvas clears the previous selection. */
-    selectedElement = hit || null;
-    if (hit && (currentTool === "move" || currentTool === "select")) {
-      dragState = { element: hit, lastX: point.x, lastY: point.y, moved: false };
+    /* Shift-click adds/removes objects from the current selection. */
+    if (event.shiftKey && hit) {
+      var existingIndex = selectedElements.indexOf(hit);
+      if (existingIndex >= 0) selectedElements.splice(existingIndex, 1);
+      else selectedElements.push(hit);
+    } else if (hit) {
+      selectedElements = [hit];
+    } else {
+      selectedElements = [];
+    }
+    selectedElement = selectedElements.length ? selectedElements[selectedElements.length - 1] : null;
+    if (hit && selectedElements.indexOf(hit) >= 0 &&
+        (currentTool === "move" || currentTool === "select")) {
+      dragState = { elements: selectedElements.slice(), lastX: point.x, lastY: point.y, moved: false };
       if (canvas.setPointerCapture) canvas.setPointerCapture(event.pointerId);
     } else {
       dragState = null;
     }
     updateInspector();
     renderCanvas();
-    setStatus(selectedElement ? (selectedElement.name || "Object") + " selected — drag to move" : "Nothing selected");
+    setStatus(selectedElements.length > 1
+      ? selectedElements.length + " objects selected — drag to move together"
+      : (selectedElement ? (selectedElement.name || "Object") + " selected — drag to move" : "Nothing selected"));
     return;
   }
 
@@ -1565,32 +1584,24 @@ function handleCanvasPointerMove(event) {
     var dx = point.x - dragState.lastX;
     var dy = point.y - dragState.lastY;
     if (dx || dy) {
-      var item = dragState.element;
-      if (Number.isFinite(item.x)) item.x += dx;
-      if (Number.isFinite(item.y)) item.y += dy;
-      if (Number.isFinite(item.x2)) item.x2 += dx;
-      if (Number.isFinite(item.y2)) item.y2 += dy;
-      if (Number.isFinite(item.x1)) item.x1 += dx;
-      if (Number.isFinite(item.y1)) item.y1 += dy;
-      if (Array.isArray(item.points)) item.points.forEach(function(p) { p.x += dx; p.y += dy; });
-      if (Array.isArray(item.vertices)) item.vertices.forEach(function(p) { p.x += dx; p.y += dy; });
-
-      /* Keep generated room dimensions attached when their room moves.
-         Room labels are drawn from the room's current position, so they
-         follow automatically during the next canvas render. */
-      if (item.type === "room" && item.id) {
-        elements.forEach(function(attachedElement) {
-          if (
-            attachedElement.type === "dimension" &&
-            attachedElement.roomId === item.id
-          ) {
-            attachedElement.x1 += dx;
-            attachedElement.y1 += dy;
-            attachedElement.x2 += dx;
-            attachedElement.y2 += dy;
-          }
-        });
-      }
+      dragState.elements.forEach(function(item) {
+        if (Number.isFinite(item.x)) item.x += dx;
+        if (Number.isFinite(item.y)) item.y += dy;
+        if (Number.isFinite(item.x2)) item.x2 += dx;
+        if (Number.isFinite(item.y2)) item.y2 += dy;
+        if (Number.isFinite(item.x1)) item.x1 += dx;
+        if (Number.isFinite(item.y1)) item.y1 += dy;
+        if (Array.isArray(item.points)) item.points.forEach(function(p) { p.x += dx; p.y += dy; });
+        if (Array.isArray(item.vertices)) item.vertices.forEach(function(p) { p.x += dx; p.y += dy; });
+        if (item.type === "room" && item.id) {
+          elements.forEach(function(attachedElement) {
+            if (attachedElement.type === "dimension" && attachedElement.roomId === item.id) {
+              attachedElement.x1 += dx; attachedElement.y1 += dy;
+              attachedElement.x2 += dx; attachedElement.y2 += dy;
+            }
+          });
+        }
+      });
 
       dragState.lastX = point.x;
       dragState.lastY = point.y;
@@ -1656,7 +1667,9 @@ function handleCanvasPointerUp(event) {
     dragState = null;
     renderCanvas();
     updateInspector();
-    if (didMove) setStatus("Object moved to new position");
+    if (didMove) setStatus(selectedElements.length > 1
+      ? selectedElements.length + " objects moved together"
+      : "Object moved to new position");
     return;
   }
   if (currentTool === "select" || currentTool === "move" || currentTool === "delete") {
@@ -1854,6 +1867,7 @@ function deleteSelected() {
   }
 
   selectedElement = null;
+  selectedElements = [];
   updateInspector();
   renderCanvas();
   updateEstimate();
@@ -1878,6 +1892,7 @@ function duplicateSelected() {
 
   elements.push(copy);
   selectedElement = copy;
+  selectedElements = [copy];
 
   updateInspector();
   renderCanvas();
@@ -2224,6 +2239,7 @@ function restoreProjectState(snapshot) {
         return item.id === state.selectedId;
       }) || null
     : null;
+  selectedElements = selectedElement ? [selectedElement] : [];
 
   updateInspector();
   updateEstimate();
