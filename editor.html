@@ -3000,7 +3000,7 @@ function runMONCADCommand() {
 
   /* A pair of measurements creates a precisely sized rectangle.
      Units may be m, cm or mm; omitted units default to metres. */
-  var sizeMatch = command.match(/^(?:(?:rect|rectangle|box)\\s+)?(-?\\d+(?:\\.\\d+)?)\\s*(mm|cm|m)?\\s*(?:,|x|×)\\s*(-?\\d+(?:\\.\\d+)?)\\s*(mm|cm|m)?$/i);
+  var sizeMatch = command.match(/^(?:(?:rect|rectangle|box)\s+)?(-?\d+(?:\.\d+)?)\s*(mm|cm|m)?\s*(?:,|x|×)\s*(-?\d+(?:\.\d+)?)\s*(mm|cm|m)?$/i);
   if (sizeMatch) {
     var unitFactor = function(unit) {
       return unit === "mm" ? 0.001 : unit === "cm" ? 0.01 : 1;
