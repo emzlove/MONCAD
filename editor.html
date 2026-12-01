@@ -351,6 +351,19 @@ html,body{height:100%;overflow:hidden;background:var(--cad-bg);color:var(--cad-t
 #ribbon .rtool.active{background:#46566c;border-color:#d6b56d}
 @media(max-width:760px){#ribbon .rtool .tool-caption{font-size:8px}#ribbon .cad-ribbon-group.wide .cad-ribbon-tools{max-width:260px}}
 </style>
+
+<style id="moncad-workspace-ribbon-refinement-v1">
+/* Workspace refinement: compact, readable CAD ribbon without changing tool behavior. */
+#ribbon .ribbon-tabs{justify-content:flex-start!important;flex-wrap:nowrap!important;overflow-x:auto!important;overflow-y:hidden!important;scrollbar-width:thin!important;padding:5px 8px!important;gap:4px!important;}
+#ribbon .ribbon-tab{flex:0 0 auto!important;min-height:34px!important;height:34px!important;padding:5px 9px!important;font-size:11px!important;border-radius:3px!important;}
+#ribbon .ribbon-panel{align-self:stretch!important;width:100%!important;max-width:none!important;justify-content:flex-start!important;flex-wrap:nowrap!important;overflow-x:auto!important;overflow-y:hidden!important;max-height:100px!important;min-height:78px!important;padding:5px 8px!important;gap:5px!important;scrollbar-width:thin!important;}
+#ribbon .ribbon-panel .rgroup{flex:0 0 auto!important;max-width:none!important;padding:2px 7px!important;border-right:1px solid #bcc8d7!important;}
+#ribbon .ribbon-panel .rtools{flex-wrap:nowrap!important;gap:3px!important;}
+#ribbon .ribbon-panel .rtool{width:48px!important;min-width:48px!important;height:48px!important;padding:4px!important;font-size:9px!important;gap:3px!important;}
+#ribbon .ribbon-panel .rtool .ico{font-size:17px!important;line-height:1!important;}
+#ribbon .ribbon-panel .rlabel{font-size:9px!important;margin-top:3px!important;}
+@media(max-width:700px){#ribbon .ribbon-panel{min-height:72px!important;max-height:86px!important;}#ribbon .ribbon-panel .rtool{width:44px!important;min-width:44px!important;height:44px!important;}}
+</style>
 </head>
 
 <body>
