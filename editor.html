@@ -429,6 +429,10 @@ let doubleLineEnabled = false;
 let currentStudio = "architecture";
 let showGrid = true;
 let snapEnabled = true;
+/* Viewport state: drawing geometry remains in world coordinates. */
+let viewScale = 1;
+let viewOffsetX = 0;
+let viewOffsetY = 0;
 let drawingStart = null;
 let previewPoint = null;
 let dragState = null;
@@ -836,6 +840,56 @@ function activateTool(tool) {
     closeRibbonPanel();
     return;
   }
+  if (tool === "planned-zoom-in" || tool === "planned-zoom-out") {
+    const rect = canvas.getBoundingClientRect();
+    const nextScale = Math.max(0.2, Math.min(5, viewScale * (tool === "planned-zoom-in" ? 1.25 : 0.8)));
+    const centerX = rect.width / 2;
+    const centerY = rect.height / 2;
+    viewOffsetX = centerX - (centerX - viewOffsetX) * (nextScale / viewScale);
+    viewOffsetY = centerY - (centerY - viewOffsetY) * (nextScale / viewScale);
+    viewScale = nextScale;
+    setStatus("Zoom " + Math.round(viewScale * 100) + "%");
+    document.getElementById("toolStatus").textContent = "View: " + Math.round(viewScale * 100) + "%";
+    renderCanvas();
+    closeRibbonPanel();
+    return;
+  }
+
+  if (tool === "planned-fit") {
+    const rect = canvas.getBoundingClientRect();
+    if (!elements.length) {
+      viewScale = 1;
+      viewOffsetX = 0;
+      viewOffsetY = 0;
+      setStatus("View reset — draw something to use Fit Drawing");
+    } else {
+      let minX = Infinity, minY = Infinity, maxX = -Infinity, maxY = -Infinity;
+      elements.forEach(function(element) {
+        const x = Number(element.x) || 0;
+        const y = Number(element.y) || 0;
+        const w = Math.abs(Number(element.width ?? element.w ?? 0));
+        const h = Math.abs(Number(element.height ?? element.h ?? 0));
+        minX = Math.min(minX, x, Number.isFinite(Number(element.x1)) ? Number(element.x1) : x);
+        minY = Math.min(minY, y, Number.isFinite(Number(element.y1)) ? Number(element.y1) : y);
+        maxX = Math.max(maxX, x + w, Number.isFinite(Number(element.x2)) ? Number(element.x2) : x);
+        maxY = Math.max(maxY, y + h, Number.isFinite(Number(element.y2)) ? Number(element.y2) : y);
+      });
+      const padding = 48;
+      const drawingWidth = Math.max(1, maxX - minX);
+      const drawingHeight = Math.max(1, maxY - minY);
+      viewScale = Math.max(0.2, Math.min(5,
+        Math.min((rect.width - padding * 2) / drawingWidth, (rect.height - padding * 2) / drawingHeight)
+      ));
+      viewOffsetX = (rect.width - drawingWidth * viewScale) / 2 - minX * viewScale;
+      viewOffsetY = (rect.height - drawingHeight * viewScale) / 2 - minY * viewScale;
+      setStatus("Drawing fitted to view — " + Math.round(viewScale * 100) + "%");
+    }
+    document.getElementById("toolStatus").textContent = "View: " + Math.round(viewScale * 100) + "%";
+    renderCanvas();
+    closeRibbonPanel();
+    return;
+  }
+
   if (tool.startsWith("planned-")) {
     setStatus("This command is planned for a future MONCAD development stage.");
     document.getElementById("toolStatus").textContent = "Planned: " + tool.replace("planned-", "").replaceAll("-", " ");
@@ -929,8 +983,10 @@ function resizeCanvas() {
 function getCanvasPoint(event) {
   const rect = canvas.getBoundingClientRect();
 
-  let x = event.clientX - rect.left;
-  let y = event.clientY - rect.top;
+  let screenX = event.clientX - rect.left;
+  let screenY = event.clientY - rect.top;
+  let x = (screenX - viewOffsetX) / viewScale;
+  let y = (screenY - viewOffsetY) / viewScale;
 
   if (snapEnabled) {
     x = Math.round(x / GRID_SIZE) * GRID_SIZE;
@@ -980,6 +1036,11 @@ function renderCanvas() {
   ctx.fillStyle = "#080e16";
   ctx.fillRect(0, 0, rect.width, rect.height);
 
+  /* Apply the same viewport transform to the grid, objects and previews. */
+  ctx.save();
+  ctx.translate(viewOffsetX, viewOffsetY);
+  ctx.scale(viewScale, viewScale);
+
   drawGrid();
 
   elements.forEach(element => {
@@ -999,6 +1060,8 @@ function renderCanvas() {
 
     ctx.restore();
   }
+
+  ctx.restore();
 }
 
 function drawElement(element) {
