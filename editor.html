@@ -1338,7 +1338,6 @@ function pointInsideElement(point, element) {
     var y2 = element.type === "dimension"
       ? Number(element.y2) + (Number(element.offsetY) || 0)
       : (element.y2 !== undefined ? element.y2 : y + height);
-    var y2 = element.y2 !== undefined ? element.y2 : y + height;
 
     var vx = x2 - x;
     var vy = y2 - y;
@@ -1420,6 +1419,7 @@ function updateInspector() {
         return;
       }
 
+      if (typeof recordProjectHistory === "function") recordProjectHistory();
       item.width = width * SCALE;
       item.height = height * SCALE;
       item.x = x * SCALE;
@@ -1514,7 +1514,8 @@ function handleCanvasPointerDown(event) {
     drawingStart = null;
     previewPoint = null;
     var hit = findElementAtPoint(point);
-    if (hit) selectedElement = hit;
+    /* Clicking empty canvas clears the previous selection. */
+    selectedElement = hit || null;
     if (hit && (currentTool === "move" || currentTool === "select")) {
       dragState = { element: hit, lastX: point.x, lastY: point.y, moved: false };
       if (canvas.setPointerCapture) canvas.setPointerCapture(event.pointerId);
