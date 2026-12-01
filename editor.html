@@ -2999,7 +2999,7 @@ function runMONCADCommand() {
   if (!command) return;
 
   /* Measured rectangle: 8m, 8m | rect 800cm x 800cm */
-  var sizeMatch = command.match(/^(?:(?:rect|rectangle|box)\\s+)?(-?\\d+(?:\\.\\d+)?)\\s*(mm|cm|m)?\\s*(?:,|x|×)\\s*(-?\\d+(?:\\.\\d+)?)\\s*(mm|cm|m)?$/i);
+  var sizeMatch = command.match(/^(?:(?:rect|rectangle|box)\s+)?(-?\d+(?:\.\d+)?)\s*(mm|cm|m)?\s*(?:,|x|×)\s*(-?\d+(?:\.\d+)?)\s*(mm|cm|m)?$/i);
   if (sizeMatch) {
     var unitFactor = function(unit) {
       return unit === "mm" ? 0.001 : unit === "cm" ? 0.01 : 1;
