@@ -1609,9 +1609,14 @@ function updateInspector() {
       var y = Number(document.getElementById("editY").value);
 
       var isLinearObject = item.type === "line" || item.type === "wall";
+      var isCircle = item.type === "circle";
       if (![width, height, x, y].every(Number.isFinite) ||
           (!isLinearObject && (width < 0 || height < 0))) {
         setStatus("Enter valid positions and dimensions");
+        return;
+      }
+      if (isCircle && Math.abs(width - height) > 0.01) {
+        setStatus("A circle must have equal width and height (diameter)");
         return;
       }
 
@@ -1628,27 +1633,34 @@ function updateInspector() {
 
       item.x = nextX;
       item.y = nextY;
-      if (item.type === "line" || item.type === "wall") {
+      if (isLinearObject) {
         item.x2 = nextX + nextWidth;
         item.y2 = nextY + nextHeight;
         item.width = nextWidth;
         item.height = nextHeight;
-      } else if (item.type === "circle") {
-        item.radius = Math.max(nextWidth, nextHeight) / 2;
-        item.width = item.radius * 2;
-        item.height = item.radius * 2;
+      } else if (isCircle) {
+        /* Circle X/Y represent its centre; width and height are its diameter. */
+        item.radius = nextWidth / 2;
+        item.width = nextWidth;
+        item.height = nextWidth;
       } else {
         item.width = nextWidth;
         item.height = nextHeight;
       }
 
-      if (item.type === "room" && (dx || dy)) {
-        elements.forEach(function(attached) {
-          if (attached.type === "dimension" && attached.roomId === item.id) {
-            attached.x1 += dx; attached.y1 += dy;
-            attached.x2 += dx; attached.y2 += dy;
-          }
-        });
+      if (item.type === "room") {
+        item.area = Math.abs(item.width * item.height) / (SCALE * SCALE);
+        if (item.dimensionsVisible) {
+          /* Rebuild the four linked dimensions from the room's new geometry. */
+          addDimensionsForRoom(item);
+        } else if (dx || dy) {
+          elements.forEach(function(attached) {
+            if (attached.type === "dimension" && attached.roomId === item.id) {
+              attached.x1 += dx; attached.y1 += dy;
+              attached.x2 += dx; attached.y2 += dy;
+            }
+          });
+        }
       }
 
       renderCanvas();
