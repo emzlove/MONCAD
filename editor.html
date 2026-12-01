@@ -1749,6 +1749,49 @@ function handleCanvasPointerDown(event) {
   var point = getCanvasPoint(event);
   updateCoordinates(point);
 
+  /* TRIM / EXTEND: choose a boundary, then the target segment. */
+  var geometryTool = moncadPart11State.activeModifyTool;
+  if (geometryTool === "trim" || geometryTool === "extend") {
+    var geometryHit = findElementAtPoint(point);
+    if (!geometryHit || !["line", "wall"].includes(geometryHit.type)) {
+      moncadSetAdvancedStatus("TRIM / EXTEND currently supports line and wall segments. Click a valid segment.");
+      return;
+    }
+    if (moncadPart11State.geometryModifyStage !== "target") {
+      moncadPart11State.pendingGeometryBoundary = geometryHit;
+      moncadPart11State.geometryModifyStage = "target";
+      moncadSetAdvancedStatus("Boundary selected. Now click the line or wall to " + geometryTool.toUpperCase() + ".");
+      return;
+    }
+    if (geometryHit === moncadPart11State.pendingGeometryBoundary) {
+      moncadSetAdvancedStatus("Choose a different target segment.");
+      return;
+    }
+    var geometryResult = moncadApplyLineBoundaryOperation(
+      geometryTool, moncadPart11State.pendingGeometryBoundary, geometryHit, point
+    );
+    if (geometryResult && geometryResult.changed) {
+      recordProjectHistory();
+      if (geometryResult.replacement) {
+        var geometryIndex = elements.indexOf(geometryHit);
+        if (geometryIndex >= 0) elements.splice(geometryIndex, 1, geometryResult.replacement);
+        selectedElement = geometryResult.replacement;
+      } else {
+        selectedElement = geometryHit;
+      }
+      selectedElements = [selectedElement];
+      moncadPart11State.pendingGeometryBoundary = null;
+      moncadPart11State.geometryModifyStage = "boundary";
+      updateInspector();
+      renderCanvas();
+      moncadSetAdvancedStatus(geometryTool.toUpperCase() + " completed at the calculated intersection.");
+    } else {
+      moncadSetAdvancedStatus(geometryResult && geometryResult.message
+        ? geometryResult.message : "No valid intersection found. Geometry was not changed.");
+    }
+    return;
+  }
+
   if (currentTool === "select" || currentTool === "move") {
     drawingStart = null;
     previewPoint = null;
@@ -6418,6 +6461,71 @@ drawElement = function(item) {
   moncadPart11OriginalDrawElement(item);
 };
 
+/* ---------- LINE / WALL INTERSECTION GEOMETRY ---------- */
+
+function moncadGetEditableSegment(item) {
+  if (!item || !["line", "wall"].includes(item.type)) return null;
+  var x1 = Number(item.x), y1 = Number(item.y);
+  var x2 = Number.isFinite(Number(item.x2)) ? Number(item.x2) : x1 + Number(item.width || 0);
+  var y2 = Number.isFinite(Number(item.y2)) ? Number(item.y2) : y1 + Number(item.height || 0);
+  if (![x1, y1, x2, y2].every(Number.isFinite) || Math.hypot(x2-x1,y2-y1) < 1e-8) return null;
+  return { x1:x1, y1:y1, x2:x2, y2:y2 };
+}
+
+/* Finite segment intersection. Parallel and collinear cases are rejected. */
+function moncadFiniteSegmentIntersection(a, b) {
+  var rx=a.x2-a.x1, ry=a.y2-a.y1, sx=b.x2-b.x1, sy=b.y2-b.y1;
+  var denominator=rx*sy-ry*sx;
+  if (Math.abs(denominator)<1e-9) return null;
+  var qpx=b.x1-a.x1, qpy=b.y1-a.y1;
+  var t=(qpx*sy-qpy*sx)/denominator, u=(qpx*ry-qpy*rx)/denominator;
+  var epsilon=1e-8;
+  if(t < -epsilon || t > 1+epsilon || u < -epsilon || u > 1+epsilon) return null;
+  t=Math.max(0,Math.min(1,t));
+  return {x:a.x1+t*rx,y:a.y1+t*ry,t:t,u:u};
+}
+
+/* TRIM removes the clicked side. EXTEND moves the nearest clicked endpoint. */
+function moncadApplyLineBoundaryOperation(operation,boundaryItem,targetItem,clickPoint) {
+  var boundary=moncadGetEditableSegment(boundaryItem), target=moncadGetEditableSegment(targetItem);
+  if(!boundary||!target) return {changed:false,message:"The selected segment has invalid or zero-length geometry."};
+  var intersection=moncadFiniteSegmentIntersection(target,boundary);
+  if(!intersection) return {changed:false,message:"No finite intersection found. Parallel, collinear or non-crossing segments are not modified."};
+  var dx=target.x2-target.x1, dy=target.y2-target.y1, lengthSquared=dx*dx+dy*dy;
+  var clickT=((clickPoint.x-target.x1)*dx+(clickPoint.y-target.y1)*dy)/lengthSquared;
+
+  if(operation==="trim") {
+    if(intersection.t<=1e-7||intersection.t>=1-1e-7)
+      return {changed:false,message:"The intersection is already at a target endpoint; there is no segment beyond it to trim."};
+    if(Math.abs(clickT-intersection.t)<1e-5)
+      return {changed:false,message:"Click clearly on the portion of the target line you want to remove."};
+    var keepStart=clickT>intersection.t, trimmed=Object.assign({},targetItem);
+    if(keepStart) {
+      trimmed.x=intersection.x; trimmed.y=intersection.y;
+      if(Number.isFinite(Number(trimmed.x2))) {trimmed.x2=target.x2;trimmed.y2=target.y2;}
+      else {trimmed.width=target.x2-intersection.x;trimmed.height=target.y2-intersection.y;}
+    } else {
+      trimmed.x=target.x1; trimmed.y=target.y1;
+      if(Number.isFinite(Number(trimmed.x2))) {trimmed.x2=intersection.x;trimmed.y2=intersection.y;}
+      else {trimmed.width=intersection.x-target.x1;trimmed.height=intersection.y-target.y1;}
+    }
+    return {changed:true,replacement:trimmed};
+  }
+
+  if(operation==="extend") {
+    var startDistance=Math.hypot(clickPoint.x-target.x1,clickPoint.y-target.y1);
+    var endDistance=Math.hypot(clickPoint.x-target.x2,clickPoint.y-target.y2);
+    var extendStart=startDistance<=endDistance;
+    if((extendStart&&intersection.t>=1-1e-7)||(!extendStart&&intersection.t<=1e-7))
+      return {changed:false,message:"The chosen endpoint would extend backward through the target segment."};
+    if(extendStart) {targetItem.x=intersection.x;targetItem.y=intersection.y;}
+    else if(Number.isFinite(Number(targetItem.x2))) {targetItem.x2=intersection.x;targetItem.y2=intersection.y;}
+    else {targetItem.width=intersection.x-target.x1;targetItem.height=intersection.y-target.y1;}
+    return {changed:true};
+  }
+  return {changed:false,message:"Unsupported geometric operation."};
+}
+
 /* ---------- MODIFY TOOL ---------- */
 
 function moncadApplyModifyTool() {
@@ -6435,10 +6543,11 @@ function moncadApplyModifyTool() {
 
   if (["trim", "extend"].includes(tool)) {
     moncadSetAdvancedStatus(
-      tool.toUpperCase() +
-      " is not yet implemented as geometric intersection editing. " +
-      "Use the drawing tools for now."
+      tool.toUpperCase() + " is a two-click operation: select a boundary line, " +
+      "then click the target line near the part or endpoint to modify."
     );
+    moncadPart11State.pendingGeometryBoundary = null;
+    moncadPart11State.geometryModifyStage = "boundary";
     return;
   }
 
