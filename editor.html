@@ -2998,9 +2998,8 @@ function runMONCADCommand() {
   var command = input.value.trim().toLowerCase();
   if (!command) return;
 
-  /* A pair of measurements creates a precisely sized rectangle.
-     Units may be m, cm or mm; omitted units default to metres. */
-  var sizeMatch = command.match(/^(?:(?:rect|rectangle|box)\s+)?(-?\d+(?:\.\d+)?)\s*(mm|cm|m)?\s*(?:,|x|×)\s*(-?\d+(?:\.\d+)?)\s*(mm|cm|m)?$/i);
+  /* Measured rectangle: 8m, 8m | rect 800cm x 800cm */
+  var sizeMatch = command.match(/^(?:(?:rect|rectangle|box)\\s+)?(-?\\d+(?:\\.\\d+)?)\\s*(mm|cm|m)?\\s*(?:,|x|×)\\s*(-?\\d+(?:\\.\\d+)?)\\s*(mm|cm|m)?$/i);
   if (sizeMatch) {
     var unitFactor = function(unit) {
       return unit === "mm" ? 0.001 : unit === "cm" ? 0.01 : 1;
@@ -3038,7 +3037,16 @@ function runMONCADCommand() {
     return;
   }
 
-  if (command === "undo") {
+  var alignMatch = command.match(/^align\\s+(left|right|top|bottom|centerx|center-y|center-x|centery)$/);
+  var distributeMatch = command.match(/^distribute\\s+(horizontal|vertical)$/);
+  if (alignMatch) {
+    var alignMode = alignMatch[1].replace("centerx", "center-x").replace("centery", "center-y");
+    alignSelectedObjects(alignMode);
+  } else if (distributeMatch) {
+    distributeSelectedObjects(distributeMatch[1]);
+  } else if (command === "smartdim" || command === "smartdimension") {
+    moncadAddSmartDimensions();
+  } else if (command === "undo") {
     undo();
   } else if (command === "redo") {
     redo();
@@ -3067,8 +3075,18 @@ function runMONCADCommand() {
     activateTool("rectangle");
   } else if (command === "circle") {
     activateTool("circle");
-  } else if (command === "dimension" || command === "dimensions") {
+  } else if (command === "dimension" || command === "dimensions" || command === "dim") {
     addAutomaticDimensions();
+  } else if (command === "pan") {
+    activateTool("pan");
+  } else if (command === "fit" || command === "zoom extents") {
+    activateTool("planned-fit");
+  } else if (command === "zoom in") {
+    activateTool("planned-zoom-in");
+  } else if (command === "zoom out") {
+    activateTool("planned-zoom-out");
+  } else if (["rotate", "mirror", "resize"].includes(command)) {
+    applySelectedModifyCommand(command);
   } else {
     setStatus("Unknown command: " + command);
   }
