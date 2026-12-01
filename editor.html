@@ -1608,20 +1608,52 @@ function updateInspector() {
       var x = Number(document.getElementById("editX").value);
       var y = Number(document.getElementById("editY").value);
 
-      if (![width, height, x, y].every(Number.isFinite)) {
-        setStatus("Please enter valid object measurements");
+      if (![width, height, x, y].every(Number.isFinite) ||
+          width < 0 || height < 0) {
+        setStatus("Enter valid positions and non-negative dimensions");
         return;
       }
 
+      var oldX = Number(item.x) || 0;
+      var oldY = Number(item.y) || 0;
+      var nextX = x * SCALE;
+      var nextY = y * SCALE;
+      var nextWidth = width * SCALE;
+      var nextHeight = height * SCALE;
+      var dx = nextX - oldX;
+      var dy = nextY - oldY;
+
       if (typeof recordProjectHistory === "function") recordProjectHistory();
-      item.width = width * SCALE;
-      item.height = height * SCALE;
-      item.x = x * SCALE;
-      item.y = y * SCALE;
+
+      item.x = nextX;
+      item.y = nextY;
+      if (item.type === "line" || item.type === "wall") {
+        item.x2 = nextX + nextWidth;
+        item.y2 = nextY + nextHeight;
+        item.width = nextWidth;
+        item.height = nextHeight;
+      } else if (item.type === "circle") {
+        item.radius = Math.max(nextWidth, nextHeight) / 2;
+        item.width = item.radius * 2;
+        item.height = item.radius * 2;
+      } else {
+        item.width = nextWidth;
+        item.height = nextHeight;
+      }
+
+      if (item.type === "room" && (dx || dy)) {
+        elements.forEach(function(attached) {
+          if (attached.type === "dimension" && attached.roomId === item.id) {
+            attached.x1 += dx; attached.y1 += dy;
+            attached.x2 += dx; attached.y2 += dy;
+          }
+        });
+      }
 
       renderCanvas();
       updateInspector();
-      setStatus("Object properties updated");
+      updateEstimate();
+      setStatus("Exact object measurements and position applied");
     });
   }
 }
