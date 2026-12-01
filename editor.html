@@ -6224,6 +6224,12 @@ function moncadBuildAdvancedToolsPanel() {
     "<button type='button' id='moncadCancelAdvanced' class='fullbtn'>" +
       "Cancel Current Tool</button>" +
 
+    "<button type='button' id='moncadRunGeometryTests' class='fullbtn'>" +
+      "Run Geometry Tests</button>" +
+
+    "<p id='moncadGeometryTestResults' class='small' aria-live='polite'>" +
+      "Geometry checks have not been run yet.</p>" +
+
     "<p id='moncadAdvancedStatus' class='small'>" +
       "Choose a drawing or modify tool.</p>";
 
@@ -6242,6 +6248,9 @@ function moncadBuildAdvancedToolsPanel() {
 
   document.getElementById("moncadCancelAdvanced")
     .addEventListener("click", moncadCancelAdvancedTool);
+
+  document.getElementById("moncadRunGeometryTests")
+    .addEventListener("click", moncadRunGeometryTests);
 }
 
 /* ---------- TOOL ACTIVATION ---------- */
@@ -6553,6 +6562,80 @@ function moncadApplyLineBoundaryOperation(operation,boundaryItem,targetItem,clic
     return {changed:true,replacement:extended};
   }
   return {changed:false,message:"Unsupported geometric operation."};
+}
+
+ 
+/* ---------- GEOMETRY REGRESSION TEST SUITE ---------- */
+/* These tests use isolated sample geometry and do not modify the active drawing. */
+function moncadRunGeometryTests() {
+  var cases = [];
+  var makeLine = function(x1,y1,x2,y2) {
+    return {type:"line",x:x1,y:y1,x2:x2,y2:y2};
+  };
+  var near = function(a,b) { return Math.abs(a-b) < 1e-7; };
+  var check = function(name, condition, detail) {
+    cases.push({name:name,passed:!!condition,detail:detail || ""});
+  };
+
+  var crossing = moncadFiniteSegmentIntersection(
+    {x1:0,y1:0,x2:10,y2:0},
+    {x1:5,y1:-5,x2:5,y2:5}
+  );
+  check("Finite perpendicular intersection", !!crossing && near(crossing.x,5) && near(crossing.y,0));
+  check("Finite intersection endpoint", !!moncadFiniteSegmentIntersection(
+    {x1:0,y1:0,x2:10,y2:0},{x1:10,y1:0,x2:10,y2:5}
+  ));
+  check("Parallel finite segments rejected", moncadFiniteSegmentIntersection(
+    {x1:0,y1:0,x2:10,y2:0},{x1:0,y1:2,x2:10,y2:2}
+  ) === null);
+  check("Collinear overlap rejected", moncadFiniteSegmentIntersection(
+    {x1:0,y1:0,x2:10,y2:0},{x1:5,y1:0,x2:15,y2:0}
+  ) === null);
+  check("Disjoint finite segments rejected", moncadFiniteSegmentIntersection(
+    {x1:0,y1:0,x2:4,y2:0},{x1:5,y1:-2,x2:5,y2:2}
+  ) === null);
+
+  var infiniteEnd = moncadInfiniteLineFiniteSegmentIntersection(
+    {x1:0,y1:0,x2:10,y2:0},{x1:15,y1:-5,x2:15,y2:5}
+  );
+  check("Infinite target meets boundary beyond end", !!infiniteEnd && near(infiniteEnd.t,1.5) && near(infiniteEnd.x,15));
+  check("Infinite target rejects boundary outside finite edge", moncadInfiniteLineFiniteSegmentIntersection(
+    {x1:0,y1:0,x2:10,y2:0},{x1:15,y1:5,x2:15,y2:8}
+  ) === null);
+
+  var trimStart = moncadApplyLineBoundaryOperation("trim",
+    makeLine(5,-5,5,5),makeLine(0,0,10,0),{x:8,y:0});
+  check("TRIM retains clicked-away start segment", !!trimStart.changed &&
+    near(trimStart.replacement.x,0) && near(trimStart.replacement.x2,5));
+  var trimEnd = moncadApplyLineBoundaryOperation("trim",
+    makeLine(5,-5,5,5),makeLine(0,0,10,0),{x:2,y:0});
+  check("TRIM retains clicked-away end segment", !!trimEnd.changed &&
+    near(trimEnd.replacement.x,5) && near(trimEnd.replacement.x2,10));
+
+  var extendEnd = moncadApplyLineBoundaryOperation("extend",
+    makeLine(15,-5,15,5),makeLine(0,0,10,0),{x:9,y:0});
+  check("EXTEND moves end endpoint outward", !!extendEnd.changed &&
+    near(extendEnd.replacement.x,0) && near(extendEnd.replacement.x2,15));
+  var extendStart = moncadApplyLineBoundaryOperation("extend",
+    makeLine(-5,-5,-5,5),makeLine(0,0,10,0),{x:1,y:0});
+  check("EXTEND moves start endpoint outward", !!extendStart.changed &&
+    near(extendStart.replacement.x,-5) && near(extendStart.replacement.x2,10));
+  var extendInside = moncadApplyLineBoundaryOperation("extend",
+    makeLine(5,-5,5,5),makeLine(0,0,10,0),{x:9,y:0});
+  check("EXTEND rejects boundary inside target", !extendInside.changed);
+
+  var passed = cases.filter(function(test){return test.passed;}).length;
+  var failed = cases.length - passed;
+  var output = document.getElementById("moncadGeometryTestResults");
+  if (output) {
+    output.textContent = "Geometry tests: " + passed + "/" + cases.length +
+      " passed. " + (failed ? failed + " failed. " : "All checks passed. ") +
+      cases.map(function(test){return (test.passed ? "PASS " : "FAIL ") + test.name;}).join(" | ");
+    output.style.color = failed ? "#ff7777" : "#7bd88f";
+  }
+  moncadSetAdvancedStatus("Geometry regression suite finished: " + passed +
+    " passed, " + failed + " failed. The active drawing was not changed.");
+  return {passed:passed,failed:failed,total:cases.length,cases:cases};
 }
 
 /* ---------- MODIFY TOOL ---------- */
