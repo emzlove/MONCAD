@@ -1827,7 +1827,12 @@ function handleCanvasPointerMove(event) {
         if (Array.isArray(item.vertices)) item.vertices.forEach(function(p) { p.x += dx; p.y += dy; });
         if (item.type === "room" && item.id) {
           elements.forEach(function(attachedElement) {
-            if (attachedElement.type === "dimension" && attachedElement.roomId === item.id) {
+            /* If a linked dimension is explicitly selected with its room,
+               it will move in its own selection pass below. Move only the
+               unselected linked dimensions here to prevent double movement. */
+            if (attachedElement.type === "dimension" &&
+                attachedElement.roomId === item.id &&
+                dragState.elements.indexOf(attachedElement) === -1) {
               attachedElement.x1 += dx; attachedElement.y1 += dy;
               attachedElement.x2 += dx; attachedElement.y2 += dy;
             }
