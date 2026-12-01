@@ -1921,6 +1921,7 @@ function handleCanvasPointerUp(event) {
   if (newElement) {
     elements.push(newElement);
     selectedElement = newElement;
+    selectedElements = [newElement];
     updateInspector();
     renderCanvas();
     setStatus(newElement.name + " created");
