@@ -7261,6 +7261,44 @@ function moncadFinishPolygon() {
   moncadSetAdvancedStatus("Polygon created.");
 }
 
+/* ---------- THREE-POINT CIRCULAR ARC GEOMETRY ---------- */
+/* The third picked point lies ON the arc; it is not a Bezier control handle. */
+function moncadGetThreePointArcGeometry(start, end, through) {
+  if (!start || !end || !through) return null;
+  var ax=Number(start.x), ay=Number(start.y);
+  var bx=Number(end.x), by=Number(end.y);
+  var cx=Number(through.x), cy=Number(through.y);
+  if (![ax,ay,bx,by,cx,cy].every(Number.isFinite)) return null;
+
+  var determinant=2*(ax*(by-cy)+bx*(cy-ay)+cx*(ay-by));
+  var scale=Math.max(1,Math.hypot(bx-ax,by-ay),Math.hypot(cx-ax,cy-ay));
+  if (Math.abs(determinant)<=1e-10*scale*scale) return null;
+
+  var a2=ax*ax+ay*ay, b2=bx*bx+by*by, c2=cx*cx+cy*cy;
+  var centerX=(a2*(by-cy)+b2*(cy-ay)+c2*(ay-by))/determinant;
+  var centerY=(a2*(cx-bx)+b2*(ax-cx)+c2*(bx-ax))/determinant;
+  var radius=Math.hypot(ax-centerX,ay-centerY);
+  if (!Number.isFinite(radius)||radius<=1e-9) return null;
+
+  var startAngle=Math.atan2(ay-centerY,ax-centerX);
+  var endAngle=Math.atan2(by-centerY,bx-centerX);
+  var throughAngle=Math.atan2(cy-centerY,cx-centerX);
+  var tau=Math.PI*2;
+  function positiveAngle(value){return (value%tau+tau)%tau;}
+  var ccwEnd=positiveAngle(endAngle-startAngle);
+  var ccwThrough=positiveAngle(throughAngle-startAngle);
+  var anticlockwise=ccwThrough>ccwEnd+1e-9;
+
+  return {
+    center:{x:centerX,y:centerY},
+    radius:radius,
+    startAngle:startAngle,
+    endAngle:endAngle,
+    anticlockwise:anticlockwise,
+    throughAngle:throughAngle
+  };
+}
+
 /* ---------- ARC DRAWING ---------- */
 
 function moncadFinishArc() {
@@ -7268,28 +7306,39 @@ function moncadFinishArc() {
 
   if (points.length < 3) return;
 
-  recordProjectHistory();
-
   var start = points[0];
   var end = points[1];
-  var control = points[2];
+  var through = points[2];
+  var geometry = moncadGetThreePointArcGeometry(start,end,through);
+  if (!geometry) {
+    moncadPart11State.arcPoints = [];
+    moncadSetAdvancedStatus("These three points are collinear or too close together. Select three non-collinear points to create a circular arc.");
+    return;
+  }
 
-  var minX = Math.min(start.x, end.x, control.x);
-  var minY = Math.min(start.y, end.y, control.y);
-  var maxX = Math.max(start.x, end.x, control.x);
-  var maxY = Math.max(start.y, end.y, control.y);
+  recordProjectHistory();
+
+  var minX = Math.min(start.x, end.x, through.x, geometry.center.x-geometry.radius);
+  var minY = Math.min(start.y, end.y, through.y, geometry.center.y-geometry.radius);
+  var maxX = Math.max(start.x, end.x, through.x, geometry.center.x+geometry.radius);
+  var maxY = Math.max(start.y, end.y, through.y, geometry.center.y+geometry.radius);
 
   elements.push({
     id: "arc-" + Date.now(),
     type: "arc",
-    name: "Arc",
+    name: "3-Point Circular Arc",
     x: minX,
     y: minY,
     width: maxX - minX,
     height: maxY - minY,
-    startPoint: start,
-    endPoint: end,
-    controlPoint: control,
+    startPoint: {x:start.x,y:start.y},
+    endPoint: {x:end.x,y:end.y},
+    controlPoint: {x:through.x,y:through.y},
+    center: geometry.center,
+    radius: geometry.radius,
+    startAngle: geometry.startAngle,
+    endAngle: geometry.endAngle,
+    anticlockwise: geometry.anticlockwise,
     layer: activeLayer || "Walls"
   });
 
@@ -7377,20 +7426,17 @@ drawElement = function(item) {
 
   if (item && item.type === "arc") {
     var arcContext = canvas.getContext("2d");
-    var start = item.startPoint;
-    var end = item.endPoint;
-    var control = item.controlPoint;
-
-    arcContext.save();
-    arcContext.beginPath();
-    arcContext.moveTo(start.x, start.y);
-    arcContext.quadraticCurveTo(
-      control.x, control.y, end.x, end.y
-    );
-    arcContext.strokeStyle = item.color || "#24364b";
-    arcContext.lineWidth = 2;
-    arcContext.stroke();
-    arcContext.restore();
+    if (item.center && Number.isFinite(Number(item.radius)) &&
+        Number.isFinite(Number(item.startAngle)) && Number.isFinite(Number(item.endAngle))) {
+      arcContext.save();
+      arcContext.beginPath();
+      arcContext.arc(item.center.x,item.center.y,Math.abs(Number(item.radius)),
+        item.startAngle,item.endAngle,!!item.anticlockwise);
+      arcContext.strokeStyle = item.color || "#24364b";
+      arcContext.lineWidth = 2;
+      arcContext.stroke();
+      arcContext.restore();
+    }
     return;
   }
 
@@ -8864,15 +8910,20 @@ function moncadBuildDrawingSVG() {
       output.push('<path d="M '+sx+' '+sy+' A '+item.radius+' '+item.radius+' 0 '+largeArc+' '+(item.counterclockwise?0:1)+' '+ex+' '+ey+'" fill="none" stroke="'+color+'" stroke-width="'+strokeWidth+'"/>');
     }
 
-    else if (item.type === "arc" && item.startPoint &&
-             item.endPoint && item.controlPoint) {
-      output.push(
-        '<path d="M ' + item.startPoint.x + " " + item.startPoint.y +
-        ' Q ' + item.controlPoint.x + " " + item.controlPoint.y +
-        " " + item.endPoint.x + " " + item.endPoint.y +
-        '" fill="none" stroke="' + color +
-        '" stroke-width="' + strokeWidth + '"/>'
-      );
+    else if (item.type === "arc" && item.center &&
+             Number.isFinite(Number(item.radius)) &&
+             Number.isFinite(Number(item.startAngle)) && Number.isFinite(Number(item.endAngle))) {
+      var arcStartX=item.center.x+item.radius*Math.cos(item.startAngle);
+      var arcStartY=item.center.y+item.radius*Math.sin(item.startAngle);
+      var arcEndX=item.center.x+item.radius*Math.cos(item.endAngle);
+      var arcEndY=item.center.y+item.radius*Math.sin(item.endAngle);
+      var arcSweep=item.endAngle-item.startAngle;
+      if(item.anticlockwise){while(arcSweep>0)arcSweep-=Math.PI*2;}
+      else{while(arcSweep<0)arcSweep+=Math.PI*2;}
+      var arcLargeFlag=Math.abs(arcSweep)>Math.PI?1:0;
+      output.push('<path d="M '+arcStartX+' '+arcStartY+' A '+item.radius+' '+item.radius+
+        ' 0 '+arcLargeFlag+' '+(item.anticlockwise?0:1)+' '+arcEndX+' '+arcEndY+
+        '" fill="none" stroke="'+color+'" stroke-width="'+strokeWidth+'"/>');
     }
 
     else if (item.type === "annotation") {
