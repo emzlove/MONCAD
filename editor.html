@@ -820,7 +820,20 @@ function applySelectedModifyCommand(command) {
     });
     if (Number.isFinite(Number(item.x2))) item.x2 = item.x + (item.x2 - item.x) * factor;
     if (Number.isFinite(Number(item.y2))) item.y2 = item.y + (item.y2 - item.y) * factor;
-    setStatus("Object resized to " + value + "%");
+
+    /* Rooms own four generated perimeter dimensions. Rebuild those linked
+       annotations after a room scale change so their endpoints and labels
+       follow the new clear inside dimensions rather than the old geometry. */
+    if (item.type === "room" && item.id &&
+        typeof addDimensionsForRoom === "function") {
+      item.area = Math.abs(Number(item.width) || 0) *
+        Math.abs(Number(item.height) || 0) / (SCALE * SCALE);
+      addDimensionsForRoom(item);
+    }
+
+    setStatus(item.type === "room"
+      ? "Room resized — its four perimeter dimensions were regenerated"
+      : "Object resized to " + value + "%");
   } else if (command === "mirror") {
     recordProjectHistory();
     item.mirrorX = !item.mirrorX;
