@@ -23298,5 +23298,93 @@ moncad30BuildWorkspace();
   if(document.readyState==="loading")document.addEventListener("DOMContentLoaded",installMoncadCadRibbon);else installMoncadCadRibbon();
 })();
 </script>
+
+<!-- MONCAD STRAIGHT SEGMENT TRANSFORM + ASSOCIATIVE DIMENSION PATCH -->
+<script id="moncad-straight-segment-transform-v1">
+(function () {
+  /* Transform the actual endpoints used by LINE/WALL geometry. */
+  function moncadTransformStraightSegment(item, mode, value) {
+    if (!item || (item.type !== "line" && item.type !== "wall")) return false;
+    var x1 = Number(item.x), y1 = Number(item.y);
+    var x2 = Number(item.x2), y2 = Number(item.y2);
+    if (![x1, y1, x2, y2].every(Number.isFinite)) return false;
+    if (Math.hypot(x2 - x1, y2 - y1) < 1e-8) return false;
+    var cx = (x1 + x2) / 2, cy = (y1 + y2) / 2;
+    function transform(x, y) {
+      if (mode === "move") return { x: x + 20, y: y + 20 };
+      if (mode === "mirror") return { x: 2 * cx - x, y: y };
+      if (mode === "rotate") {
+        var angle = Number(value) * Math.PI / 180;
+        var dx = x - cx, dy = y - cy;
+        return { x: cx + dx * Math.cos(angle) - dy * Math.sin(angle),
+                 y: cy + dx * Math.sin(angle) + dy * Math.cos(angle) };
+      }
+      if (mode === "scale") {
+        var factor = Number(value);
+        return { x: cx + (x - cx) * factor, y: cy + (y - cy) * factor };
+      }
+      return null;
+    }
+    var a = transform(x1, y1), b = transform(x2, y2);
+    if (!a || !b || ![a.x, a.y, b.x, b.y].every(Number.isFinite)) return false;
+    item.x = a.x; item.y = a.y; item.x2 = b.x; item.y2 = b.y;
+    item.width = b.x - a.x; item.height = b.y - a.y;
+    return true;
+  }
+  var originalMove = moncadMoveSelected;
+  var originalRotate = moncadRotateSelected;
+  var originalScale = moncadScaleSelected;
+  var originalMirror = moncadMirrorSelected;
+  function refreshStraightSegment(item, message) {
+    if (typeof refreshDimensionsForSource === "function") refreshDimensionsForSource(item);
+    moncadSetAdvancedStatus(message);
+  }
+  moncadMoveSelected = function () {
+    if (selectedElement && (selectedElement.type === "line" || selectedElement.type === "wall") &&
+        moncadTransformStraightSegment(selectedElement, "move")) {
+      refreshStraightSegment(selectedElement, "Straight segment moved 20 drawing units diagonally; linked dimensions refreshed.");
+      return;
+    }
+    return originalMove();
+  };
+  moncadRotateSelected = function () {
+    if (selectedElement && (selectedElement.type === "line" || selectedElement.type === "wall")) {
+      var input = document.getElementById("moncadRotateAngle");
+      var degrees = input ? Number(input.value) : 90;
+      if (!Number.isFinite(degrees)) degrees = 90;
+      if (moncadTransformStraightSegment(selectedElement, "rotate", degrees)) {
+        refreshStraightSegment(selectedElement, "Straight segment rotated " + degrees + " degrees about its midpoint; linked dimensions refreshed.");
+        return;
+      }
+    }
+    return originalRotate();
+  };
+  moncadScaleSelected = function () {
+    if (selectedElement && (selectedElement.type === "line" || selectedElement.type === "wall")) {
+      var input = document.getElementById("moncadScaleFactor");
+      var factor = input ? Number(input.value) : 1.2;
+      if (!Number.isFinite(factor) || factor <= 0) {
+        moncadSetAdvancedStatus("Scale factor must be greater than zero.");
+        return;
+      }
+      if (moncadTransformStraightSegment(selectedElement, "scale", factor)) {
+        refreshStraightSegment(selectedElement, "Straight segment scaled by " + factor + " about its midpoint; linked dimensions refreshed.");
+        return;
+      }
+    }
+    return originalScale();
+  };
+  moncadMirrorSelected = function () {
+    if (selectedElement && (selectedElement.type === "line" || selectedElement.type === "wall") &&
+        moncadTransformStraightSegment(selectedElement, "mirror")) {
+      refreshStraightSegment(selectedElement, "Straight segment mirrored horizontally about its midpoint; linked dimensions refreshed.");
+      return;
+    }
+    return originalMirror();
+  };
+  window.moncadTransformStraightSegment = moncadTransformStraightSegment;
+})();
+</script>
+
 </body>
 </html>
