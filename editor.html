@@ -25278,7 +25278,7 @@ moncad30BuildWorkspace();
     "</div>"+
     "<div id='moncadPdfStatus' class='small' style='margin-top:8px;padding:8px;background:#111b28;border:1px solid #35465a;border-radius:5px;'>No PDF reference loaded. Your existing CAD drawing will not be replaced.</div>"+
     "<div id='moncadPdfAnalysis' class='small' style='display:none;margin-top:8px;padding:9px;background:#172638;border:1px solid #53647a;border-radius:5px;max-height:260px;overflow:auto;' aria-live='polite'></div>"+
-    "<p class='small' style='color:#d6b56d;margin-top:7px;'>Current stage: raster PDF underlay, two-point scale calibration and advisory text/vector analysis. Verified vector-to-CAD reconstruction, dimension validation and room conversion remain future stages.</p>";
+    "<p class='small' style='color:#d6b56d;margin-top:7px;'>Current stage: raster PDF underlay, two-point scale calibration and advisory text/vector analysis with raw path samples. Coordinate normalization and verified vector-to-CAD reconstruction, dimension validation and room conversion remain future stages.</p>";
   panel.appendChild(section);
   var $=function(id){return section.querySelector("#"+id);};
   var file=$("moncadPdfFile"),pageInput=$("moncadPdfPage"),widthInput=$("moncadPdfWidth"),
@@ -25338,10 +25338,48 @@ moncad30BuildWorkspace();
       var names={};
       Object.keys(ops).forEach(function(name){names[ops[name]]=name;});
       var counts={path:0,stroke:0,fill:0,image:0,other:0};
-      (results[1].fnArray||[]).forEach(function(code){
+      var pathCommands={move:0,line:0,curve:0,rectangle:0,close:0};
+      var lineSamples=[],rectangleSamples=[];
+      var lib=window.pdfjsLib, pathOps=lib&&lib.OPS?lib.OPS:{};
+      (results[1].fnArray||[]).forEach(function(code,index){
         var name=names[code]||"";
-        if(/constructPath/i.test(name))counts.path++;
-        else if(/paintImage|paintInlineImage|paintImageMask|paintJpegXObject/i.test(name))counts.image++;
+        if(/constructPath/i.test(name)){
+          counts.path++;
+          var packed=results[1].argsArray[index]||[];
+          var commands=packed[0]||[],coords=packed[1]||[],cursor=0,current=null;
+          for(var p=0;p<commands.length;p++){
+            var op=commands[p]|0;
+            if(op===(pathOps.moveTo===undefined?13:pathOps.moveTo)){
+              var mx=Number(coords[cursor++]),my=Number(coords[cursor++]);
+              current=Number.isFinite(mx)&&Number.isFinite(my)?{x:mx,y:my}:null;
+              pathCommands.move++;
+            }else if(op===(pathOps.lineTo===undefined?14:pathOps.lineTo)){
+              var lx=Number(coords[cursor++]),ly=Number(coords[cursor++]);
+              if(current&&Number.isFinite(lx)&&Number.isFinite(ly)&&lineSamples.length<12){
+                lineSamples.push({x1:current.x,y1:current.y,x2:lx,y2:ly});
+              }
+              current=Number.isFinite(lx)&&Number.isFinite(ly)?{x:lx,y:ly}:null;
+              pathCommands.line++;
+            }else if(op===(pathOps.curveTo===undefined?15:pathOps.curveTo)){
+              var cx=Number(coords[cursor+4]),cy=Number(coords[cursor+5]);cursor+=6;
+              current=Number.isFinite(cx)&&Number.isFinite(cy)?{x:cx,y:cy}:null;
+              pathCommands.curve++;
+            }else if(op===(pathOps.curveTo2===undefined?16:pathOps.curveTo2)||op===(pathOps.curveTo3===undefined?17:pathOps.curveTo3)){
+              var qx=Number(coords[cursor+2]),qy=Number(coords[cursor+3]);cursor+=4;
+              current=Number.isFinite(qx)&&Number.isFinite(qy)?{x:qx,y:qy}:null;
+              pathCommands.curve++;
+            }else if(op===(pathOps.closePath===undefined?18:pathOps.closePath)){
+              pathCommands.close++;
+            }else if(op===(pathOps.rectangle===undefined?19:pathOps.rectangle)){
+              var rx=Number(coords[cursor++]),ry=Number(coords[cursor++]),rw=Number(coords[cursor++]),rh=Number(coords[cursor++]);
+              if([rx,ry,rw,rh].every(Number.isFinite)&&rectangleSamples.length<12){
+                rectangleSamples.push({x:rx,y:ry,width:rw,height:rh});
+              }
+              current=Number.isFinite(rx+rw)&&Number.isFinite(ry+rh)?{x:rx+rw,y:ry+rh}:null;
+              pathCommands.rectangle++;
+            }
+          }
+        }else if(/paintImage|paintInlineImage|paintImageMask|paintJpegXObject/i.test(name))counts.image++;
         else if(/stroke/i.test(name))counts.stroke++;
         else if(/fill/i.test(name))counts.fill++;
         else counts.other++;
@@ -25353,7 +25391,18 @@ moncad30BuildWorkspace();
       var html="<strong>PDF PAGE ANALYSIS — PAGE "+targetPage+"</strong>"+
         "<div style='margin-top:6px;'>"+escapeAnalysisText(mode)+"</div>"+
         "<div style='margin-top:6px;'>Text items: <b>"+textItems.length+"</b> · Dimension-like text candidates: <b>"+dimensionCandidates.length+"</b></div>"+
-        "<div>Path operations: <b>"+counts.path+"</b> · Stroke: <b>"+counts.stroke+"</b> · Fill: <b>"+counts.fill+"</b> · Image operations: <b>"+counts.image+"</b></div>";
+        "<div>Path batches: <b>"+counts.path+"</b> · Stroke: <b>"+counts.stroke+"</b> · Fill: <b>"+counts.fill+"</b> · Image operations: <b>"+counts.image+"</b></div>"+
+        "<div>Path commands — move: "+pathCommands.move+", line: "+pathCommands.line+", curve: "+pathCommands.curve+", rectangle: "+pathCommands.rectangle+", close: "+pathCommands.close+"</div>";
+      if(lineSamples.length){
+        html+="<details style='margin-top:7px;'><summary>Raw straight-line path samples ("+lineSamples.length+")</summary><ul style='margin:4px 0 0 18px;padding:0;'>";
+        lineSamples.forEach(function(line){html+="<li>("+line.x1.toFixed(2)+", "+line.y1.toFixed(2)+") → ("+line.x2.toFixed(2)+", "+line.y2.toFixed(2)+")</li>";});
+        html+="</ul></details>";
+      }
+      if(rectangleSamples.length){
+        html+="<details style='margin-top:7px;'><summary>Raw rectangle path samples ("+rectangleSamples.length+")</summary><ul style='margin:4px 0 0 18px;padding:0;'>";
+        rectangleSamples.forEach(function(rect){html+="<li>x "+rect.x.toFixed(2)+", y "+rect.y.toFixed(2)+", width "+rect.width.toFixed(2)+", height "+rect.height.toFixed(2)+"</li>";});
+        html+="</ul></details>";
+      }
       if(dimensionCandidates.length){
         html+="<div style='margin-top:8px;'><b>Possible dimension labels (review manually)</b><ul style='margin:4px 0 0 18px;padding:0;'>";
         dimensionCandidates.slice(0,20).forEach(function(value){html+="<li>"+escapeAnalysisText(value)+"</li>";});
@@ -25366,7 +25415,7 @@ moncad30BuildWorkspace();
       }else{
         html+="<div style='margin-top:7px;'>No selectable text was found. Scanned pages may need OCR assistance or manual tracing.</div>";
       }
-      html+="<p style='color:#d6b56d;margin:8px 0 0;'>Advisory only: no CAD objects were created or changed. Text matches do not verify dimensions, and operation counts do not identify walls or rooms.</p>";
+      html+="<p style='color:#d6b56d;margin:8px 0 0;'>Advisory only: no CAD objects were created or changed. Text matches do not verify dimensions, and raw path samples are not yet normalized for PDF transforms or scale, and do not identify walls or rooms.</p>";
       report.innerHTML=html;
       status.textContent="Analysis complete for page "+targetPage+". The PDF reference and CAD geometry are unchanged.";
     }).catch(function(error){
