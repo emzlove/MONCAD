@@ -831,6 +831,65 @@ function applySelectedModifyCommand(command) {
   renderCanvas();
 }
 
+function buildMoncadStyleManager() {
+  var panel = document.getElementById("rightpanel");
+  if (!panel) return;
+  var oldPanel = document.getElementById("moncadStyleManager");
+  if (oldPanel) oldPanel.remove();
+  var section = document.createElement("section");
+  section.id = "moncadStyleManager";
+  section.className = "panel-section";
+  section.style.cssText = "border:1px solid #384254;border-radius:8px;padding:10px;margin-top:10px;";
+  section.innerHTML =
+    "<h3>STYLE MANAGER</h3>" +
+    "<p class='small' id='moncadStyleSelectionNote'></p>" +
+    "<label style='display:block;margin:8px 0;'>Line / outline color " +
+      "<input id='moncadStyleColor' type='color' value='#d9e3ef' style='display:block;width:100%;height:34px;margin-top:4px;'></label>" +
+    "<label style='display:block;margin:8px 0;'>Line width " +
+      "<input id='moncadStyleWidth' type='number' min='0.5' max='20' step='0.5' value='2' style='display:block;width:100%;margin-top:4px;'></label>" +
+    "<label style='display:flex;align-items:center;gap:8px;margin:8px 0;'>" +
+      "<input id='moncadStyleFillEnabled' type='checkbox'> Enable fill</label>" +
+    "<label style='display:block;margin:8px 0;'>Fill color " +
+      "<input id='moncadStyleFill' type='color' value='#d6b56d' style='display:block;width:100%;height:34px;margin-top:4px;'></label>" +
+    "<button type='button' id='moncadApplyStyle' class='fullbtn'>Apply to selected object(s)</button>" +
+    "<p class='small'>Styles are stored on the drawing objects and saved with the project.</p>";
+  panel.appendChild(section);
+  var targets = selectedElements.length ? selectedElements.slice() : (selectedElement ? [selectedElement] : []);
+  var note = section.querySelector("#moncadStyleSelectionNote");
+  var colorInput = section.querySelector("#moncadStyleColor");
+  var widthInput = section.querySelector("#moncadStyleWidth");
+  var fillEnabled = section.querySelector("#moncadStyleFillEnabled");
+  var fillInput = section.querySelector("#moncadStyleFill");
+  if (!targets.length) {
+    note.textContent = "Select one or more drawing objects, then reopen Style Manager.";
+    section.querySelector("#moncadApplyStyle").disabled = true;
+  } else {
+    note.textContent = targets.length === 1 ? "Editing: " + (targets[0].name || targets[0].type || "Object") : "Editing " + targets.length + " selected objects";
+    var first = targets[0];
+    colorInput.value = /^#[0-9a-f]{6}$/i.test(first.color || "") ? first.color : "#d9e3ef";
+    widthInput.value = Number(first.lineWidth) > 0 ? Number(first.lineWidth) : 2;
+    fillEnabled.checked = !!(first.fill && first.fill !== "transparent");
+    fillInput.value = /^#[0-9a-f]{6}$/i.test(first.fill || "") ? first.fill : "#d6b56d";
+  }
+  section.querySelector("#moncadApplyStyle").addEventListener("click", function() {
+    var currentTargets = selectedElements.length ? selectedElements.slice() : (selectedElement ? [selectedElement] : []);
+    if (!currentTargets.length) { setStatus("Select an object before applying styles"); return; }
+    var lineWidth = Number(widthInput.value);
+    if (!Number.isFinite(lineWidth) || lineWidth < 0.5 || lineWidth > 20) {
+      setStatus("Line width must be between 0.5 and 20"); return;
+    }
+    recordProjectHistory();
+    currentTargets.forEach(function(item) {
+      item.color = colorInput.value;
+      item.lineWidth = lineWidth;
+      item.fill = fillEnabled.checked ? fillInput.value : "transparent";
+    });
+    renderCanvas();
+    updateInspector();
+    setStatus("Style applied to " + currentTargets.length + " object(s)");
+  });
+}
+
 function activateTool(tool) {
   if (tool.indexOf("quick-") === 0) {
     var quickAction=tool.slice(6);
@@ -855,6 +914,21 @@ function activateTool(tool) {
     moncadActivateAdvancedTool(advancedCommand);
     closeRibbonPanel();
     document.getElementById("toolStatus").textContent = advancedCommand.toUpperCase() + " active";
+    return;
+  }
+  if (tool === "planned-styles") {
+    var stylePanel = document.getElementById("rightpanel");
+    if (stylePanel) {
+      stylePanel.dataset.open = "true";
+      stylePanel.style.display = "flex";
+      var styleDetails = stylePanel.querySelector("details");
+      if (styleDetails) styleDetails.open = true;
+    }
+    buildMoncadStyleManager();
+    var styleSection = document.getElementById("moncadStyleManager");
+    if (styleSection) styleSection.scrollIntoView({behavior:"smooth",block:"center"});
+    setStatus(selectedElement || selectedElements.length ? "Style Manager opened — adjust the selected object styles." : "Style Manager opened — select an object to begin.");
+    closeRibbonPanel();
     return;
   }
   if (tool === "planned-properties") {
