@@ -1166,6 +1166,29 @@ function moncadPointSegmentProjection(point,a,b){
  t=Math.max(0,Math.min(1,t));
  return{x:a.x+t*dx,y:a.y+t*dy};
 }
+/* Return the two real wall-face edges for every connected room wall.
+   Snap to these faces, not only to the room centreline rectangle. */
+function moncadGetRoomWallFaceSnapSegments(room) {
+ if(!room||room.type!=="room")return [];
+ var walls=typeof ensureRoomWallTopology==="function"
+   ? ensureRoomWallTopology(room) : (room.wallSegments||[]);
+ var out=[];
+ walls.forEach(function(wall,index){
+  var previous=walls[(index+walls.length-1)%walls.length];
+  var next=walls[(index+1)%walls.length];
+  var footprint=moncadBuildWallFootprint(wall,previous,next,SCALE);
+  if(!footprint)return;
+  var facePairs=[[0,1],[3,2]];
+  facePairs.forEach(function(pair){
+   var a=moncadTransformSourcePoint(room,footprint[pair[0]]);
+   var b=moncadTransformSourcePoint(room,footprint[pair[1]]);
+   out.push({a:a,b:b,kind:"wall-face",roomId:room.id,wallId:wall.id});
+  });
+ });
+ return out;
+}
+window.moncadGetRoomWallFaceSnapSegments=moncadGetRoomWallFaceSnapSegments;
+
 function moncadGetSnapSegments(){
  var out=[];
  elements.forEach(function(item){
@@ -1178,10 +1201,24 @@ function moncadGetSnapSegments(){
    var x=Number(item.x)||0,y=Number(item.y)||0,w=Number(item.width??item.w??0),h=Number(item.height??item.h??0);
    var p=[{x:x,y:y},{x:x+w,y:y},{x:x+w,y:y+h},{x:x,y:y+h}];
    for(var k=0;k<4;k++)out.push({a:p[k],b:p[(k+1)%4]});
+   if(item.type==="room"){
+    moncadGetRoomWallFaceSnapSegments(item).forEach(function(face){out.push(face);});
+   }
   }
  });
  return out;
 }
+/* Face-snap regression checks: both thickness offsets must be exposed. */
+window.moncadRunWallFaceSnapTests=function(){
+ var room={id:"face-snap-test",type:"room",x:0,y:0,width:100*SCALE,height:80*SCALE,wallThickness:0.15,wallThicknessMetres:0.15,rotation:0};
+ var faces=moncadGetRoomWallFaceSnapSegments(room);
+ var valid=faces.length===8&&faces.every(function(face){return face.kind==="wall-face"&&Math.hypot(face.b.x-face.a.x,face.b.y-face.a.y)>0;});
+ var north=faces.filter(function(face){return face.wallId===room.id+"-wall-north";});
+ var separation=north.length===2?Math.abs(north[0].a.y-north[1].a.y):0;
+ var expected=0.15*SCALE;
+ return {passed:valid&&Math.abs(separation-expected)<0.01?2:0,failed:valid&&Math.abs(separation-expected)<0.01?0:2,tests:[["Eight wall-face snap edges are generated",faces.length===8],["Both sides of each wall are separated by its true thickness",Math.abs(separation-expected)<0.01]]};
+};
+
 function moncadSnapLabel(type){
  var labels={endpoint:"ENDPOINT",midpoint:"MIDPOINT",center:"CENTER",intersection:"INTERSECTION",perpendicular:"PERPENDICULAR"};
  return labels[type]||"OBJECT SNAP";
@@ -1200,8 +1237,11 @@ function moncadObjectSnap(point){
   if(d<=limit)list.push({type:type,x:p.x,y:p.y,distance:d,priority:priority});
  }
  segs.forEach(function(seg){
-  if(moncadObjectSnapModes.endpoint){add("endpoint",seg.a,1);add("endpoint",seg.b,1);}
-  if(moncadObjectSnapModes.midpoint)add("midpoint",{x:(seg.a.x+seg.b.x)/2,y:(seg.a.y+seg.b.y)/2},2);
+  if(moncadObjectSnapModes.endpoint){
+   add(seg.kind==="wall-face"?"wall-face":"endpoint",seg.a,seg.kind==="wall-face"?0.25:1);
+   add(seg.kind==="wall-face"?"wall-face":"endpoint",seg.b,seg.kind==="wall-face"?0.25:1);
+  }
+  if(moncadObjectSnapModes.midpoint)add(seg.kind==="wall-face"?"wall-face-midpoint":"midpoint",{x:(seg.a.x+seg.b.x)/2,y:(seg.a.y+seg.b.y)/2},seg.kind==="wall-face"?0.75:2);
   if(moncadObjectSnapModes.perpendicular&&drawingStart){
    var foot=moncadPointSegmentProjection(drawingStart,seg.a,seg.b);
    add("perpendicular",foot,0.5);
