@@ -2806,19 +2806,23 @@ function ensureRoomWallTopology(room) {
   var existing = Array.isArray(room.wallSegments) ? room.wallSegments : [];
   var segments = corners.map(function(start, index) {
     var end = corners[(index + 1) % 4];
-    var previous = existing[index] || {};
-    return {
-      id: previous.id || (room.id + "-wall-" + sides[index]),
-      type: "wall",
-      roomId: room.id,
-      side: sides[index],
-      startJointId: room.id + "-joint-" + index,
-      endJointId: room.id + "-joint-" + ((index + 1) % 4),
-      x1: start.x, y1: start.y, x2: end.x, y2: end.y,
-      wallHeight: Number(room.wallHeight) || 3,
-      wallThickness: getRoomWallThicknessMetres(room),
-      connected: true
-    };
+    /* Reuse the existing segment object so selections and per-wall edits
+       remain stable across redraws and topology refreshes. */
+    var segment = existing[index] || {};
+    segment.id = segment.id || (room.id + "-wall-" + sides[index]);
+    segment.type = "wall";
+    segment.roomId = room.id;
+    segment.side = sides[index];
+    segment.startJointId = room.id + "-joint-" + index;
+    segment.endJointId = room.id + "-joint-" + ((index + 1) % 4);
+    segment.x1 = start.x; segment.y1 = start.y;
+    segment.x2 = end.x; segment.y2 = end.y;
+    segment.wallHeight = Number.isFinite(Number(segment.wallHeight)) && Number(segment.wallHeight) > 0
+      ? Number(segment.wallHeight) : (Number(room.wallHeight) || 3);
+    segment.wallThickness = Number.isFinite(Number(segment.wallThickness)) && Number(segment.wallThickness) > 0
+      ? Number(segment.wallThickness) : getRoomWallThicknessMetres(room);
+    segment.connected = true;
+    return segment;
   });
   room.wallSegments = segments;
   room.wallTopologyVersion = 1;
