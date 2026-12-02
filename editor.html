@@ -1884,6 +1884,45 @@ function handleCanvasPointerDown(event) {
 
   /* TRIM / EXTEND: choose a boundary, then the target segment. */
   var geometryTool = moncadPart11State.activeModifyTool;
+  if (geometryTool === "stretch") {
+    var stage=moncadPart11State.geometryModifyStage;
+    if(stage==="windowFirst"){
+      moncadPart11State.stretchFirstCorner={x:point.x,y:point.y};
+      moncadPart11State.geometryModifyStage="windowSecond";
+      moncadSetAdvancedStatus("First corner set. Click the opposite corner of the STRETCH selection window.");
+      return;
+    }
+    if(stage==="windowSecond"){
+      var firstCorner=moncadPart11State.stretchFirstCorner;
+      if(!firstCorner||Math.abs(point.x-firstCorner.x)<1e-8||Math.abs(point.y-firstCorner.y)<1e-8){moncadSetAdvancedStatus("Choose an opposite corner with non-zero window width and height.");return;}
+      moncadPart11State.stretchSecondCorner={x:point.x,y:point.y};
+      moncadPart11State.geometryModifyStage="basePoint";
+      var direction=point.x<firstCorner.x?"crossing selection":"window selection";
+      moncadSetAdvancedStatus("Selection window defined ("+direction+"). Click the STRETCH base point.");
+      return;
+    }
+    if(stage==="basePoint"){
+      moncadPart11State.stretchBasePoint={x:point.x,y:point.y};
+      moncadPart11State.geometryModifyStage="displacement";
+      moncadSetAdvancedStatus("Base point set. Click the destination point to define the STRETCH displacement.");
+      return;
+    }
+    if(stage==="displacement"){
+      var stretchResult=moncadStretchLineEntities(elements,moncadPart11State.stretchFirstCorner,moncadPart11State.stretchSecondCorner,moncadPart11State.stretchBasePoint,point);
+      if(!stretchResult.changed){moncadSetAdvancedStatus(stretchResult.message||"STRETCH did not modify any geometry.");return;}
+      recordProjectHistory();
+      stretchResult.replacements.forEach(function(entry){var idx=elements.indexOf(entry.original);if(idx>=0)elements[idx]=entry.replacement;});
+      selectedElements=stretchResult.replacements.map(function(entry){return entry.replacement;});
+      selectedElement=selectedElements.length?selectedElements[selectedElements.length-1]:null;
+      moncadPart11State.stretchFirstCorner=null;moncadPart11State.stretchSecondCorner=null;moncadPart11State.stretchBasePoint=null;moncadPart11State.geometryModifyStage="windowFirst";
+      updateInspector();renderCanvas();
+      moncadSetAdvancedStatus("STRETCH moved "+stretchResult.replacements.length+" line/wall object(s) by ΔX "+stretchResult.dx.toFixed(3)+", ΔY "+stretchResult.dy.toFixed(3)+".");
+      return;
+    }
+    moncadPart11State.geometryModifyStage="windowFirst";
+    moncadSetAdvancedStatus("STRETCH: click the first selection-window corner.");
+    return;
+  }
   if (geometryTool === "offset") {
     if (moncadPart11State.geometryModifyStage !== "side") {
       var offsetSource = findElementAtPoint(point);
@@ -2867,7 +2906,7 @@ canvas.addEventListener("pointerdown", function(event) {
   /* Geometry-edit clicks are workflow selections, not document edits.
      The operation records one history snapshot only after valid geometry is found. */
   if (typeof moncadPart11State !== "undefined" &&
-      ["trim", "extend", "offset", "fillet", "chamfer"].includes(moncadPart11State.activeModifyTool)) return;
+      ["trim", "extend", "offset", "fillet", "chamfer", "stretch"].includes(moncadPart11State.activeModifyTool)) return;
   if (currentTool !== "select") {
     recordProjectHistory();
     return;
@@ -6458,6 +6497,7 @@ function moncadBuildAdvancedToolsPanel() {
       "<option value='offset'>Offset</option>" +
       "<option value='fillet'>Fillet</option>" +
       "<option value='chamfer'>Chamfer</option>" +
+      "<option value='stretch'>Stretch</option>" +
     "</select>" +
 
     "<label for='moncadPolygonSides'>Polygon Sides</label>" +
@@ -6561,6 +6601,12 @@ function moncadActivateAdvancedTool(tool) {
     moncadPart11State.geometryModifyStage = "first";
     moncadPart11State.pendingGeometryBoundary = null;
     moncadSetAdvancedStatus("CHAMFER: click two straight lines on the corner sides to bevel.");
+  } else if (tool === "stretch") {
+    moncadPart11State.geometryModifyStage = "windowFirst";
+    moncadPart11State.stretchFirstCorner = null;
+    moncadPart11State.stretchSecondCorner = null;
+    moncadPart11State.stretchBasePoint = null;
+    moncadSetAdvancedStatus("STRETCH: click the first selection-window corner, then the opposite corner. Right-to-left selects crossing geometry; left-to-right selects fully enclosed lines.");
   } else if (["move", "rotate", "scale", "mirror"].includes(tool)) {
     moncadSetAdvancedStatus("Select an object, then use Apply Modify Tool.");
   }
@@ -6937,6 +6983,54 @@ function moncadCreateLineChamfer(firstItem,firstClick,secondItem,secondClick,dis
   return {changed:true,firstReplacement:trimmed(firstItem,first,u,a),secondReplacement:trimmed(secondItem,second,v,b),line:chamfer,intersection:intersection,pointA:a,pointB:b};
 }
 
+/* STRETCH line/wall endpoints inside a selection window by a base-to-target vector.
+   Left-to-right = window selection (both endpoints must be inside).
+   Right-to-left = crossing selection (selected segments may cross the window;
+   only endpoints inside the window are displaced). */
+function moncadStretchLineEntities(items, firstCorner, secondCorner, basePoint, targetPoint) {
+  if (!Array.isArray(items) || !firstCorner || !secondCorner || !basePoint || !targetPoint)
+    return {changed:false,message:"STRETCH requires a selection window, base point and displacement point.",replacements:[]};
+  var dx=targetPoint.x-basePoint.x, dy=targetPoint.y-basePoint.y;
+  if(!Number.isFinite(dx)||!Number.isFinite(dy)||Math.hypot(dx,dy)<1e-9)
+    return {changed:false,message:"STRETCH displacement must be greater than zero.",replacements:[]};
+  var left=Math.min(firstCorner.x,secondCorner.x),right=Math.max(firstCorner.x,secondCorner.x);
+  var top=Math.min(firstCorner.y,secondCorner.y),bottom=Math.max(firstCorner.y,secondCorner.y);
+  if(right-left<1e-8||bottom-top<1e-8)
+    return {changed:false,message:"STRETCH selection window must have a non-zero width and height.",replacements:[]};
+  var crossing=secondCorner.x<firstCorner.x;
+  var epsilon=1e-8;
+  function inside(p){return p.x>=left-epsilon&&p.x<=right+epsilon&&p.y>=top-epsilon&&p.y<=bottom+epsilon;}
+  function intersectsRect(seg){
+    var t0=0,t1=1,sdx=seg.x2-seg.x1,sdy=seg.y2-seg.y1;
+    var p=[-sdx,sdx,-sdy,sdy],q=[seg.x1-left,right-seg.x1,seg.y1-top,bottom-seg.y1];
+    for(var k=0;k<4;k++){
+      if(Math.abs(p[k])<epsilon){if(q[k]<-epsilon)return false;}
+      else {var r=q[k]/p[k];if(p[k]<0){if(r>t1)return false;if(r>t0)t0=r;}else{if(r<t0)return false;if(r<t1)t1=r;}}
+    }
+    return t0<=t1+epsilon;
+  }
+  var replacements=[];
+  items.forEach(function(item){
+    var seg=moncadGetEditableSegment(item);
+    if(!seg)return;
+    var startInside=inside({x:seg.x1,y:seg.y1}),endInside=inside({x:seg.x2,y:seg.y2});
+    if(crossing){if(!intersectsRect(seg)||(!startInside&&!endInside))return;}
+    else if(!startInside||!endInside)return;
+    var clone=Object.assign({},item);
+    if(startInside){clone.x=seg.x1+dx;clone.y=seg.y1+dy;}
+    else {clone.x=seg.x1;clone.y=seg.y1;}
+    if(endInside){
+      if(Number.isFinite(Number(clone.x2))){clone.x2=seg.x2+dx;clone.y2=seg.y2+dy;}
+      else {clone.width=(seg.x2+dx)-clone.x;clone.height=(seg.y2+dy)-clone.y;}
+    } else if(Number.isFinite(Number(clone.x2))){clone.x2=seg.x2;clone.y2=seg.y2;}
+    else {clone.width=seg.x2-clone.x;clone.height=seg.y2-clone.y;}
+    if(!Number.isFinite(Number(clone.x2))){clone.width=seg.x2+(endInside?dx:0)-clone.x;clone.height=seg.y2+(endInside?dy:0)-clone.y;}
+    replacements.push({original:item,replacement:clone,startMoved:startInside,endMoved:endInside});
+  });
+  if(!replacements.length)return {changed:false,message:"No line or wall endpoints were inside the selected STRETCH window. Geometry was not changed.",replacements:[],crossing:crossing};
+  return {changed:true,replacements:replacements,crossing:crossing,dx:dx,dy:dy};
+}
+
 /* ---------- GEOMETRY REGRESSION TEST SUITE ---------- */
 /* These tests use isolated sample geometry and do not modify the active drawing. */
 function moncadRunGeometryTests() {
@@ -7042,6 +7136,21 @@ function moncadRunGeometryTests() {
   check("CHAMFER rejects zero distance",!chamferZero.changed);
   var chamferOutside=moncadCreateLineChamfer(makeLine(0,0,2,0),{x:1,y:0},makeLine(5,-5,5,5),{x:5,y:2},1,1);
   check("CHAMFER rejects intersection outside finite first segment",!chamferOutside.changed);
+
+  var stretchOne=moncadStretchLineEntities([makeLine(0,5,10,5)],{x:2,y:0},{x:8,y:10},{x:0,y:0},{x:3,y:4});
+  check("STRETCH moves only endpoint inside crossing window",!!stretchOne.changed&&near(stretchOne.replacements[0].replacement.x,3)&&near(stretchOne.replacements[0].replacement.y,9)&&near(stretchOne.replacements[0].replacement.x2,10));
+  var stretchBoth=moncadStretchLineEntities([makeLine(3,3,7,7)],{x:0,y:0},{x:10,y:10},{x:0,y:0},{x:2,y:-1});
+  check("STRETCH moves both endpoints inside window",!!stretchBoth.changed&&near(stretchBoth.replacements[0].replacement.x,5)&&near(stretchBoth.replacements[0].replacement.y,2)&&near(stretchBoth.replacements[0].replacement.x2,9)&&near(stretchBoth.replacements[0].replacement.y2,6));
+  var stretchOutside=moncadStretchLineEntities([makeLine(0,5,10,5)],{x:4,y:0},{x:6,y:10},{x:0,y:0},{x:2,y:2});
+  check("STRETCH leaves crossing line with no endpoint in window unchanged",!stretchOutside.changed);
+  var stretchWindow=moncadStretchLineEntities([makeLine(3,3,7,7),makeLine(1,1,12,12)],{x:0,y:0},{x:10,y:10},{x:0,y:0},{x:1,y:1});
+  check("STRETCH left-to-right window moves fully enclosed line only",!!stretchWindow.changed&&stretchWindow.replacements.length===1);
+  var stretchWall=moncadStretchLineEntities([{type:"wall",x:0,y:5,x2:10,y2:5}],{x:2,y:0},{x:8,y:10},{x:0,y:0},{x:0,y:2});
+  check("STRETCH supports wall endpoint geometry",!!stretchWall.changed&&near(stretchWall.replacements[0].replacement.y,7));
+  var stretchZero=moncadStretchLineEntities([makeLine(3,3,7,7)],{x:0,y:0},{x:10,y:10},{x:0,y:0},{x:0,y:0});
+  check("STRETCH rejects zero displacement",!stretchZero.changed);
+  var stretchRect=moncadStretchLineEntities([makeLine(3,3,7,7)],{x:5,y:5},{x:5,y:10},{x:0,y:0},{x:1,y:1});
+  check("STRETCH rejects zero-width window",!stretchRect.changed);
 
   var passed = cases.filter(function(test){return test.passed;}).length;
   var failed = cases.length - passed;
@@ -7244,6 +7353,11 @@ function moncadCancelAdvancedTool(updateStatus) {
   moncadPart11State.activeModifyTool = null;
   moncadPart11State.polygonPoints = [];
   moncadPart11State.arcPoints = [];
+  moncadPart11State.stretchFirstCorner = null;
+  moncadPart11State.stretchSecondCorner = null;
+  moncadPart11State.stretchBasePoint = null;
+  moncadPart11State.geometryModifyStage = null;
+  moncadPart11State.pendingGeometryBoundary = null;
 
   var select = document.getElementById("moncadAdvancedTool");
   if (select) select.value = "select";
