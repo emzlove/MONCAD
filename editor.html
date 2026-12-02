@@ -1049,7 +1049,10 @@ function moncadGetSnapSegments(){
  var out=[];
  elements.forEach(function(item){
   if(item.type==="line"||item.type==="wall"){
-   out.push({a:{x:Number(item.x)||0,y:Number(item.y)||0},b:{x:Number(item.x2)||0,y:Number(item.y2)||0}});
+   var x1=Number(item.x)||0,y1=Number(item.y)||0;
+   var x2=Number.isFinite(Number(item.x2))?Number(item.x2):x1+Number(item.width||0);
+   var y2=Number.isFinite(Number(item.y2))?Number(item.y2):y1+Number(item.height||0);
+   if(Number.isFinite(x2)&&Number.isFinite(y2)&&(x1!==x2||y1!==y2))out.push({a:{x:x1,y:y1},b:{x:x2,y:y2}});
   }else if(item.type==="rectangle"||item.type==="room"){
    var x=Number(item.x)||0,y=Number(item.y)||0,w=Number(item.width??item.w??0),h=Number(item.height??item.h??0);
    var p=[{x:x,y:y},{x:x+w,y:y},{x:x+w,y:y+h},{x:x,y:y+h}];
@@ -1087,7 +1090,15 @@ function moncadObjectSnap(point){
    if(u>=0&&u<=1&&v>=0&&v<=1)add("intersection",{x:p.x+u*(q.x-p.x),y:p.y+u*(q.y-p.y)},0);
   }
  }
- list.sort(function(x,y){return x.priority-y.priority||x.distance-y.distance;});
+ /* Compare in screen pixels: distance wins unless candidates are nearly tied.
+    Within a 2 px tie, prefer the more specific snap mode. This prevents a
+    distant endpoint from stealing a cursor placed directly on an intersection. */
+ var tieTolerance=2/Math.max(viewScale,0.01);
+ list.sort(function(x,y){
+  var difference=x.distance-y.distance;
+  if(Math.abs(difference)>tieTolerance)return difference;
+  return x.priority-y.priority||difference;
+ });
  moncadLastObjectSnap=list.length?list[0]:null;
  return moncadLastObjectSnap;
 }
