@@ -829,6 +829,8 @@ function applySelectedModifyCommand(command) {
       item.area = Math.abs(Number(item.width) || 0) *
         Math.abs(Number(item.height) || 0) / (SCALE * SCALE);
       addDimensionsForRoom(item);
+    } else if (typeof refreshDimensionsForSource === "function") {
+      refreshDimensionsForSource(item);
     }
 
     setStatus(item.type === "room"
@@ -2024,6 +2026,9 @@ function updateInspector() {
         }
       }
 
+      if (item.type !== "room" && typeof refreshDimensionsForSource === "function") {
+        refreshDimensionsForSource(item);
+      }
       renderCanvas();
       updateInspector();
       updateEstimate();
@@ -2131,6 +2136,7 @@ function handleCanvasPointerDown(event) {
     if(lengthenIndex<0){moncadSetAdvancedStatus("Selected segment is no longer in the drawing. Select it again.");return;}
     recordProjectHistory();
     elements[lengthenIndex]=lengthenResult.replacement;
+    if (typeof refreshDimensionsForSource === "function") refreshDimensionsForSource(lengthenResult.replacement);
     selectedElement=lengthenResult.replacement;selectedElements=[selectedElement];
     moncadPart11State.lengthenSource=null;moncadPart11State.geometryModifyStage="selectEntity";
     updateInspector();renderCanvas();
