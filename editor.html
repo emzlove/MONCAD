@@ -832,6 +832,9 @@ function applySelectedModifyCommand(command) {
         item.area = Math.abs(Number(item.width) || 0) *
           Math.abs(Number(item.height) || 0) / (SCALE * SCALE);
         addDimensionsForRoom(item);
+        if (typeof refreshRoomDimensionsForSource === "function") {
+          refreshRoomDimensionsForSource(item);
+        }
       } else if (typeof refreshDimensionsForSource === "function") {
         refreshDimensionsForSource(item);
       }
