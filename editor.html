@@ -23565,5 +23565,137 @@ moncad30BuildWorkspace();
 })();
 </script>
 
+
+<script id="moncad-room-label-edit-move-v1">
+(function () {
+  /* Room labels are editable on double-click and independently draggable. */
+  var labelDrag = null;
+
+  function roomLabelAnchor(room) {
+    return {
+      x: room.x + room.width / 2 + (Number(room.labelOffsetX) || 0),
+      y: room.y + room.height / 2 + (Number(room.labelOffsetY) || 0)
+    };
+  }
+
+  function findRoomLabelAt(point) {
+    for (var i = elements.length - 1; i >= 0; i--) {
+      var room = elements[i];
+      if (!room || room.type !== "room" || room.labelVisible === false) continue;
+      var anchor = roomLabelAnchor(room);
+      var label = String(room.name || "Room");
+      var estimatedWidth = Math.max(48, Math.min(220, label.length * 8));
+      var left = anchor.x - estimatedWidth / 2 - 12;
+      var right = anchor.x + estimatedWidth / 2 + 12;
+      var top = anchor.y - 27;
+      var bottom = anchor.y + 27;
+      if (point.x >= left && point.x <= right && point.y >= top && point.y <= bottom) return room;
+    }
+    return null;
+  }
+
+  function worldPointFromPointer(event) {
+    var rect = canvas.getBoundingClientRect();
+    return {
+      x: (event.clientX - rect.left - viewOffsetX) / viewScale,
+      y: (event.clientY - rect.top - viewOffsetY) / viewScale
+    };
+  }
+
+  function consume(event) {
+    event.preventDefault();
+    event.stopPropagation();
+    if (typeof event.stopImmediatePropagation === "function") event.stopImmediatePropagation();
+  }
+
+  canvas.addEventListener("pointerdown", function (event) {
+    if (currentStudio !== "architecture" || !["select", "move"].includes(currentTool)) return;
+    var room = findRoomLabelAt(worldPointFromPointer(event));
+    if (!room) return;
+
+    consume(event);
+    selectedElement = room;
+    selectedElements = [room];
+    updateInspector();
+
+    if (event.detail >= 2) {
+      labelDrag = null;
+      var replacement = prompt("Edit room label:", room.name || "Room");
+      if (replacement !== null && replacement.trim()) {
+        recordProjectHistory();
+        room.name = replacement.trim().slice(0, 80);
+        renderCanvas();
+        updateInspector();
+        setStatus("Room label updated");
+      }
+      return;
+    }
+
+    labelDrag = {
+      room: room,
+      pointerId: event.pointerId,
+      start: worldPointFromPointer(event),
+      originalX: Number(room.labelOffsetX) || 0,
+      originalY: Number(room.labelOffsetY) || 0,
+      changed: false,
+      historyRecorded: false
+    };
+    if (canvas.setPointerCapture) canvas.setPointerCapture(event.pointerId);
+    canvas.style.cursor = "move";
+    setStatus("Room label selected — drag to reposition, double-click to edit");
+    renderCanvas();
+  }, true);
+
+  canvas.addEventListener("pointermove", function (event) {
+    if (!labelDrag || event.pointerId !== labelDrag.pointerId) return;
+    consume(event);
+    var point = worldPointFromPointer(event);
+    var dx = point.x - labelDrag.start.x;
+    var dy = point.y - labelDrag.start.y;
+    if (Math.abs(dx) + Math.abs(dy) < 1) return;
+    if (!labelDrag.historyRecorded) {
+      recordProjectHistory();
+      labelDrag.historyRecorded = true;
+    }
+    labelDrag.room.labelOffsetX = labelDrag.originalX + dx;
+    labelDrag.room.labelOffsetY = labelDrag.originalY + dy;
+    labelDrag.changed = true;
+    renderCanvas();
+  }, true);
+
+  function finishLabelDrag(event) {
+    if (!labelDrag || (event && event.pointerId !== labelDrag.pointerId)) return;
+    if (event) consume(event);
+    var changed = labelDrag.changed;
+    labelDrag = null;
+    canvas.style.cursor = "";
+    if (changed) {
+      renderCanvas();
+      updateInspector();
+      setStatus("Room label repositioned independently of the room");
+    }
+  }
+
+  canvas.addEventListener("pointerup", finishLabelDrag, true);
+  canvas.addEventListener("pointercancel", finishLabelDrag, true);
+
+  var originalDrawRoomLabel = drawRoomLabel;
+  drawRoomLabel = function (room) {
+    if (room && (Number(room.labelOffsetX) || Number(room.labelOffsetY))) {
+      var originalX = room.x, originalY = room.y;
+      var dx = Number(room.labelOffsetX) || 0;
+      var dy = Number(room.labelOffsetY) || 0;
+      /* Draw the room's label at its own saved position without moving its walls. */
+      ctx.save();
+      ctx.translate(dx, dy);
+      originalDrawRoomLabel(room);
+      ctx.restore();
+      return;
+    }
+    return originalDrawRoomLabel(room);
+  };
+})();
+</script>
+
 </body>
 </html>
