@@ -1868,6 +1868,55 @@ function updateInspector() {
   var item = selectedElement;
   var name = item.name || item.type || "Object";
 
+  if (item.type === "dimension") {
+    var dimensionColor = /^#[0-9a-f]{6}$/i.test(item.color || "")
+      ? item.color : (moncadDimensionSettings.color || "#D6B56D");
+    inspector.innerHTML =
+      "<b>Dimension Properties</b>" +
+      "<p class='small'>Adjust the annotation position without changing the measured geometry.</p>" +
+      "<div class='property-editor'>" +
+        "<label>Horizontal offset (m)<input id='editDimensionOffsetX' type='number' step='0.01' value='" +
+        ((Number(item.offsetX) || 0) / SCALE).toFixed(2) + "'></label>" +
+        "<label>Vertical offset (m)<input id='editDimensionOffsetY' type='number' step='0.01' value='" +
+        ((Number(item.offsetY) || 0) / SCALE).toFixed(2) + "'></label>" +
+        "<label>Dimension colour<input id='editDimensionColor' type='color' value='" +
+        dimensionColor + "'></label>" +
+        "<label>Measured value<input type='text' readonly value='" +
+        escapeHTML(formatMeasurement(Math.hypot(
+          (Number(item.x2) || 0) - (Number(item.x1) || 0),
+          (Number(item.y2) || 0) - (Number(item.y1) || 0)
+        ))) + "'></label>" +
+      "</div>" +
+      "<button class='fullbtn primary' id='applyDimensionProperties'>Apply Dimension Changes</button>";
+
+    var dimensionApplyButton = document.getElementById("applyDimensionProperties");
+    if (dimensionApplyButton) {
+      dimensionApplyButton.addEventListener("click", function() {
+        var offsetX = Number(document.getElementById("editDimensionOffsetX").value);
+        var offsetY = Number(document.getElementById("editDimensionOffsetY").value);
+        var color = document.getElementById("editDimensionColor").value;
+        if (!Number.isFinite(offsetX) || !Number.isFinite(offsetY) ||
+            Math.abs(offsetX) > 10000 || Math.abs(offsetY) > 10000 ||
+            !/^#[0-9a-f]{6}$/i.test(color)) {
+          setStatus("Enter valid dimension offsets and a valid colour");
+          return;
+        }
+        if (typeof recordProjectHistory === "function") recordProjectHistory();
+        item.offsetX = offsetX * SCALE;
+        item.offsetY = offsetY * SCALE;
+        item.color = color;
+        item.label = formatMeasurement(Math.hypot(
+          (Number(item.x2) || 0) - (Number(item.x1) || 0),
+          (Number(item.y2) || 0) - (Number(item.y1) || 0)
+        ));
+        renderCanvas();
+        updateInspector();
+        setStatus("Dimension position and style updated; measured geometry preserved");
+      });
+    }
+    return;
+  }
+
   inspector.innerHTML =
     "<b>" + escapeHTML(name) + "</b>" +
     "<div class='property-editor'>" +
