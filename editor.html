@@ -7146,7 +7146,7 @@ function moncadRunGeometryTests() {
   var stretchWindow=moncadStretchLineEntities([makeLine(3,3,7,7),makeLine(1,1,12,12)],{x:0,y:0},{x:10,y:10},{x:0,y:0},{x:1,y:1});
   check("STRETCH left-to-right window moves fully enclosed line only",!!stretchWindow.changed&&stretchWindow.replacements.length===1);
   var stretchWall=moncadStretchLineEntities([{type:"wall",x:0,y:5,x2:5,y2:5}],{x:8,y:0},{x:4,y:10},{x:0,y:0},{x:0,y:2});
-  check("STRETCH supports wall endpoint geometry",!!stretchWall.changed&&near(stretchWall.replacements[0].replacement.y,7));
+  check("STRETCH supports wall endpoint geometry",!!stretchWall.changed&&near(stretchWall.replacements[0].replacement.y,5)&&near(stretchWall.replacements[0].replacement.y2,7));
   var stretchZero=moncadStretchLineEntities([makeLine(3,3,7,7)],{x:0,y:0},{x:10,y:10},{x:0,y:0},{x:0,y:0});
   check("STRETCH rejects zero displacement",!stretchZero.changed);
   var stretchRect=moncadStretchLineEntities([makeLine(3,3,7,7)],{x:5,y:5},{x:5,y:10},{x:0,y:0},{x:1,y:1});
