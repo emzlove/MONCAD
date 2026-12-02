@@ -1061,6 +1061,12 @@ function moncadGetSnapSegments(){
  });
  return out;
 }
+function moncadCompareSnapCandidates(a,b,scale){
+ var tieTolerance=2/Math.max(Number(scale)||1,0.01);
+ var difference=a.distance-b.distance;
+ if(Math.abs(difference)>tieTolerance)return difference;
+ return a.priority-b.priority||difference;
+}
 function moncadObjectSnap(point){
  var limit=12/Math.max(viewScale,0.01),list=[],segs=moncadGetSnapSegments();
  function add(type,p,priority){
@@ -1093,12 +1099,7 @@ function moncadObjectSnap(point){
  /* Compare in screen pixels: distance wins unless candidates are nearly tied.
     Within a 2 px tie, prefer the more specific snap mode. This prevents a
     distant endpoint from stealing a cursor placed directly on an intersection. */
- var tieTolerance=2/Math.max(viewScale,0.01);
- list.sort(function(x,y){
-  var difference=x.distance-y.distance;
-  if(Math.abs(difference)>tieTolerance)return difference;
-  return x.priority-y.priority||difference;
- });
+ list.sort(function(x,y){return moncadCompareSnapCandidates(x,y,viewScale);});
  moncadLastObjectSnap=list.length?list[0]:null;
  return moncadLastObjectSnap;
 }
@@ -7486,6 +7487,13 @@ function moncadRunGeometryTests() {
   check("LENGTHEN rejects zero delta",!lengthenZero.changed);
   var lengthenTooFar=moncadLengthenLineEntity(makeLine(0,0,10,0),{x:10,y:0},-10);
   check("LENGTHEN rejects zero or negative remaining length",!lengthenTooFar.changed);
+
+  var snapIntersection={type:"intersection",distance:2,priority:0};
+  var snapEndpoint={type:"endpoint",distance:1,priority:1};
+  check("OSNAP prefers specific intersection within 2 screen-pixel tie",moncadCompareSnapCandidates(snapIntersection,snapEndpoint,1)<0);
+  check("OSNAP prefers nearer candidate outside tie tolerance",moncadCompareSnapCandidates({distance:0.5,priority:1},{distance:2,priority:0},1)<0);
+  check("OSNAP tie tolerance shrinks when zoomed in",moncadCompareSnapCandidates({distance:1,priority:1},{distance:1.8,priority:0},4)<0);
+  check("OSNAP equal-distance candidates use snap specificity",moncadCompareSnapCandidates({distance:1,priority:0},{distance:1,priority:1},1)<0);
 
   var passed = cases.filter(function(test){return test.passed;}).length;
   var failed = cases.length - passed;
