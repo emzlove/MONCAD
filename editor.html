@@ -7670,7 +7670,7 @@ function moncadApplyLineBoundaryOperations(operation,boundaryItems,targetItem,cl
       }
     });
   });
-  if(!candidates.length&&ambiguousArcTrim)
+  if(ambiguousArcTrim)
     return {changed:false,message:"The click is between two intersections of the same arc. Removing that middle portion would split the line into two objects; split-aware TRIM is not enabled yet, so the drawing was left unchanged."};
   if(!candidates.length)
     return {changed:false,message:operation==="extend"
