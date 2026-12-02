@@ -10064,10 +10064,20 @@ function moncadPrintDrawingSheet() {
       "</div>" +
     "</div>" +
 
-    "<script>window.onload=function(){window.print();};<\/script>" +
-    "
+    "<script>window.onload=function(){window.print();};<\\/script>" +
+    "</body></html>";
 
-<script id="moncad-pdf-dxf-roundtrip-v1">
+  printWindow.document.open();
+  printWindow.document.write(html);
+  printWindow.document.close();
+
+  moncadProjectStatus(
+    "Print layout opened. Select Save as PDF in the print dialog."
+  );
+}
+
+/* ---------- PDF TO EDITABLE DXF ROUND-TRIP ---------- */
+
 (function(){
 "use strict";
 var panel=document.getElementById("moncadPdfReferenceImport");
@@ -10123,20 +10133,6 @@ ui.querySelector("#pdfDxfTests").addEventListener("click",function(){var r=windo
 var pdfStatus=document.getElementById("moncadPdfStatus");
 if(pdfStatus&&window.MutationObserver){var observer=new MutationObserver(function(){if(/Converted \d+ PDF vector segments/i.test(pdfStatus.textContent)){try{prepare();}catch(e){status.textContent="PDF converted, but DXF preparation failed: "+e.message;}}});observer.observe(pdfStatus,{childList:true,characterData:true,subtree:true});}
 })();
-</script>
-
-</body></html>";
-
-</body></html>";
-
-  printWindow.document.open();
-  printWindow.document.write(html);
-  printWindow.document.close();
-
-  moncadProjectStatus(
-    "Print layout opened. Select Save as PDF in the print dialog."
-  );
-}
 
 /* ---------- CONFIRMED DXF BOUNDARY DIMENSION EDITOR ---------- */
 
