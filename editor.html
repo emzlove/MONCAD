@@ -2111,40 +2111,47 @@ function handleCanvasPointerDown(event) {
   if (geometryTool === "trim" || geometryTool === "extend") {
     var geometryHit = findElementAtPoint(point);
     if (!geometryHit || !["line", "wall"].includes(geometryHit.type)) {
-      moncadSetAdvancedStatus("TRIM / EXTEND currently supports line and wall segments. Click a valid segment.");
+      moncadSetAdvancedStatus("TRIM / EXTEND currently supports straight line and wall segments. Click a valid segment.");
       return;
     }
     if (moncadPart11State.geometryModifyStage !== "target") {
-      moncadPart11State.pendingGeometryBoundary = geometryHit;
-      moncadPart11State.geometryModifyStage = "target";
-      moncadSetAdvancedStatus("Boundary selected. Now click the line or wall to " + geometryTool.toUpperCase() + ".");
-      return;
-    }
-    if (geometryHit === moncadPart11State.pendingGeometryBoundary) {
-      moncadSetAdvancedStatus("Choose a different target segment.");
-      return;
-    }
-    var geometryResult = moncadApplyLineBoundaryOperation(
-      geometryTool, moncadPart11State.pendingGeometryBoundary, geometryHit, point
-    );
-    if (geometryResult && geometryResult.changed) {
-      recordProjectHistory();
-      if (geometryResult.replacement) {
-        var geometryIndex = elements.indexOf(geometryHit);
-        if (geometryIndex >= 0) elements.splice(geometryIndex, 1, geometryResult.replacement);
-        selectedElement = geometryResult.replacement;
-      } else {
-        selectedElement = geometryHit;
+      if(!Array.isArray(moncadPart11State.pendingGeometryBoundaries))moncadPart11State.pendingGeometryBoundaries=[];
+      if(!moncadPart11State.pendingGeometryBoundaries.length){
+        moncadPart11State.pendingGeometryBoundaries=[geometryHit];
+        moncadPart11State.pendingGeometryBoundary=geometryHit;
+        moncadPart11State.geometryModifyStage="target";
+        moncadSetAdvancedStatus("Boundary 1 selected. Shift-click additional boundary segments, then click the target. Select the target without Shift.");
+        return;
       }
-      selectedElements = [selectedElement];
-      moncadPart11State.pendingGeometryBoundary = null;
-      moncadPart11State.geometryModifyStage = "boundary";
-      updateInspector();
-      renderCanvas();
-      moncadSetAdvancedStatus(geometryTool.toUpperCase() + " completed at the calculated intersection.");
-    } else {
-      moncadSetAdvancedStatus(geometryResult && geometryResult.message
-        ? geometryResult.message : "No valid intersection found. Geometry was not changed.");
+      if(event.shiftKey){
+        if(moncadPart11State.pendingGeometryBoundaries.indexOf(geometryHit)>=0){
+          moncadSetAdvancedStatus("That boundary is already selected. Shift-click another boundary or click the target without Shift.");
+          return;
+        }
+        moncadPart11State.pendingGeometryBoundaries.push(geometryHit);
+        moncadSetAdvancedStatus(moncadPart11State.pendingGeometryBoundaries.length+" boundaries selected. Shift-click more, or click the target without Shift.");
+        return;
+      }
+    }
+    var geometryBoundaries=moncadPart11State.pendingGeometryBoundaries||[];
+    if(geometryBoundaries.indexOf(geometryHit)>=0){
+      moncadSetAdvancedStatus("The target cannot also be a selected boundary. Click a different segment.");
+      return;
+    }
+    var geometryResult=moncadApplyLineBoundaryOperations(geometryTool,geometryBoundaries,geometryHit,point);
+    if(geometryResult&&geometryResult.changed){
+      var geometryIndex=elements.indexOf(geometryHit);
+      if(geometryIndex<0){moncadSetAdvancedStatus("The target is no longer in the drawing.");return;}
+      recordProjectHistory();
+      elements.splice(geometryIndex,1,geometryResult.replacement);
+      selectedElement=geometryResult.replacement;selectedElements=[selectedElement];
+      moncadPart11State.pendingGeometryBoundary=null;
+      moncadPart11State.pendingGeometryBoundaries=[];
+      moncadPart11State.geometryModifyStage="boundary";
+      updateInspector();renderCanvas();
+      moncadSetAdvancedStatus(geometryTool.toUpperCase()+" completed using the nearest valid boundary from "+geometryBoundaries.length+" selected boundary segment(s). Select another boundary to continue.");
+    }else{
+      moncadSetAdvancedStatus(geometryResult&&geometryResult.message?geometryResult.message:"No valid intersection found. Geometry was not changed.");
     }
     return;
   }
@@ -7008,6 +7015,41 @@ function moncadApplyLineBoundaryOperation(operation,boundaryItem,targetItem,clic
 
  
 
+/* Multi-boundary TRIM / EXTEND. Select one or more boundary segments, then
+   click the target. TRIM uses the nearest boundary on the clicked-away side;
+   EXTEND uses the nearest boundary beyond the chosen endpoint. */
+function moncadApplyLineBoundaryOperations(operation,boundaryItems,targetItem,clickPoint) {
+  var target=moncadGetEditableSegment(targetItem);
+  if(!target||!Array.isArray(boundaryItems)||!boundaryItems.length)
+    return {changed:false,message:"Select at least one valid boundary and one target segment."};
+  var dx=target.x2-target.x1,dy=target.y2-target.y1,len2=dx*dx+dy*dy;
+  var clickT=((clickPoint.x-target.x1)*dx+(clickPoint.y-target.y1)*dy)/len2;
+  var candidates=[];
+  boundaryItems.forEach(function(item){
+    if(!item||item===targetItem)return;
+    var boundary=moncadGetEditableSegment(item);
+    if(!boundary)return;
+    var hit=operation==="trim"
+      ? moncadFiniteSegmentIntersection(target,boundary)
+      : moncadInfiniteLineFiniteSegmentIntersection(target,boundary);
+    if(!hit)return;
+    if(operation==="trim"){
+      if(hit.t<=1e-7||hit.t>=1-1e-7)return;
+      if(clickT>hit.t+1e-5)candidates.push({item:item,t:hit.t,score:clickT-hit.t,side:"start"});
+      else if(clickT<hit.t-1e-5)candidates.push({item:item,t:hit.t,score:hit.t-clickT,side:"end"});
+    } else {
+      var nearStart=Math.hypot(clickPoint.x-target.x1,clickPoint.y-target.y1)<=Math.hypot(clickPoint.x-target.x2,clickPoint.y-target.y2);
+      if(nearStart&&hit.t < -1e-7)candidates.push({item:item,t:hit.t,score:-hit.t});
+      if(!nearStart&&hit.t > 1+1e-7)candidates.push({item:item,t:hit.t,score:hit.t-1});
+    }
+  });
+  if(!candidates.length)return {changed:false,message:"None of the selected boundaries intersects the required target side."};
+  candidates.sort(function(a,b){return a.score-b.score;});
+  var result=moncadApplyLineBoundaryOperation(operation,candidates[0].item,targetItem,clickPoint);
+  if(result.changed){result.boundary=candidates[0].item;result.boundaryParameter=candidates[0].t;}
+  return result;
+}
+
 /* Create a parallel copy of a line/wall at a requested perpendicular distance.
    The side is chosen by the user's second click relative to the source direction. */
 function moncadCreateParallelOffset(sourceItem,sidePoint,distance) {
@@ -7308,6 +7350,26 @@ function moncadRunGeometryTests() {
     makeLine(15,-5,15,5),widthLine,{x:9,y:0});
   check("EXTEND updates width/height end extension",!!extendWidthEnd.changed&&
     near(extendWidthEnd.replacement.x,0)&&near(extendWidthEnd.replacement.width,15));
+
+  var multiTrim=moncadApplyLineBoundaryOperations("trim",
+    [makeLine(3,-5,3,5),makeLine(7,-5,7,5)],makeLine(0,0,10,0),{x:9,y:0});
+  check("Multi-boundary TRIM chooses nearest boundary on clicked side",!!multiTrim.changed&&
+    near(multiTrim.replacement.x,0)&&near(multiTrim.replacement.x2,7));
+  var multiTrimOther=moncadApplyLineBoundaryOperations("trim",
+    [makeLine(3,-5,3,5),makeLine(7,-5,7,5)],makeLine(0,0,10,0),{x:1,y:0});
+  check("Multi-boundary TRIM chooses nearest boundary on opposite side",!!multiTrimOther.changed&&
+    near(multiTrimOther.replacement.x,3)&&near(multiTrimOther.replacement.x2,10));
+  var multiExtend=moncadApplyLineBoundaryOperations("extend",
+    [makeLine(12,-5,12,5),makeLine(15,-5,15,5)],makeLine(0,0,10,0),{x:9,y:0});
+  check("Multi-boundary EXTEND chooses nearest boundary beyond endpoint",!!multiExtend.changed&&
+    near(multiExtend.replacement.x2,12));
+  var multiExtendStart=moncadApplyLineBoundaryOperations("extend",
+    [makeLine(-12,-5,-12,5),makeLine(-15,-5,-15,5)],makeLine(0,0,10,0),{x:1,y:0});
+  check("Multi-boundary EXTEND chooses nearest boundary beyond start",!!multiExtendStart.changed&&
+    near(multiExtendStart.replacement.x,-12));
+  var multiNoHit=moncadApplyLineBoundaryOperations("trim",
+    [makeLine(12,-5,12,5)],makeLine(0,0,10,0),{x:9,y:0});
+  check("Multi-boundary TRIM rejects no finite intersection",!multiNoHit.changed);
 
   var offsetRight = moncadCreateParallelOffset(makeLine(0,0,10,0),{x:5,y:4},2);
   check("OFFSET horizontal line to left side", !!offsetRight.changed &&
@@ -7624,6 +7686,7 @@ function moncadCancelAdvancedTool(updateStatus) {
   moncadPart11State.lengthenSource = null;
   moncadPart11State.geometryModifyStage = null;
   moncadPart11State.pendingGeometryBoundary = null;
+  moncadPart11State.pendingGeometryBoundaries = [];
 
   var select = document.getElementById("moncadAdvancedTool");
   if (select) select.value = "select";
