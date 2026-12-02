@@ -3779,10 +3779,12 @@ var moncadDimensionSettings = {
 };
 
 function formatMeasurement(pixels) {
-  var metres = Math.abs(pixels) / SCALE;
+  var metres = Math.abs(Number(pixels) || 0) / SCALE;
+  var unit = moncadDimensionSettings.unit || "m";
+  var value = unit === "cm" ? metres * 100 :
+    unit === "mm" ? metres * 1000 : metres;
 
-  return metres.toFixed(moncadDimensionSettings.precision) +
-    " " + moncadDimensionSettings.unit;
+  return value.toFixed(moncadDimensionSettings.precision) + " " + unit;
 }
 
 function drawArrowHead(x, y, angle) {
@@ -4262,15 +4264,7 @@ function editDimensionSettings() {
       var dx = item.x2 - item.x1;
       var dy = item.y2 - item.y1;
       var length = Math.sqrt(dx * dx + dy * dy);
-
-      var metres = length / SCALE;
-      var value = unit === "m"
-        ? metres
-        : unit === "cm"
-          ? metres * 100
-          : metres * 1000;
-
-      item.label = value.toFixed(parsed) + " " + unit;
+      item.label = formatMeasurement(length);
     }
   });
 
