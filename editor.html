@@ -25274,9 +25274,11 @@ moncad30BuildWorkspace();
       "<button type='button' class='fullbtn' id='moncadPdfClear'>Remove reference</button>"+
       "<button type='button' class='fullbtn' id='moncadPdfCalibrate'>Calibrate from known dimension</button>"+
       "<label class='small' style='display:block;width:100%;margin-top:7px;'>Known distance between two points (metres)<input id='moncadPdfKnownDistance' type='number' min='0.01' max='1000' step='0.01' placeholder='e.g. 5.00' style='width:100%;padding:7px;background:#172638;color:#eef3f8;border:1px solid #53647a;border-radius:4px;'></label>"+
+      "<button type='button' class='fullbtn' id='moncadPdfAnalyze'>Analyze PDF page</button>"+
     "</div>"+
     "<div id='moncadPdfStatus' class='small' style='margin-top:8px;padding:8px;background:#111b28;border:1px solid #35465a;border-radius:5px;'>No PDF reference loaded. Your existing CAD drawing will not be replaced.</div>"+
-    "<p class='small' style='color:#d6b56d;margin-top:7px;'>Current stage: raster PDF underlay, two-point scale calibration and manual tracing. Automatic vector-to-CAD reconstruction, dimension recognition and room conversion remain future stages.</p>";
+    "<div id='moncadPdfAnalysis' class='small' style='display:none;margin-top:8px;padding:9px;background:#172638;border:1px solid #53647a;border-radius:5px;max-height:260px;overflow:auto;' aria-live='polite'></div>"+
+    "<p class='small' style='color:#d6b56d;margin-top:7px;'>Current stage: raster PDF underlay, two-point scale calibration and advisory text/vector analysis. Verified vector-to-CAD reconstruction, dimension validation and room conversion remain future stages.</p>";
   panel.appendChild(section);
   var $=function(id){return section.querySelector("#"+id);};
   var file=$("moncadPdfFile"),pageInput=$("moncadPdfPage"),widthInput=$("moncadPdfWidth"),
@@ -25316,6 +25318,63 @@ moncad30BuildWorkspace();
     status.textContent="PDF reference placed: "+pdfName+" · page "+pageNumber+" · width "+metres+" m · aspect ratio preserved. Existing CAD objects remain in place.";
     return true;
   }
+  function escapeAnalysisText(value){
+    return String(value).replace(/[&<>"]/g,function(ch){return {"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[ch];});
+  }
+  function analyzeCurrentPage(){
+    if(!pdfDoc){status.textContent="Choose a PDF file before analyzing it.";return;}
+    var report=$("moncadPdfAnalysis");
+    report.style.display="block";
+    report.textContent="Analyzing PDF text and drawing operations…";
+    var targetPage=Math.max(1,Math.min(pdfDoc.numPages,Math.floor(Number(pageInput.value)||pageNumber||1)));
+    pdfDoc.getPage(targetPage).then(function(page){
+      return Promise.all([page.getTextContent({normalizeWhitespace:true}),page.getOperatorList()]);
+    }).then(function(results){
+      var textItems=(results[0].items||[]).filter(function(item){return item&&typeof item.str==="string"&&item.str.trim();});
+      var textRuns=textItems.map(function(item){return item.str.trim();});
+      var dimensionPattern=/(?:\d+(?:[.,]\d+)?\s?(?:m|mm|cm|ft|feet|in|inch|inches)\b|\b\d{3,5}(?:[.,]\d+)?\b|\b\d+(?:[.,]\d+)?\s?[×x]\s?\d+(?:[.,]\d+)?\b)/i;
+      var dimensionCandidates=textRuns.filter(function(value){return dimensionPattern.test(value);});
+      var ops=window.pdfjsLib&&window.pdfjsLib.OPS?window.pdfjsLib.OPS:{};
+      var names={};
+      Object.keys(ops).forEach(function(name){names[ops[name]]=name;});
+      var counts={path:0,stroke:0,fill:0,image:0,other:0};
+      (results[1].fnArray||[]).forEach(function(code){
+        var name=names[code]||"";
+        if(/constructPath/i.test(name))counts.path++;
+        else if(/paintImage|paintInlineImage|paintImageMask|paintJpegXObject/i.test(name))counts.image++;
+        else if(/stroke/i.test(name))counts.stroke++;
+        else if(/fill/i.test(name))counts.fill++;
+        else counts.other++;
+      });
+      var vectorScore=counts.path+counts.stroke+counts.fill;
+      var mode=textItems.length===0&&counts.image>0?"Likely scanned/image-only page":
+        (textItems.length===0?"Little extractable text; visual review needed":
+        (vectorScore>0?"Text and vector drawing operations detected":"Text detected; drawing may be raster or encoded differently"));
+      var html="<strong>PDF PAGE ANALYSIS — PAGE "+targetPage+"</strong>"+
+        "<div style='margin-top:6px;'>"+escapeAnalysisText(mode)+"</div>"+
+        "<div style='margin-top:6px;'>Text items: <b>"+textItems.length+"</b> · Dimension-like text candidates: <b>"+dimensionCandidates.length+"</b></div>"+
+        "<div>Path operations: <b>"+counts.path+"</b> · Stroke: <b>"+counts.stroke+"</b> · Fill: <b>"+counts.fill+"</b> · Image operations: <b>"+counts.image+"</b></div>";
+      if(dimensionCandidates.length){
+        html+="<div style='margin-top:8px;'><b>Possible dimension labels (review manually)</b><ul style='margin:4px 0 0 18px;padding:0;'>";
+        dimensionCandidates.slice(0,20).forEach(function(value){html+="<li>"+escapeAnalysisText(value)+"</li>";});
+        html+="</ul>"+(dimensionCandidates.length>20?"<div>Showing first 20 of "+dimensionCandidates.length+" candidates.</div>":"")+"</div>";
+      }
+      if(textRuns.length){
+        html+="<details style='margin-top:8px;'><summary>Extracted text preview (first 30 items)</summary><ul style='margin:5px 0 0 18px;padding:0;'>";
+        textRuns.slice(0,30).forEach(function(value){html+="<li>"+escapeAnalysisText(value)+"</li>";});
+        html+="</ul></details>";
+      }else{
+        html+="<div style='margin-top:7px;'>No selectable text was found. Scanned pages may need OCR assistance or manual tracing.</div>";
+      }
+      html+="<p style='color:#d6b56d;margin:8px 0 0;'>Advisory only: no CAD objects were created or changed. Text matches do not verify dimensions, and operation counts do not identify walls or rooms.</p>";
+      report.innerHTML=html;
+      status.textContent="Analysis complete for page "+targetPage+". The PDF reference and CAD geometry are unchanged.";
+    }).catch(function(error){
+      report.textContent="PDF analysis failed: "+(error&&error.message?error.message:"Unable to inspect this page.");
+      status.textContent="Could not analyze the selected PDF page.";
+    });
+  }
+  $("moncadPdfAnalyze").addEventListener("click",analyzeCurrentPage);
   function renderSelectedPage(){
     if(!pdfDoc)return Promise.reject(new Error("Choose a PDF file first."));
     var requested=Math.max(1,Math.min(pdfDoc.numPages,Math.floor(Number(pageInput.value)||1)));
