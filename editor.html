@@ -2163,7 +2163,8 @@ function handleCanvasPointerDown(event) {
     recordProjectHistory();
     var highIndex=Math.max(joinIndexA,joinIndexB),lowIndex=Math.min(joinIndexA,joinIndexB);
     elements.splice(highIndex,1);elements.splice(lowIndex,1,joinResult.replacement);
-    moncadRebindDimensions([joinFirst.id,joinHit.id],joinResult.replacement,false);
+    moncadRebindDimensions(joinFirst.id,joinResult.replacement,false);
+    moncadRebindDimensions(joinHit.id,null,true);
     selectedElements=[joinResult.replacement];selectedElement=joinResult.replacement;
     moncadPart11State.joinFirstEntity=null;moncadPart11State.geometryModifyStage="firstEntity";
     updateInspector();renderCanvas();
