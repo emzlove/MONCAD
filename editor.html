@@ -1884,6 +1884,32 @@ function handleCanvasPointerDown(event) {
 
   /* TRIM / EXTEND: choose a boundary, then the target segment. */
   var geometryTool = moncadPart11State.activeModifyTool;
+  if (geometryTool === "join") {
+    var joinStage=moncadPart11State.geometryModifyStage;
+    var joinHit=findElementAtPoint(point);
+    if(!joinHit||!["line","wall"].includes(joinHit.type)){moncadSetAdvancedStatus("JOIN currently supports straight line and wall segments. Select a valid segment.");return;}
+    if(joinStage!=="secondEntity"){
+      moncadPart11State.joinFirstEntity=joinHit;
+      moncadPart11State.geometryModifyStage="secondEntity";
+      moncadSetAdvancedStatus("First segment selected. Now select the connected collinear segment of the same type.");
+      return;
+    }
+    var joinFirst=moncadPart11State.joinFirstEntity;
+    var joinToleranceInput=document.getElementById("moncadJoinTolerance");
+    var joinTolerance=joinToleranceInput?Number(joinToleranceInput.value):0.01;
+    var joinResult=moncadJoinLineEntities(joinFirst,joinHit,joinTolerance);
+    if(!joinResult.changed){moncadSetAdvancedStatus(joinResult.message||"JOIN could not combine these segments.");return;}
+    var joinIndexA=elements.indexOf(joinFirst),joinIndexB=elements.indexOf(joinHit);
+    if(joinIndexA<0||joinIndexB<0||joinIndexA===joinIndexB){moncadSetAdvancedStatus("One of the selected segments is no longer in the drawing. Please select them again.");return;}
+    recordProjectHistory();
+    var highIndex=Math.max(joinIndexA,joinIndexB),lowIndex=Math.min(joinIndexA,joinIndexB);
+    elements.splice(highIndex,1);elements.splice(lowIndex,1,joinResult.replacement);
+    selectedElements=[joinResult.replacement];selectedElement=joinResult.replacement;
+    moncadPart11State.joinFirstEntity=null;moncadPart11State.geometryModifyStage="firstEntity";
+    updateInspector();renderCanvas();
+    moncadSetAdvancedStatus("JOIN combined two collinear segments into one continuous "+joinResult.replacement.type+". Select another pair or cancel the tool.");
+    return;
+  }
   if (geometryTool === "break") {
     var breakStage=moncadPart11State.geometryModifyStage;
     if(breakStage==="selectEntity"){
@@ -2942,7 +2968,7 @@ canvas.addEventListener("pointerdown", function(event) {
   /* Geometry-edit clicks are workflow selections, not document edits.
      The operation records one history snapshot only after valid geometry is found. */
   if (typeof moncadPart11State !== "undefined" &&
-      ["trim", "extend", "offset", "fillet", "chamfer", "stretch", "break"].includes(moncadPart11State.activeModifyTool)) return;
+      ["trim", "extend", "offset", "fillet", "chamfer", "stretch", "break", "join"].includes(moncadPart11State.activeModifyTool)) return;
   if (currentTool !== "select") {
     recordProjectHistory();
     return;
@@ -6535,6 +6561,7 @@ function moncadBuildAdvancedToolsPanel() {
       "<option value='chamfer'>Chamfer</option>" +
       "<option value='stretch'>Stretch</option>" +
       "<option value='break'>Break</option>" +
+      "<option value='join'>Join</option>" +
     "</select>" +
 
     "<label for='moncadPolygonSides'>Polygon Sides</label>" +
@@ -6638,6 +6665,10 @@ function moncadActivateAdvancedTool(tool) {
     moncadPart11State.geometryModifyStage = "first";
     moncadPart11State.pendingGeometryBoundary = null;
     moncadSetAdvancedStatus("CHAMFER: click two straight lines on the corner sides to bevel.");
+  } else if (tool === "join") {
+    moncadPart11State.geometryModifyStage = "firstEntity";
+    moncadPart11State.joinFirstEntity = null;
+    moncadSetAdvancedStatus("JOIN: select the first straight line or wall, then select a connected collinear segment of the same type.");
   } else if (tool === "break") {
     moncadPart11State.geometryModifyStage = "selectEntity";
     moncadPart11State.pendingGeometryBoundary = null;
@@ -7024,6 +7055,42 @@ function moncadCreateLineChamfer(firstItem,firstClick,secondItem,secondClick,dis
   return {changed:true,firstReplacement:trimmed(firstItem,first,u,a),secondReplacement:trimmed(secondItem,second,v,b),line:chamfer,intersection:intersection,pointA:a,pointB:b};
 }
 
+/* JOIN combines two connected, collinear straight segments of the same entity type.
+   A small endpoint tolerance allows for minor drafting precision differences. */
+function moncadJoinLineEntities(firstItem, secondItem, tolerance) {
+  var a=moncadGetEditableSegment(firstItem),b=moncadGetEditableSegment(secondItem);
+  tolerance=Number(tolerance);
+  if(!a||!b)return {changed:false,message:"JOIN requires two valid straight line or wall segments."};
+  if(firstItem===secondItem)return {changed:false,message:"Select two different segments."};
+  if(firstItem.type!==secondItem.type)return {changed:false,message:"JOIN only combines objects of the same type (line with line, or wall with wall)."};
+  if(!Number.isFinite(tolerance)||tolerance<0)return {changed:false,message:"JOIN tolerance must be zero or a positive number."};
+  var candidates=[
+    {pa:{x:a.x1,y:a.y1},oa:{x:a.x2,y:a.y2},pb:{x:b.x1,y:b.y1},ob:{x:b.x2,y:b.y2}},
+    {pa:{x:a.x1,y:a.y1},oa:{x:a.x2,y:a.y2},pb:{x:b.x2,y:b.y2},ob:{x:b.x1,y:b.y1}},
+    {pa:{x:a.x2,y:a.y2},oa:{x:a.x1,y:a.y1},pb:{x:b.x1,y:b.y1},ob:{x:b.x2,y:b.y2}},
+    {pa:{x:a.x2,y:a.y2},oa:{x:a.x1,y:a.y1},pb:{x:b.x2,y:b.y2},ob:{x:b.x1,y:b.y1}}
+  ];
+  var match=null;
+  for(var i=0;i<candidates.length;i++){
+    var c=candidates[i];
+    if(Math.hypot(c.pa.x-c.pb.x,c.pa.y-c.pb.y)<=tolerance){match=c;break;}
+  }
+  if(!match)return {changed:false,message:"The segments do not share endpoints within the specified JOIN tolerance."};
+  var joint={x:(match.pa.x+match.pb.x)/2,y:(match.pa.y+match.pb.y)/2};
+  var va={x:match.oa.x-joint.x,y:match.oa.y-joint.y},vb={x:match.ob.x-joint.x,y:match.ob.y-joint.y};
+  var la=Math.hypot(va.x,va.y),lb=Math.hypot(vb.x,vb.y);
+  if(la<1e-8||lb<1e-8)return {changed:false,message:"JOIN cannot combine zero-length geometry."};
+  var cross=va.x*vb.y-va.y*vb.x;
+  if(Math.abs(cross)/(la*lb)>1e-7)return {changed:false,message:"The segments meet, but are not collinear. JOIN currently combines straight collinear segments only."};
+  var dot=va.x*vb.x+va.y*vb.y;
+  if(dot>=-1e-8)return {changed:false,message:"The segments overlap or extend in the same direction from their shared endpoint; they cannot form one continuous segment."};
+  var joined=Object.assign({},firstItem);
+  joined.x=match.oa.x;joined.y=match.oa.y;
+  if(Object.prototype.hasOwnProperty.call(joined,"x2")||Object.prototype.hasOwnProperty.call(joined,"y2")){joined.x2=match.ob.x;joined.y2=match.ob.y;}
+  else {joined.width=match.ob.x-match.oa.x;joined.height=match.ob.y-match.oa.y;}
+  return {changed:true,replacement:joined,removed:[firstItem,secondItem],joint:joint,tolerance:tolerance};
+}
+
 /* BREAK removes the portion of a straight line or wall between two projected points.
    The two remaining portions are returned as separate entities. */
 function moncadBreakLineEntity(item, firstPoint, secondPoint) {
@@ -7210,6 +7277,23 @@ function moncadRunGeometryTests() {
   check("CHAMFER rejects zero distance",!chamferZero.changed);
   var chamferOutside=moncadCreateLineChamfer(makeLine(0,0,2,0),{x:1,y:0},makeLine(5,-5,5,5),{x:5,y:2},1,1);
   check("CHAMFER rejects intersection outside finite first segment",!chamferOutside.changed);
+
+  var joinLines=moncadJoinLineEntities(makeLine(0,0,5,0),makeLine(5,0,10,0),0.01);
+  check("JOIN combines connected collinear lines",!!joinLines.changed&&near(joinLines.replacement.x,0)&&near(joinLines.replacement.x2,10));
+  var joinReverse=moncadJoinLineEntities(makeLine(0,0,5,0),makeLine(10,0,5,0),0.01);
+  check("JOIN handles reversed segment direction",!!joinReverse.changed&&near(joinReverse.replacement.x,0)&&near(joinReverse.replacement.x2,10));
+  var joinTolerance=moncadJoinLineEntities(makeLine(0,0,5,0),makeLine(5.005,0,10,0),0.01);
+  check("JOIN accepts endpoint gap within tolerance",!!joinTolerance.changed&&near(joinTolerance.replacement.x,0)&&near(joinTolerance.replacement.x2,10));
+  var joinGap=moncadJoinLineEntities(makeLine(0,0,5,0),makeLine(5.1,0,10,0),0.01);
+  check("JOIN rejects endpoint gap beyond tolerance",!joinGap.changed);
+  var joinAngle=moncadJoinLineEntities(makeLine(0,0,5,0),makeLine(5,0,5,5),0.01);
+  check("JOIN rejects non-collinear segments",!joinAngle.changed);
+  var joinType=moncadJoinLineEntities(makeLine(0,0,5,0),{type:"wall",x:5,y:0,x2:10,y2:0},0.01);
+  check("JOIN rejects mixed line and wall types",!joinType.changed);
+  var joinOverlap=moncadJoinLineEntities(makeLine(0,0,5,0),makeLine(5,0,2,0),0.01);
+  check("JOIN rejects overlapping segments",!joinOverlap.changed);
+  var joinWalls=moncadJoinLineEntities({type:"wall",x:0,y:0,x2:5,y2:0},{type:"wall",x:5,y:0,x2:10,y2:0},0.01);
+  check("JOIN combines connected wall segments",!!joinWalls.changed&&joinWalls.replacement.type==="wall"&&near(joinWalls.replacement.x2,10));
 
   var breakMiddle=moncadBreakLineEntity(makeLine(0,0,10,0),{x:3,y:0.02},{x:7,y:-0.01});
   check("BREAK removes middle section and preserves two pieces",!!breakMiddle.changed&&breakMiddle.replacements.length===2&&near(breakMiddle.replacements[0].x,0)&&near(breakMiddle.replacements[0].x2,3)&&near(breakMiddle.replacements[1].x,7)&&near(breakMiddle.replacements[1].x2,10));
@@ -7445,6 +7529,7 @@ function moncadCancelAdvancedTool(updateStatus) {
   moncadPart11State.stretchBasePoint = null;
   moncadPart11State.breakFirstPoint = null;
   moncadPart11State.breakSource = null;
+  moncadPart11State.joinFirstEntity = null;
   moncadPart11State.geometryModifyStage = null;
   moncadPart11State.pendingGeometryBoundary = null;
 
