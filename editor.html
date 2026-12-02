@@ -24217,7 +24217,7 @@ moncad30BuildWorkspace();
       ["Zero-length line ignored",analyze([{type:"line",x:0,y:0,x2:0,y2:0}],1).lineCount===0],
       ["Analysis leaves source array unchanged",JSON.stringify(square)===JSON.stringify([
         {type:"line",x:0,y:0,x2:100,y2:0},{type:"line",x:100,y:0,x2:100,y2:100},
-        {type:"line",x:100,y:100,x2:0,y2:100},{type:"line",x:0,y:100,x2:0,y2:0}])}
+        {type:"line",x:100,y:100,x2:0,y2:100},{type:"line",x:0,y:100,x2:0,y2:0}])]}
     ];
     return {passed:tests.filter(function(t){return t[1];}).length,failed:tests.filter(function(t){return !t[1];}).length,tests:tests};
   }
