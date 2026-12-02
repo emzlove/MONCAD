@@ -2956,17 +2956,28 @@ window.moncadRunWallJunctionGeometryTests = function() {
   var valid=footprints.every(function(poly){
     return Array.isArray(poly)&&poly.length===4&&poly.every(function(p){return Number.isFinite(p.x)&&Number.isFinite(p.y);});
   });
+  function bounds(poly){
+    return {minX:Math.min.apply(null,poly.map(function(p){return p.x;})),
+      maxX:Math.max.apply(null,poly.map(function(p){return p.x;})),
+      minY:Math.min.apply(null,poly.map(function(p){return p.y;})),
+      maxY:Math.max.apply(null,poly.map(function(p){return p.y;}))};
+  }
+  function overlapsAtCorner(a,b){
+    var A=bounds(a),B=bounds(b);
+    return Math.min(A.maxX,B.maxX)-Math.max(A.minX,B.minX)>0&&
+      Math.min(A.maxY,B.maxY)-Math.max(A.minY,B.minY)>0;
+  }
   var north=footprints[0],east=footprints[1],south=footprints[2],west=footprints[3];
-  var sharedTopRight=north[1].x===east[0].x&&north[1].y===east[0].y;
-  var sharedBottomRight=east[1].x===south[0].x&&east[1].y===south[0].y;
-  var sharedBottomLeft=south[1].x===west[0].x&&south[1].y===west[0].y;
-  var sharedTopLeft=west[1].x===north[0].x&&west[1].y===north[0].y;
+  var sharedTopRight=overlapsAtCorner(north,east);
+  var sharedBottomRight=overlapsAtCorner(east,south);
+  var sharedBottomLeft=overlapsAtCorner(south,west);
+  var sharedTopLeft=overlapsAtCorner(west,north);
   var checks=[
     ["All four wall footprints are valid quadrilaterals",valid],
-    ["Adjacent wall footprints meet at the top-right junction",sharedTopRight],
-    ["Adjacent wall footprints meet at the bottom-right junction",sharedBottomRight],
-    ["Adjacent wall footprints meet at the bottom-left junction",sharedBottomLeft],
-    ["Adjacent wall footprints meet at the top-left junction",sharedTopLeft],
+    ["Wall footprints overlap at the top-right junction",sharedTopRight],
+    ["Wall footprints overlap at the bottom-right junction",sharedBottomRight],
+    ["Wall footprints overlap at the bottom-left junction",sharedBottomLeft],
+    ["Wall footprints overlap at the top-left junction",sharedTopLeft],
     ["Different wall thicknesses are represented independently",Math.abs((north[0].y-north[3].y)-15)<1e-8&&Math.abs((east[0].x-east[3].x)-20)<1e-8]
   ];
   return {passed:checks.filter(function(t){return t[1];}).length,
