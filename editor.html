@@ -7443,6 +7443,87 @@ drawElement = function(item) {
   moncadPart11OriginalDrawElement(item);
 };
 
+/* ---------- CIRCULAR ARC INTERSECTION GEOMETRY ---------- */
+
+function moncadPositiveAngle(angle) {
+  var tau=Math.PI*2;
+  return (angle%tau+tau)%tau;
+}
+
+function moncadGetArcGeometry(item) {
+  if(!item||item.type!=="arc"||!item.center)return null;
+  var cx=Number(item.center.x),cy=Number(item.center.y),r=Number(item.radius);
+  var start=Number(item.startAngle),end=Number(item.endAngle);
+  if(![cx,cy,r,start,end].every(Number.isFinite)||r<=1e-9)return null;
+  return {center:{x:cx,y:cy},radius:r,startAngle:start,endAngle:end,anticlockwise:!!item.anticlockwise};
+}
+
+/* Test angular membership on the actual directed arc sweep, not its full circle. */
+function moncadIsAngleOnArc(angle,arc,tolerance) {
+  if(!arc)return false;
+  tolerance=Number.isFinite(Number(tolerance))?Math.max(0,Number(tolerance)):1e-8;
+  var total=arc.anticlockwise
+    ?moncadPositiveAngle(arc.startAngle-arc.endAngle)
+    :moncadPositiveAngle(arc.endAngle-arc.startAngle);
+  var travelled=arc.anticlockwise
+    ?moncadPositiveAngle(arc.startAngle-angle)
+    :moncadPositiveAngle(angle-arc.startAngle);
+  return travelled<=total+tolerance;
+}
+
+/* Intersections of an infinite line or finite segment with a circular arc. */
+function moncadLineArcIntersections(lineItem,arcItem,finiteLine) {
+  var line=moncadGetEditableSegment(lineItem),arc=moncadGetArcGeometry(arcItem);
+  if(!line||!arc)return [];
+  var dx=line.x2-line.x1,dy=line.y2-line.y1;
+  var fx=line.x1-arc.center.x,fy=line.y1-arc.center.y;
+  var a=dx*dx+dy*dy,b=2*(fx*dx+fy*dy);
+  var c=fx*fx+fy*fy-arc.radius*arc.radius;
+  var discriminant=b*b-4*a*c;
+  var scale=Math.max(1,b*b,Math.abs(4*a*c));
+  if(discriminant < -1e-10*scale)return [];
+  if(discriminant<0)discriminant=0;
+  var root=Math.sqrt(discriminant);
+  var parameters=root<=1e-10
+    ?[-b/(2*a)]
+    :[(-b-root)/(2*a),(-b+root)/(2*a)];
+  var hits=[];
+  parameters.forEach(function(t){
+    if(finiteLine&&(t < -1e-8||t > 1+1e-8))return;
+    var x=line.x1+t*dx,y=line.y1+t*dy;
+    var angle=Math.atan2(y-arc.center.y,x-arc.center.x);
+    if(!moncadIsAngleOnArc(angle,arc,1e-7))return;
+    if(hits.some(function(hit){return Math.hypot(hit.x-x,hit.y-y)<1e-7;}))return;
+    hits.push({x:x,y:y,t:t,angle:angle});
+  });
+  return hits.sort(function(p,q){return p.t-q.t;});
+}
+
+/* Intersections of two circular arcs, including a single tangent contact. */
+function moncadArcArcIntersections(firstItem,secondItem) {
+  var a=moncadGetArcGeometry(firstItem),b=moncadGetArcGeometry(secondItem);
+  if(!a||!b)return [];
+  var dx=b.center.x-a.center.x,dy=b.center.y-a.center.y;
+  var distance=Math.hypot(dx,dy),r1=a.radius,r2=b.radius;
+  var epsilon=1e-8*Math.max(1,r1,r2,distance);
+  if(distance<=epsilon||distance>r1+r2+epsilon||distance<Math.abs(r1-r2)-epsilon)return [];
+  var along=(r1*r1-r2*r2+distance*distance)/(2*distance);
+  var heightSquared=r1*r1-along*along;
+  if(heightSquared < -epsilon*epsilon)return [];
+  var height=Math.sqrt(Math.max(0,heightSquared));
+  var baseX=a.center.x+along*dx/distance;
+  var baseY=a.center.y+along*dy/distance;
+  var offsetX=-dy*height/distance,offsetY=dx*height/distance;
+  var candidates=height<=epsilon
+    ?[{x:baseX,y:baseY}]
+    :[{x:baseX+offsetX,y:baseY+offsetY},{x:baseX-offsetX,y:baseY-offsetY}];
+  return candidates.filter(function(point){
+    var angleA=Math.atan2(point.y-a.center.y,point.x-a.center.x);
+    var angleB=Math.atan2(point.y-b.center.y,point.x-b.center.x);
+    return moncadIsAngleOnArc(angleA,a,1e-7)&&moncadIsAngleOnArc(angleB,b,1e-7);
+  });
+}
+
 /* ---------- LINE / WALL INTERSECTION GEOMETRY ---------- */
 
 function moncadGetEditableSegment(item) {
