@@ -1335,6 +1335,34 @@ function renderCanvas() {
   ctx.restore();
 }
 
+/* Build a filled wall band whose ends extend beneath adjoining walls.
+   The overlap prevents hairline gaps at rectangular room corners, including
+   rooms where neighbouring wall thicknesses differ. Coordinates are local
+   to the room; the room transform is applied by drawElement(). */
+function moncadBuildWallFootprint(segment, previousSegment, nextSegment, scale) {
+  if (!segment) return null;
+  var x1=Number(segment.x1),y1=Number(segment.y1);
+  var x2=Number(segment.x2),y2=Number(segment.y2);
+  var dx=x2-x1,dy=y2-y1,length=Math.hypot(dx,dy);
+  if (![x1,y1,x2,y2,length].every(Number.isFinite)||length<=1e-8) return null;
+  var thickness=Math.max(0,Number(segment.wallThickness)||0)*scale;
+  var previousThickness=Math.max(0,Number(previousSegment&&previousSegment.wallThickness)||Number(segment.wallThickness)||0)*scale;
+  var nextThickness=Math.max(0,Number(nextSegment&&nextSegment.wallThickness)||Number(segment.wallThickness)||0)*scale;
+  var tx=dx/length,ty=dy/length;
+  var nx=-ty,ny=tx,half=thickness/2;
+  var startExtension=previousThickness/2,endExtension=nextThickness/2;
+  var sx=x1-tx*startExtension,sy=y1-ty*startExtension;
+  var ex=x2+tx*endExtension,ey=y2+ty*endExtension;
+  return [
+    {x:sx+nx*half,y:sy+ny*half},
+    {x:ex+nx*half,y:ey+ny*half},
+    {x:ex-nx*half,y:ey-ny*half},
+    {x:sx-nx*half,y:sy-ny*half}
+  ];
+}
+
+window.moncadBuildWallFootprint = moncadBuildWallFootprint;
+
 function drawElement(element) {
   ctx.save();
 
@@ -1363,24 +1391,35 @@ function drawElement(element) {
   }
 
   else if (element.type === "room") {
-    /* Render the room from its four connected wall-segment records. */
+    /* Draw each connected wall as a filled footprint. Adjacent footprints
+       overlap at their shared joints so no open pixel seams appear. */
     var roomSegments = ensureRoomWallTopology(element);
     ctx.save();
-    ctx.lineCap = "square";
-    ctx.lineJoin = "miter";
-    ctx.lineWidth = getRoomWallThicknessMetres(element) * SCALE;
-    roomSegments.forEach(function(segment) {
-      ctx.save();
-      ctx.lineWidth = (Number(segment.wallThickness) || getRoomWallThicknessMetres(element)) * SCALE;
-      if (selectedElement === segment || selectedElements.indexOf(segment) >= 0) {
-        ctx.strokeStyle = "#c9a45c";
-        ctx.lineWidth += 3;
-      }
+    ctx.fillStyle = element.color || "#d9e3ef";
+    roomSegments.forEach(function(segment,index) {
+      var footprint=moncadBuildWallFootprint(
+        segment,
+        roomSegments[(index+roomSegments.length-1)%roomSegments.length],
+        roomSegments[(index+1)%roomSegments.length],
+        SCALE
+      );
+      if (!footprint) return;
       ctx.beginPath();
-      ctx.moveTo(segment.x1, segment.y1);
-      ctx.lineTo(segment.x2, segment.y2);
-      ctx.stroke();
-      ctx.restore();
+      ctx.moveTo(footprint[0].x,footprint[0].y);
+      for(var fp=1;fp<footprint.length;fp++)ctx.lineTo(footprint[fp].x,footprint[fp].y);
+      ctx.closePath();
+      ctx.fill();
+      if(selectedElement===segment||selectedElements.indexOf(segment)>=0){
+        ctx.save();
+        ctx.strokeStyle="#c9a45c";
+        ctx.lineWidth=3;
+        ctx.lineJoin="miter";
+        ctx.beginPath();
+        ctx.moveTo(segment.x1,segment.y1);
+        ctx.lineTo(segment.x2,segment.y2);
+        ctx.stroke();
+        ctx.restore();
+      }
     });
     ctx.restore();
   }
@@ -2903,6 +2942,36 @@ function ensureRoomWallTopology(room) {
 }
 
 /* ---------- ROOM GENERATOR ---------- */
+
+window.moncadRunWallJunctionGeometryTests = function() {
+  var room={id:"junction-geometry-test",type:"room",x:0,y:0,width:400,height:300,wallHeight:3,wallThicknessMetres:0.15};
+  var walls=ensureRoomWallTopology(room);
+  walls[0].wallThickness=0.15;
+  walls[1].wallThickness=0.20;
+  walls[2].wallThickness=0.15;
+  walls[3].wallThickness=0.10;
+  var footprints=walls.map(function(w,i){
+    return moncadBuildWallFootprint(w,walls[(i+3)%4],walls[(i+1)%4],100);
+  });
+  var valid=footprints.every(function(poly){
+    return Array.isArray(poly)&&poly.length===4&&poly.every(function(p){return Number.isFinite(p.x)&&Number.isFinite(p.y);});
+  });
+  var north=footprints[0],east=footprints[1],south=footprints[2],west=footprints[3];
+  var sharedTopRight=north[1].x===east[0].x&&north[1].y===east[0].y;
+  var sharedBottomRight=east[1].x===south[0].x&&east[1].y===south[0].y;
+  var sharedBottomLeft=south[1].x===west[0].x&&south[1].y===west[0].y;
+  var sharedTopLeft=west[1].x===north[0].x&&west[1].y===north[0].y;
+  var checks=[
+    ["All four wall footprints are valid quadrilaterals",valid],
+    ["Adjacent wall footprints meet at the top-right junction",sharedTopRight],
+    ["Adjacent wall footprints meet at the bottom-right junction",sharedBottomRight],
+    ["Adjacent wall footprints meet at the bottom-left junction",sharedBottomLeft],
+    ["Adjacent wall footprints meet at the top-left junction",sharedTopLeft],
+    ["Different wall thicknesses are represented independently",Math.abs((north[0].y-north[3].y)-15)<1e-8&&Math.abs((east[0].x-east[3].x)-20)<1e-8]
+  ];
+  return {passed:checks.filter(function(t){return t[1];}).length,
+    failed:checks.filter(function(t){return !t[1];}).length,tests:checks};
+};
 
 window.moncadRunRoomWallSelectionTests = function() {
   var room={id:"wall-selection-test",type:"room",name:"Test Room",x:20,y:30,width:400,height:250,wallHeight:3,wallThicknessMetres:0.2};
