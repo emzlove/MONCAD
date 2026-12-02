@@ -10066,6 +10066,65 @@ function moncadPrintDrawingSheet() {
 
     "<script>window.onload=function(){window.print();};<\/script>" +
     "
+
+<script id="moncad-pdf-dxf-roundtrip-v1">
+(function(){
+"use strict";
+var panel=document.getElementById("moncadPdfReferenceImport");
+if(!panel||!Array.isArray(elements))return;
+var ui=document.createElement("div");
+ui.style.cssText="margin-top:10px;padding:10px;border:1px solid #b89655;border-radius:6px;background:#111b28";
+ui.innerHTML="<b style='color:#d6b56d'>EDITABLE DXF OUTPUT</b><p class='small'>Download a genuine DXF or reopen the same drawing directly in MONCAD.</p><button class='fullbtn primary' id='pdfDxfDownload' disabled>Download editable DXF</button><button class='fullbtn' id='pdfDxfOpen' disabled>Open DXF in MONCAD</button><button class='fullbtn' id='pdfDxfTests'>Run PDF-to-DXF Export Tests</button><div id='pdfDxfStatus' class='small'>Convert a vector PDF page first.</div>";
+panel.appendChild(ui);
+var download=ui.querySelector("#pdfDxfDownload"),open=ui.querySelector("#pdfDxfOpen"),status=ui.querySelector("#pdfDxfStatus"),dxf="",filename="";
+function p(c,v){return String(c)+"\n"+String(v)+"\n";}
+function txt(v){return String(v==null?"":v).replace(/[\r\n\t]/g," ").replace(/[\x00-\x08\x0B\x0C\x0E-\x1F]/g,"").slice(0,240);}
+function build(items){
+var all=items.filter(function(e){return e&&e.sourceFormat==="PDF"&&e.pdfImportGroup;});
+if(!all.length)throw Error("Convert a PDF page first.");
+var pts=[];all.forEach(function(e){if(e.type==="line")pts.push({x:+e.x,y:+e.y},{x:+e.x2,y:+e.y2});else if(e.type==="text")pts.push({x:+e.x,y:+e.y});});
+pts=pts.filter(function(q){return Number.isFinite(q.x)&&Number.isFinite(q.y);});
+if(!pts.length)throw Error("No usable PDF coordinates were found.");
+var minX=Math.min.apply(null,pts.map(function(q){return q.x;})),maxX=Math.max.apply(null,pts.map(function(q){return q.x;}));
+var minY=Math.min.apply(null,pts.map(function(q){return q.y;})),maxY=Math.max.apply(null,pts.map(function(q){return q.y;}));
+var w=Math.max(1,maxX-minX),h=Math.max(1,maxY-minY);
+var title=/\b(owner|engineer|client|project|drawing\s*(?:no|number|title)|date|scale|sheet|designed\s*by|drawn\s*by|checked\s*by|approved\s*by|revision|consultant|architect|contractor)\b/i;
+var remove=new Set(all.filter(function(e){return e.type==="text"&&+e.x>=minX+w*.48&&+e.y>=minY+h*.68&&title.test(String(e.text||""));}));
+var keep=all.filter(function(e){return !remove.has(e);});
+var lines=keep.filter(function(e){return e.type==="line"&&[e.x,e.y,e.x2,e.y2].every(function(v){return Number.isFinite(+v);});});
+var texts=keep.filter(function(e){return e.type==="text"&&Number.isFinite(+e.x)&&Number.isFinite(+e.y);});
+if(!lines.length)throw Error("No editable vector lines were found.");
+var xs=[],ys=[];lines.forEach(function(e){xs.push(+e.x,+e.x2);ys.push(+e.y,+e.y2);});texts.forEach(function(e){xs.push(+e.x);ys.push(+e.y);});
+var ox=Math.min.apply(null,xs),oy=Math.min.apply(null,ys),out="";
+out+=p(0,"SECTION")+p(2,"HEADER")+p(9,"$ACADVER")+p(1,"AC1009")+p(9,"$INSUNITS")+p(70,6)+p(0,"ENDSEC");
+out+=p(0,"SECTION")+p(2,"TABLES")+p(0,"TABLE")+p(2,"LAYER")+p(70,2);
+out+=p(0,"LAYER")+p(2,"PDF_VECTORS")+p(70,0)+p(62,7)+p(6,"CONTINUOUS");
+out+=p(0,"LAYER")+p(2,"PDF_TEXT")+p(70,0)+p(62,3)+p(6,"CONTINUOUS")+p(0,"ENDTAB")+p(0,"ENDSEC");
+out+=p(0,"SECTION")+p(2,"ENTITIES");
+lines.forEach(function(e){out+=p(0,"LINE")+p(8,"PDF_VECTORS")+p(10,(+e.x-ox)/SCALE)+p(20,-(+e.y-oy)/SCALE)+p(30,0)+p(11,(+e.x2-ox)/SCALE)+p(21,-(+e.y2-oy)/SCALE)+p(31,0);});
+texts.forEach(function(e){var value=txt(e.text);if(!value)return;out+=p(0,"TEXT")+p(8,"PDF_TEXT")+p(10,(+e.x-ox)/SCALE)+p(20,-(+e.y-oy)/SCALE)+p(30,0)+p(40,Math.max(.01,(+e.textHeight||8)/SCALE))+p(1,value)+p(50,-((+e.rotation||0)*180/Math.PI));});
+out+=p(0,"ENDSEC")+p(0,"EOF");
+return {content:out,lines:lines.length,texts:texts.length,removed:remove.size};
+}
+function prepare(){
+var pdf=elements.filter(function(e){return e&&e.sourceFormat==="PDF"&&e.pdfImportGroup;});
+if(!pdf.length)throw Error("Convert a PDF page first.");
+var group=pdf[pdf.length-1].pdfImportGroup;
+var result=build(elements.filter(function(e){return e&&e.pdfImportGroup===group&&e.sourceFormat==="PDF";}));
+dxf=result.content;filename="MONCAD-PDF-Conversion.dxf";download.disabled=false;open.disabled=false;
+status.textContent="DXF ready: "+result.lines+" editable lines, "+result.texts+" text objects. Removed "+result.removed+" detected bottom-right title-block metadata labels. Border geometry is retained for safety.";
+return result;
+}
+download.addEventListener("click",function(){try{if(!dxf)prepare();var url=URL.createObjectURL(new Blob([dxf],{type:"application/dxf"}));var a=document.createElement("a");a.href=url;a.download=filename;document.body.appendChild(a);a.click();a.remove();setTimeout(function(){URL.revokeObjectURL(url);},1500);status.textContent="DXF download requested. Use Open DXF in MONCAD to load this same drawing."; }catch(e){status.textContent="DXF export failed: "+e.message;}});
+open.addEventListener("click",function(){try{if(!dxf)prepare();if(typeof window.moncadParseDxfForTests!=="function")throw Error("DXF parser is unavailable.");var result=window.moncadParseDxfForTests(dxf,"m");if(!confirm("Open the generated DXF in MONCAD and replace the current drawing with "+result.elements.length+" editable objects? Save current work first if needed."))return;recordProjectHistory();elements.length=0;result.elements.forEach(function(e){elements.push(e);});selectedElement=null;selectedElements=[];var b=result.extents,w=Math.max(1,b.maxX-b.minX),h=Math.max(1,b.maxY-b.minY),rect=canvas.getBoundingClientRect(),fit=Math.min(1,(rect.width-100)/(w*SCALE),(rect.height-100)/(h*SCALE));if(!Number.isFinite(fit)||fit<=0)fit=1;viewScale=fit;viewOffsetX=(canvas.clientWidth-w*SCALE*fit)/2-60*fit;viewOffsetY=(canvas.clientHeight-h*SCALE*fit)/2-60*fit;updateInspector();updateEstimate();renderCanvas();status.textContent="DXF opened in MONCAD: "+result.elements.length+" editable entities.";setStatus("Converted DXF opened in MONCAD.");}catch(e){status.textContent="Could not open DXF: "+e.message;}});
+window.moncadBuildPdfDxfForTests=build;
+window.moncadRunPdfDxfTests=function(){var a=[{type:"line",x:100,y:200,x2:550,y2:200,sourceFormat:"PDF",pdfImportGroup:"t"},{type:"line",x:550,y:200,x2:550,y2:380,sourceFormat:"PDF",pdfImportGroup:"t"},{type:"text",x:140,y:240,text:"Kitchen",textHeight:12,sourceFormat:"PDF",pdfImportGroup:"t"},{type:"text",x:500,y:500,text:"OWNER",sourceFormat:"PDF",pdfImportGroup:"t"},{type:"text",x:540,y:520,text:"ENGINEER",sourceFormat:"PDF",pdfImportGroup:"t"}];var r=build(a),t=[["R12 DXF header",r.content.indexOf("AC1009")>=0],["Metre units declared",r.content.indexOf("$INSUNITS")>=0&&r.content.indexOf("\n70\n6\n")>=0],["Two LINE entities exported",(r.content.match(/\nLINE\n/g)||[]).length===2],["Room label retained",r.content.indexOf("Kitchen")>=0],["Two title labels filtered",r.removed===2],["EOF terminator",/0\nEOF\n$/.test(r.content)]];return {passed:t.filter(function(x){return x[1];}).length,failed:t.filter(function(x){return !x[1];}).length,tests:t};};
+ui.querySelector("#pdfDxfTests").addEventListener("click",function(){var r=window.moncadRunPdfDxfTests();status.textContent="PDF-to-DXF tests: "+r.passed+" passed, "+r.failed+" failed. "+r.tests.map(function(t){return (t[1]?"✓ ":"✗ ")+t[0];}).join(" · ");setStatus("PDF-to-DXF tests: "+r.passed+" passed, "+r.failed+" failed.");});
+var pdfStatus=document.getElementById("moncadPdfStatus");
+if(pdfStatus&&window.MutationObserver){var observer=new MutationObserver(function(){if(/Converted \d+ PDF vector segments/i.test(pdfStatus.textContent)){try{prepare();}catch(e){status.textContent="PDF converted, but DXF preparation failed: "+e.message;}}});observer.observe(pdfStatus,{childList:true,characterData:true,subtree:true});}
+})();
+</script>
+
 </body></html>";
 
 </body></html>";
