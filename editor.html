@@ -24485,7 +24485,20 @@ moncad30BuildWorkspace();
       input.step="any";input.min="0.001";
     });
   }
-  units.addEventListener("change",updateUnitLabels);updateUnitLabels();
+  var lastUnit=units.value;
+  units.addEventListener("change",function(){
+    var nextUnit=units.value;
+    fields.forEach(function(field){
+      var input=section.querySelector("#"+field.id);
+      if(input&&input.value!==""){
+        var metres=toMetres(input.value,lastUnit);
+        input.value=String(fromMetres(metres,nextUnit));
+      }
+    });
+    lastUnit=nextUnit;
+    updateUnitLabels();
+  });
+  updateUnitLabels();
   var thickness=section.querySelector("#wallThickness");if(thickness)thickness.value="0.15";
   var createButton=section.querySelector("#createRoom"),addButton=section.querySelector("#addRoom");
   if(createButton)createButton.textContent="Create Drawing";
@@ -24497,7 +24510,9 @@ moncad30BuildWorkspace();
   var originalCreate=window.createRoomFromInputs;
   if(typeof originalCreate!=="function")return;
   function toMetres(value,unit){var factors={m:1,cm:0.01,mm:0.001,in:0.0254,ft:0.3048};return Number(value)*factors[unit];}
+  function fromMetres(value,unit){var factors={m:1,cm:0.01,mm:0.001,in:0.0254,ft:0.3048};return Number(value)/factors[unit];}
   window.moncadConvertDrawingValueToMetres=toMetres;
+  window.moncadConvertMetresToDrawingUnit=fromMetres;
   window.createRoomFromInputs=function(clearExisting){
     var unit=units.value,ids=["roomLength","roomWidth","wallHeight","wallThickness"];
     var inputs=ids.map(function(id){return section.querySelector("#"+id);});
@@ -24518,7 +24533,9 @@ moncad30BuildWorkspace();
       ["100 centimetres converts to 1 metre",Math.abs(toMetres(100,"cm")-1)<1e-9],
       ["1000 millimetres converts to 1 metre",Math.abs(toMetres(1000,"mm")-1)<1e-9],
       ["1 inch converts to 0.0254 metres",Math.abs(toMetres(1,"in")-0.0254)<1e-9],
-      ["1 foot converts to 0.3048 metres",Math.abs(toMetres(1,"ft")-0.3048)<1e-9]
+      ["1 foot converts to 0.3048 metres",Math.abs(toMetres(1,"ft")-0.3048)<1e-9],
+      ["1 metre displays as 100 centimetres",Math.abs(fromMetres(1,"cm")-100)<1e-9],
+      ["1 metre displays as 1000 millimetres",Math.abs(fromMetres(1,"mm")-1000)<1e-9]
     ];
     return {passed:tests.filter(function(t){return t[1];}).length,failed:tests.filter(function(t){return !t[1];}).length,tests:tests};
   };
