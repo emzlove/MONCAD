@@ -24543,6 +24543,7 @@ moncad30BuildWorkspace();
   }
   function refresh(){
     selected=null;highlighted=null;confirmButton.disabled=true;
+    updateConvertButton();
     var found=candidates();
     list.textContent="";
     if(!found.length){list.textContent="No closed DXF polyline candidates found. Run DXF import first.";detail.textContent="No candidate selected.";if(typeof renderCanvas==="function")renderCanvas();return;}
