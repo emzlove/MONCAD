@@ -7491,7 +7491,7 @@ function moncadRunGeometryTests() {
   var snapIntersection={type:"intersection",distance:2,priority:0};
   var snapEndpoint={type:"endpoint",distance:1,priority:1};
   check("OSNAP prefers specific intersection within 2 screen-pixel tie",moncadCompareSnapCandidates(snapIntersection,snapEndpoint,1)<0);
-  check("OSNAP prefers nearer candidate outside tie tolerance",moncadCompareSnapCandidates({distance:0.5,priority:1},{distance:2,priority:0},1)<0);
+  check("OSNAP prefers nearer candidate outside tie tolerance",moncadCompareSnapCandidates({distance:0.5,priority:1},{distance:3,priority:0},1)<0);
   check("OSNAP tie tolerance shrinks when zoomed in",moncadCompareSnapCandidates({distance:1,priority:1},{distance:1.8,priority:0},4)<0);
   check("OSNAP equal-distance candidates use snap specificity",moncadCompareSnapCandidates({distance:1,priority:0},{distance:1,priority:1},1)<0);
 
