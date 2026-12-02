@@ -925,7 +925,51 @@ function buildMoncadStyleManager() {
   });
 }
 
+function moncadZoomAtCenter(factor) {
+  if (!canvas || !Number.isFinite(factor) || factor <= 0) return;
+  var rect=canvas.getBoundingClientRect();
+  var px=rect.width/2,py=rect.height/2;
+  var worldX=(px-viewOffsetX)/viewScale,worldY=(py-viewOffsetY)/viewScale;
+  viewScale=Math.max(0.08,Math.min(12,viewScale*factor));
+  viewOffsetX=px-worldX*viewScale;viewOffsetY=py-worldY*viewScale;
+  var status=document.getElementById("toolStatus");
+  if(status)status.textContent="View: "+Math.round(viewScale*100)+"%";
+  renderCanvas();
+}
+function moncadFitDrawing() {
+  if(!canvas)return;
+  var minX=Infinity,minY=Infinity,maxX=-Infinity,maxY=-Infinity;
+  function addPoint(x,y){x=Number(x);y=Number(y);if(Number.isFinite(x)&&Number.isFinite(y)){minX=Math.min(minX,x);minY=Math.min(minY,y);maxX=Math.max(maxX,x);maxY=Math.max(maxY,y);}}
+  elements.forEach(function(e){
+    if(!e)return;
+    if(e.type==="line"||e.type==="wall"||e.type==="dimension"){
+      addPoint(e.x,e.y);addPoint(e.x2,e.y2);addPoint(e.x1,e.y1);
+    } else if(e.type==="circle"||e.type==="arc"){
+      var r=Math.abs(Number(e.radius)||0);addPoint(e.x-r,e.y-r);addPoint(e.x+r,e.y+r);
+    } else {
+      var x=Number(e.x)||0,y=Number(e.y)||0,w=Math.abs(Number(e.width??e.w??0)),h=Math.abs(Number(e.height??e.h??0));
+      addPoint(x,y);addPoint(x+w,y+h);
+      if(Array.isArray(e.points))e.points.forEach(function(p){addPoint(p.x,p.y);});
+      if(Array.isArray(e.vertices))e.vertices.forEach(function(p){addPoint(p.x,p.y);});
+    }
+  });
+  if(!Number.isFinite(minX)){setStatus("There are no CAD objects to fit in the view.");return;}
+  var rect=canvas.getBoundingClientRect(),pad=55;
+  var width=Math.max(maxX-minX,1),height=Math.max(maxY-minY,1);
+  var fit=Math.min((rect.width-pad*2)/width,(rect.height-pad*2)/height);
+  if(!Number.isFinite(fit)||fit<=0)return;
+  viewScale=Math.max(0.08,Math.min(12,fit));
+  viewOffsetX=(rect.width-width*viewScale)/2-minX*viewScale;
+  viewOffsetY=(rect.height-height*viewScale)/2-minY*viewScale;
+  var status=document.getElementById("toolStatus");
+  if(status)status.textContent="Fit: "+Math.round(viewScale*100)+"%";
+  renderCanvas();setStatus("All drawing objects fitted to the canvas.");
+}
+
 function activateTool(tool) {
+  if (tool === "planned-zoom-in") { moncadZoomAtCenter(1.25); closeRibbonPanel(); return; }
+  if (tool === "planned-zoom-out") { moncadZoomAtCenter(0.8); closeRibbonPanel(); return; }
+  if (tool === "planned-fit") { moncadFitDrawing(); closeRibbonPanel(); return; }
   if (tool.indexOf("quick-") === 0) {
     var quickAction=tool.slice(6);
     if (quickAction==="new") handleMenuAction("New Project");
