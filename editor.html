@@ -8133,6 +8133,65 @@ function moncadRunGeometryTests() {
   check("OSNAP tie tolerance shrinks when zoomed in",moncadCompareSnapCandidates({distance:1,priority:1},{distance:1.8,priority:0},4)<0);
   check("OSNAP equal-distance candidates use snap specificity",moncadCompareSnapCandidates({distance:1,priority:0},{distance:1,priority:1},1)<0);
 
+
+  /* Polygon and vertex-array transform regression checks. */
+  var transformVertices = window.moncadTransformVertexObject;
+  if (typeof transformVertices === "function") {
+    var polygonMove = {type:"polygon",points:[{x:0,y:0},{x:100,y:0},{x:50,y:80}],x:0,y:0,width:100,height:80};
+    check("POLYGON MOVE updates every vertex", transformVertices(polygonMove,"move") &&
+      near(polygonMove.points[0].x,20) && near(polygonMove.points[2].y,100));
+    check("POLYGON MOVE recalculates bounding box", near(polygonMove.x,20) &&
+      near(polygonMove.y,20) && near(polygonMove.width,100) && near(polygonMove.height,80));
+
+    var polygonRotate = {type:"polygon",points:[{x:0,y:0},{x:100,y:0},{x:50,y:80}],x:0,y:0,width:100,height:80};
+    check("POLYGON ROTATE updates actual vertices", transformVertices(polygonRotate,"rotate",90) &&
+      near(polygonRotate.points[0].x,90) && near(polygonRotate.points[0].y,-10));
+    check("POLYGON ROTATE recalculates rotated bounds", near(polygonRotate.width,80) &&
+      near(polygonRotate.height,100));
+
+    var polygonScale = {type:"polygon",points:[{x:0,y:0},{x:100,y:0},{x:50,y:80}],x:0,y:0,width:100,height:80};
+    check("POLYGON SCALE updates actual vertices", transformVertices(polygonScale,"scale",2) &&
+      near(polygonScale.points[0].x,-50) && near(polygonScale.points[0].y,-40));
+    check("POLYGON SCALE recalculates bounds", near(polygonScale.width,200) &&
+      near(polygonScale.height,160));
+
+    var polygonMirror = {type:"polygon",points:[{x:0,y:0},{x:100,y:0},{x:50,y:80}],x:0,y:0,width:100,height:80};
+    check("POLYGON MIRROR reflects vertices across centreline", transformVertices(polygonMirror,"mirror") &&
+      near(polygonMirror.points[0].x,100) && near(polygonMirror.points[1].x,0));
+    check("POLYGON MIRROR keeps valid bounds", near(polygonMirror.x,0) &&
+      near(polygonMirror.width,100) && near(polygonMirror.height,80));
+
+    var vertexShape = {type:"polyline",vertices:[{x:0,y:0},{x:10,y:0},{x:10,y:10}],x:0,y:0,width:10,height:10};
+    check("VERTEX shape supports SCALE through vertices array", transformVertices(vertexShape,"scale",2) &&
+      near(vertexShape.vertices[0].x,-5) && near(vertexShape.width,20));
+
+    var invalidPolygon = {type:"polygon",points:[{x:0,y:0},{x:10,y:0}],x:0,y:0,width:10,height:0};
+    check("POLYGON transform rejects fewer than three vertices", !transformVertices(invalidPolygon,"move") &&
+      near(invalidPolygon.points[0].x,0));
+
+    /* Temporarily attach a synthetic source and dimension, then remove both. */
+    var testSourceId = "moncad-regression-polygon-" + Date.now();
+    var linkedPolygon = {id:testSourceId,type:"polygon",points:[{x:0,y:0},{x:100,y:0},{x:50,y:80}],x:0,y:0,width:100,height:80};
+    var linkedDimension = {id:testSourceId+"-dimension",type:"dimension",sourceId:testSourceId,
+      x1:0,y1:0,x2:100,y2:0,offsetX:0,offsetY:10,label:""};
+    elements.push(linkedPolygon,linkedDimension);
+    var linkedTransformPassed = false;
+    try {
+      linkedTransformPassed = transformVertices(linkedPolygon,"move") &&
+        near(linkedDimension.x1,20) && near(linkedDimension.y1,20) &&
+        near(linkedDimension.x2,120) && near(linkedDimension.y2,20);
+    } finally {
+      var sourceIndex = elements.indexOf(linkedPolygon);
+      if (sourceIndex >= 0) elements.splice(sourceIndex,1);
+      var dimensionIndex = elements.indexOf(linkedDimension);
+      if (dimensionIndex >= 0) elements.splice(dimensionIndex,1);
+    }
+    check("POLYGON transform refreshes linked edge dimensions", linkedTransformPassed);
+  } else {
+    check("Polygon transform helper is available to regression suite", false,
+      "window.moncadTransformVertexObject was not loaded.");
+  }
+
   var passed = cases.filter(function(test){return test.passed;}).length;
   var failed = cases.length - passed;
   var output = document.getElementById("moncadGeometryTestResults");
