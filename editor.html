@@ -2630,6 +2630,8 @@ function handleCanvasPointerDown(event) {
       var existingIndex = selectedElements.indexOf(hit);
       if (existingIndex >= 0) selectedElements.splice(existingIndex, 1);
       else selectedElements.push(hit);
+    } else if (hit && selectedElements.indexOf(hit) >= 0) {
+      /* Preserve an existing multi-object group selection when dragging any member. */
     } else if (hit) {
       selectedElements = [hit];
     } else {
