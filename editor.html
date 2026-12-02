@@ -23773,6 +23773,7 @@ moncad30BuildWorkspace();
     "<h3 style='color:#d6b56d;margin:0 0 8px;'>EDIT EXISTING FLOOR PLAN</h3>" +
     "<p class='small'>Import a DXF drawing, inspect its geometry and identify possible room boundaries before editing.</p>" +
     "<button type='button' class='fullbtn primary' id='moncadChooseDxf'>Import AutoCAD DXF</button>" +
+    "<button type='button' class='fullbtn' id='moncadRunDxfTests'>Run DXF Import Tests</button>" +
     "<input id='moncadDxfFile' type='file' accept='.dxf,application/dxf,text/plain' style='display:none'>" +
     "<label for='moncadDxfUnits' style='display:block;margin:9px 0 4px;'>Drawing units</label>" +
     "<select id='moncadDxfUnits' style='width:100%;padding:7px;background:#172638;color:#eef3f8;border:1px solid #53647a;border-radius:4px;'>" +
@@ -23991,6 +23992,13 @@ moncad30BuildWorkspace();
       (unsupported.length?"<br>Not imported: "+unsupported.join(", "):"")+
       "<br><span style='color:#d6b56d'>Boundary candidates are not yet confirmed rooms. Review before editing.</span>";
   }
+
+  section.querySelector("#moncadRunDxfTests").addEventListener("click",function(){
+    var result=window.moncadRunDxfImportTests();
+    report.innerHTML="<b>DXF importer tests: "+result.passed+" passed, "+result.failed+" failed</b><br>"+
+      result.tests.map(function(t){return (t[1]?"✓ ":"✗ ")+t[0];}).join("<br>");
+    setStatus("DXF import regression tests: "+result.passed+" passed, "+result.failed+" failed");
+  });
 
   chooseButton.addEventListener("click",function(){fileInput.click();});
   fileInput.addEventListener("change",function(event){
