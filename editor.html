@@ -1061,6 +1061,10 @@ function moncadGetSnapSegments(){
  });
  return out;
 }
+function moncadSnapLabel(type){
+ var labels={endpoint:"ENDPOINT",midpoint:"MIDPOINT",center:"CENTER",intersection:"INTERSECTION",perpendicular:"PERPENDICULAR"};
+ return labels[type]||"OBJECT SNAP";
+}
 function moncadCompareSnapCandidates(a,b,scale){
  var tieTolerance=2/Math.max(Number(scale)||1,0.01);
  var difference=a.distance-b.distance;
@@ -1188,6 +1192,18 @@ function renderCanvas() {
     ctx.moveTo(moncadLastObjectSnap.x,moncadLastObjectSnap.y-8/Math.max(viewScale,0.01));
     ctx.lineTo(moncadLastObjectSnap.x,moncadLastObjectSnap.y+8/Math.max(viewScale,0.01));
     ctx.stroke();
+    var snapLabel=moncadSnapLabel(moncadLastObjectSnap.type);
+    var snapScale=1/Math.max(viewScale,0.01);
+    ctx.font=(11*snapScale)+"px sans-serif";
+    ctx.textAlign="left";
+    ctx.textBaseline="middle";
+    var labelX=moncadLastObjectSnap.x+11*snapScale;
+    var labelY=moncadLastObjectSnap.y-11*snapScale;
+    var labelWidth=ctx.measureText(snapLabel).width+10*snapScale;
+    ctx.fillStyle="rgba(8,14,22,0.94)";
+    ctx.fillRect(labelX,labelY-8*snapScale,labelWidth,16*snapScale);
+    ctx.fillStyle="#f0c96b";
+    ctx.fillText(snapLabel,labelX+5*snapScale,labelY);
     ctx.restore();
   }
   ctx.restore();
@@ -2266,7 +2282,10 @@ function handleCanvasPointerMove(event) {
     }
     return;
   }
-  if (!drawingStart || currentTool === "select" || currentTool === "move") return;
+  if (!drawingStart || currentTool === "select" || currentTool === "move") {
+    renderCanvas();
+    return;
+  }
 
   previewPoint = point;
   renderCanvas();
@@ -7488,6 +7507,9 @@ function moncadRunGeometryTests() {
   var lengthenTooFar=moncadLengthenLineEntity(makeLine(0,0,10,0),{x:10,y:0},-10);
   check("LENGTHEN rejects zero or negative remaining length",!lengthenTooFar.changed);
 
+  check("OSNAP displays readable endpoint label",moncadSnapLabel("endpoint")==="ENDPOINT");
+  check("OSNAP displays readable intersection label",moncadSnapLabel("intersection")==="INTERSECTION");
+  check("OSNAP unknown mode uses safe fallback label",moncadSnapLabel("unknown")==="OBJECT SNAP");
   var snapIntersection={type:"intersection",distance:2,priority:0};
   var snapEndpoint={type:"endpoint",distance:1,priority:1};
   check("OSNAP prefers specific intersection within 2 screen-pixel tie",moncadCompareSnapCandidates(snapIntersection,snapEndpoint,1)<0);
