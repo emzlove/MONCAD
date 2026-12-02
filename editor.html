@@ -1068,7 +1068,10 @@ function moncadObjectSnap(point){
  segs.forEach(function(seg){
   if(moncadObjectSnapModes.endpoint){add("endpoint",seg.a,1);add("endpoint",seg.b,1);}
   if(moncadObjectSnapModes.midpoint)add("midpoint",{x:(seg.a.x+seg.b.x)/2,y:(seg.a.y+seg.b.y)/2},2);
-  if(moncadObjectSnapModes.perpendicular)add("perpendicular",moncadPointSegmentProjection(point,seg.a,seg.b),5);
+  if(moncadObjectSnapModes.perpendicular&&drawingStart){
+   var foot=moncadPointSegmentProjection(drawingStart,seg.a,seg.b);
+   add("perpendicular",foot,4);
+  }
  });
  if(moncadObjectSnapModes.center)elements.forEach(function(item){
   if(item.type==="circle")add("center",{x:Number(item.x)||0,y:Number(item.y)||0},3);
@@ -1084,7 +1087,7 @@ function moncadObjectSnap(point){
    if(u>=0&&u<=1&&v>=0&&v<=1)add("intersection",{x:p.x+u*(q.x-p.x),y:p.y+u*(q.y-p.y)},0);
   }
  }
- list.sort(function(x,y){return x.distance-y.distance||x.priority-y.priority;});
+ list.sort(function(x,y){return x.priority-y.priority||x.distance-y.distance;});
  moncadLastObjectSnap=list.length?list[0]:null;
  return moncadLastObjectSnap;
 }
