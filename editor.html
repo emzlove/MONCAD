@@ -4230,34 +4230,73 @@ function addArchitectureControlPanel() {
 /* ---------- DIMENSION SETTINGS ---------- */
 
 function editDimensionSettings() {
-  var precision = prompt(
+  /* Collect and validate every value before changing project settings.
+     Cancel at any prompt exits without applying partial changes. */
+  var precisionInput = prompt(
     "Decimal places (0, 1, 2 or 3):",
     String(moncadDimensionSettings.precision)
   );
+  if (precisionInput === null) return;
 
-  if (precision === null) return;
-
-  var parsed = Number(precision);
-
-  if (!Number.isInteger(parsed) || parsed < 0 || parsed > 3) {
+  var precision = Number(precisionInput.trim());
+  if (!Number.isInteger(precision) || precision < 0 || precision > 3) {
     setStatus("Choose a precision between 0 and 3");
     return;
   }
 
-  var unit = prompt(
+  var unitInput = prompt(
     "Measurement unit (m, cm or mm):",
     moncadDimensionSettings.unit
   );
+  if (unitInput === null) return;
 
-  if (unit === null) return;
-
-  if (!["m", "cm", "mm"].includes(unit.trim())) {
+  var unit = unitInput.trim().toLowerCase();
+  if (!["m", "cm", "mm"].includes(unit)) {
     setStatus("Supported display units: m, cm and mm");
     return;
   }
 
-  moncadDimensionSettings.precision = parsed;
-  moncadDimensionSettings.unit = unit.trim();
+  var offsetInput = prompt(
+    "Dimension-line spacing in drawing pixels (4–500):",
+    String(moncadDimensionSettings.offset)
+  );
+  if (offsetInput === null) return;
+
+  var offset = Number(offsetInput.trim());
+  if (!Number.isFinite(offset) || offset < 4 || offset > 500) {
+    setStatus("Dimension spacing must be between 4 and 500");
+    return;
+  }
+
+  var textSizeInput = prompt(
+    "Dimension text size in pixels (6–48):",
+    String(moncadDimensionSettings.textSize)
+  );
+  if (textSizeInput === null) return;
+
+  var textSize = Number(textSizeInput.trim());
+  if (!Number.isFinite(textSize) || textSize < 6 || textSize > 48) {
+    setStatus("Dimension text size must be between 6 and 48");
+    return;
+  }
+
+  var colorInput = prompt(
+    "Dimension colour (hex, e.g. #D6B56D):",
+    moncadDimensionSettings.color
+  );
+  if (colorInput === null) return;
+
+  var color = colorInput.trim();
+  if (!/^#[0-9a-fA-F]{6}$/.test(color)) {
+    setStatus("Enter a six-digit hex colour such as #D6B56D");
+    return;
+  }
+
+  moncadDimensionSettings.precision = precision;
+  moncadDimensionSettings.unit = unit;
+  moncadDimensionSettings.offset = offset;
+  moncadDimensionSettings.textSize = textSize;
+  moncadDimensionSettings.color = color;
 
   elements.forEach(function(item) {
     if (item.type === "dimension") {
@@ -4269,7 +4308,9 @@ function editDimensionSettings() {
   });
 
   renderCanvas();
-  setStatus("Dimension display settings updated");
+  setStatus(
+    "Dimension settings updated — spacing applies to newly generated dimensions"
+  );
 }
 
 /* ---------- IMPROVE ROOM CREATION ---------- */
