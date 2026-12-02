@@ -25602,7 +25602,8 @@ moncad30BuildWorkspace();
     "<div class='moncad-launch-title'>DRAWING WORKFLOWS</div>"+
     "<p class='moncad-launch-subtitle'>Choose what you want to do. The details will open in a separate window.</p>"+
     "<button type='button' class='fullbtn primary' id='moncadOpenCreateDrawing'>＋ Create New Drawing</button>"+
-    "<button type='button' class='fullbtn' id='moncadOpenEditDrawing'>▣ Edit Existing Floor Plan</button>";
+    "<button type='button' class='fullbtn' id='moncadOpenEditDrawing'>▣ Edit Existing Floor Plan (DXF)</button>"+
+    "<button type='button' class='fullbtn' id='moncadOpenPdfImport' style='border:1px solid #b89655;background:#26384e;color:#f0d18a;'>⇧ Import PDF Floor Plan</button>";
   panel.insertBefore(launchers,createSection);
 
   function makeModal(id,title,content,note){
@@ -25642,12 +25643,24 @@ moncad30BuildWorkspace();
     "Enter the room dimensions and wall details, then choose Create New Drawing. Your existing drawing is not cleared by opening this window."
   );
   var editModal=makeModal(
-    "moncadEditDrawingModal","EDIT EXISTING FLOOR PLAN",importSection,
-    "Current capability: import and inspect supported DXF geometry and review possible room boundaries. Editing imported room or wall dimensions with a preview-and-apply step is a separate engineering feature and is not enabled yet. MONCAD will not pretend these fields already modify the imported plan."
+    "moncadEditDrawingModal","EDIT EXISTING FLOOR PLAN · DXF",importSection,
+    "Current capability: import and inspect supported DXF geometry and review possible room boundaries. Editing imported room or wall dimensions with a preview-and-apply step is a separate engineering feature and is not enabled yet."
   );
+  var pdfSection=document.getElementById("moncadPdfReferenceImport");
+  var pdfModal;
+  if(pdfSection){
+    pdfModal=makeModal(
+      "moncadPdfImportModal","IMPORT PDF FLOOR PLAN",pdfSection,
+      "The PDF is placed as a non-destructive reference underlay. Calibrate it using a known dimension before tracing or analysing. This stage does not automatically convert PDF lines into editable CAD walls."
+    );
+  }
 
   document.getElementById("moncadOpenCreateDrawing").addEventListener("click",createModal.open);
   document.getElementById("moncadOpenEditDrawing").addEventListener("click",editModal.open);
+  document.getElementById("moncadOpenPdfImport").addEventListener("click",function(){
+    if(pdfModal){pdfModal.open();return;}
+    window.alert("The PDF importer did not initialize. Please refresh the editor and try again. If it still does not appear, report this to the MONCAD development team.");
+  });
   document.addEventListener("keydown",function(event){
     if(event.key==="Escape"){
       createModal.close();editModal.close();
