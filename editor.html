@@ -6165,6 +6165,82 @@ function moncadDrawComponent3D(item, centerX, centerY, scale) {
   }
 }
 
+/* ---------- DRAW HOSTED DOORS AND WINDOWS IN THE 3D-STYLE VIEW ---------- */
+function moncadDrawOpening3D(opening, room, centerX, centerY, scale) {
+  if(!opening||!room||!opening.hostFit)return false;
+  var side=opening.wallSide;
+  var rx=Number(room.x||0)/SCALE, ry=Number(room.y||0)/SCALE;
+  var rw=Math.abs(Number(room.width||0)/SCALE), rd=Math.abs(Number(room.height||0)/SCALE);
+  var alongX=side==="north"||side==="south";
+  if(!alongX&&side!=="east"&&side!=="west")return false;
+  var cx=(Number(opening.x||0)+Number(opening.width||0)/2)/SCALE;
+  var cy=(Number(opening.y||0)+Number(opening.planDepth||0)/2)/SCALE;
+  var half=Math.max(.01,Number(opening.width||0)/SCALE)/2;
+  var wallX=side==="east"?rx+rw:side==="west"?rx:cx;
+  var wallY=side==="south"?ry+rd:side==="north"?ry:cy;
+  var sill=opening.openingType==="door"?0:Math.max(0,Number(opening.sillHeight)||0);
+  var top=sill+Math.max(.1,Number(opening.height)||1);
+  var points;
+  if(alongX){
+    points=[
+      moncadProjectPoint(cx-half,wallY,sill,centerX,centerY,scale),
+      moncadProjectPoint(cx+half,wallY,sill,centerX,centerY,scale),
+      moncadProjectPoint(cx+half,wallY,top,centerX,centerY,scale),
+      moncadProjectPoint(cx-half,wallY,top,centerX,centerY,scale)
+    ];
+  }else{
+    points=[
+      moncadProjectPoint(wallX,cy-half,sill,centerX,centerY,scale),
+      moncadProjectPoint(wallX,cy+half,sill,centerX,centerY,scale),
+      moncadProjectPoint(wallX,cy+half,top,centerX,centerY,scale),
+      moncadProjectPoint(wallX,cy-half,top,centerX,centerY,scale)
+    ];
+  }
+  var ctx=moncadPreviewCtx,door=opening.openingType==="door";
+  ctx.save();
+  moncadDrawPolygon(points,door?"rgba(52,37,27,0.88)":"rgba(80,174,205,0.78)",door?"#d6b56d":"#b9e7f2");
+  ctx.strokeStyle=door?"#e2c17d":"#e4f6fa";
+  ctx.lineWidth=Math.max(1.2,scale*.035);
+  ctx.beginPath();
+  for(var i=0;i<4;i++){ctx.moveTo(points[i].x,points[i].y);ctx.lineTo(points[(i+1)%4].x,points[(i+1)%4].y);}
+  ctx.stroke();
+  if(!door){
+    for(var k=1;k<=2;k++){
+      var t=k/3;
+      ctx.beginPath();ctx.moveTo(points[0].x+(points[3].x-points[0].x)*t,points[0].y+(points[3].y-points[0].y)*t);ctx.lineTo(points[1].x+(points[2].x-points[1].x)*t,points[1].y+(points[2].y-points[1].y)*t);ctx.stroke();
+    }
+  }else{
+    ctx.strokeStyle="#f0d8a1";ctx.lineWidth=Math.max(1,scale*.025);
+    ctx.beginPath();ctx.moveTo(points[0].x,points[0].y);ctx.lineTo(points[2].x,points[2].y);ctx.stroke();
+  }
+  ctx.restore();
+  return true;
+}
+
+function moncadDrawOpeningTopView(opening, room, centerX, centerY, minX, minY, maxX, maxY, topScale) {
+  if(!opening||!room||!opening.hostFit)return;
+  var cx=(Number(opening.x||0)+Number(opening.width||0)/2)/SCALE;
+  var cy=(Number(opening.y||0)+Number(opening.planDepth||0)/2)/SCALE;
+  var x=centerX+(cx-(minX+maxX)/2)*topScale;
+  var y=centerY+(cy-(minY+maxY)/2)*topScale;
+  var w=Math.max(3,Number(opening.width||0)/SCALE*topScale);
+  var d=Math.max(3,Number(opening.planDepth||0)/SCALE*topScale);
+  var horizontal=opening.wallSide==="north"||opening.wallSide==="south";
+  var ctx=moncadPreviewCtx;
+  ctx.save();
+  ctx.fillStyle=opening.openingType==="door"?"#5c4938":"#5cb6d0";
+  ctx.strokeStyle="#f0d28d";
+  ctx.lineWidth=1.5;
+  ctx.fillRect(horizontal?x-w/2:x-d/2,horizontal?y-d/2:y-w/2,horizontal?w:d,horizontal?d:w);
+  ctx.strokeRect(horizontal?x-w/2:x-d/2,horizontal?y-d/2:y-w/2,horizontal?w:d,horizontal?d:w);
+  if(opening.variant==="sliding"||opening.openingType==="window"){
+    ctx.beginPath();
+    if(horizontal){ctx.moveTo(x-w/2,y);ctx.lineTo(x+w/2,y);}else{ctx.moveTo(x,y-w/2);ctx.lineTo(x,y+w/2);}
+    ctx.stroke();
+  }
+  ctx.restore();
+}
+
 /* ---------- FURNITURE IN THE 3D-STYLE VIEW ---------- */
 function moncadDrawFurniture3D(item, centerX, centerY, scale) {
   var x = Number(item.x || 0) / SCALE;
@@ -6274,6 +6350,9 @@ function renderMoncadVisualization() {
   var visibleFurniture = elements.filter(function(item) {
     return item.type === "furniture";
   });
+  var visibleOpenings = elements.filter(function(item) {
+    return item.type === "moncadOpening";
+  });
 
   if (visibleRooms.length === 0 && visibleComponents.length === 0 && visibleFurniture.length === 0) {
     ctx.fillStyle = "#d9e0eb";
@@ -6344,6 +6423,10 @@ function renderMoncadVisualization() {
 
       ctx.restore();
     });
+    visibleOpenings.forEach(function(opening) {
+      var host=visibleRooms.find(function(room){return room.id===opening.roomId;});
+      if(host)moncadDrawOpeningTopView(opening,host,centerX,centerY,minX,minY,maxX,maxY,topScale);
+    });
 
   } else {
     visibleRooms.forEach(function(room) {
@@ -6355,6 +6438,10 @@ function renderMoncadVisualization() {
     });
     visibleFurniture.forEach(function(item) {
       moncadDrawFurniture3D(item, centerX, centerY, scale);
+    });
+    visibleOpenings.forEach(function(opening) {
+      var host=visibleRooms.find(function(room){return room.id===opening.roomId;});
+      if(host)moncadDrawOpening3D(opening,host,centerX,centerY,scale);
     });
   }
 
@@ -6375,7 +6462,11 @@ function updateMoncadPreviewStatus(message) {
         return item.type === "room";
       }).length + " room(s) · " + elements.filter(function(item) {
         return item.type === "furniture";
-      }).length + " furniture item(s)";
+      }).length + " furniture item(s) · " + elements.filter(function(item) {
+        return item.type === "moncadOpening" && item.openingType === "door";
+      }).length + " door(s) · " + elements.filter(function(item) {
+        return item.type === "moncadOpening" && item.openingType === "window";
+      }).length + " window(s)";
   }
 }
 
