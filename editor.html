@@ -827,6 +827,17 @@ function applySelectedModifyCommand(command) {
       });
       if (Number.isFinite(Number(item.x2))) item.x2 = item.x + (item.x2 - item.x) * factor;
       if (Number.isFinite(Number(item.y2))) item.y2 = item.y + (item.y2 - item.y) * factor;
+      var resizeVertices = Array.isArray(item.points) ? item.points :
+        (Array.isArray(item.vertices) ? item.vertices : null);
+      if (resizeVertices) {
+        var resizeOriginX = Number(item.x) || 0;
+        var resizeOriginY = Number(item.y) || 0;
+        resizeVertices.forEach(function(point) {
+          if (!point) return;
+          point.x = resizeOriginX + (Number(point.x) - resizeOriginX) * factor;
+          point.y = resizeOriginY + (Number(point.y) - resizeOriginY) * factor;
+        });
+      }
       if (item.type === "room" && item.id &&
           typeof addDimensionsForRoom === "function") {
         item.area = Math.abs(Number(item.width) || 0) *
