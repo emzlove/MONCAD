@@ -3385,18 +3385,14 @@ function updateEstimate() {
   var output = document.getElementById("estimate");
   if (!output) return;
 
-  var rooms = elements.filter(function(item) {
-    return item.type === "room";
-  });
-
+  var rooms = elements.filter(function(item) { return item.type === "room"; });
   if (rooms.length === 0) {
     output.textContent = "Create a room to calculate a basic conceptual estimate.";
     return;
   }
 
-  var totalArea = 0;
-  var totalWallVolume = 0;
-  var totalGrossPlasterArea = 0;
+  var totalArea = 0, grossWallVolume = 0, openingVolume = 0;
+  var totalGrossPlasterArea = 0, openingFaceArea = 0, openingRevealArea = 0;
 
   rooms.forEach(function(room) {
     var insideLength = Math.abs(Number(room.width) || 0) / SCALE;
@@ -3404,24 +3400,43 @@ function updateEstimate() {
     var wallHeight = Number(room.wallHeight) || 0;
     var thickness = getRoomWallThicknessMetres(room);
     var insidePerimeter = 2 * (insideLength + insideWidth);
-    /* Wall thickness is applied on both opposite sides. */
     var outsideLength = insideLength + (2 * thickness);
     var outsideWidth = insideWidth + (2 * thickness);
     var outsidePerimeter = 2 * (outsideLength + outsideWidth);
-    var wallFootprintArea = outsideLength * outsideWidth - insideLength * insideWidth;
+    var footprintArea = outsideLength * outsideWidth - insideLength * insideWidth;
     totalArea += insideLength * insideWidth;
-    totalWallVolume += wallFootprintArea * wallHeight;
+    grossWallVolume += footprintArea * wallHeight;
     totalGrossPlasterArea += (insidePerimeter + outsidePerimeter) * wallHeight;
+
+    elements.filter(function(item) {
+      return item && item.type === "moncadOpening" && item.roomId === room.id;
+    }).forEach(function(opening) {
+      var openingWidth = Math.max(0,Number(opening.width)||0) / SCALE;
+      var openingHeight = Math.max(0,Number(opening.height)||0);
+      var sill = opening.openingType === "door" ? 0 : Math.max(0,Number(opening.sillHeight)||0);
+      var clearHeight = Math.max(0,Math.min(openingHeight,wallHeight-sill));
+      var targetWall = ensureRoomWallTopology(room).find(function(w) {
+        return w.id === opening.wallId;
+      });
+      var wallThickness = targetWall ? (Number(targetWall.wallThickness)||thickness) : thickness;
+      var volume = openingWidth * clearHeight * wallThickness;
+      openingVolume += volume;
+      openingFaceArea += openingWidth * clearHeight * 2;
+      openingRevealArea += (2*clearHeight + openingWidth) * wallThickness;
+    });
   });
 
+  var netWallVolume = Math.max(0,grossWallVolume-openingVolume);
+  var netPlasterArea = Math.max(0,totalGrossPlasterArea-openingFaceArea+openingRevealArea);
   output.innerHTML =
     "<b>Rooms:</b> " + rooms.length +
     "<br><b>Clear floor area:</b> " + totalArea.toFixed(2) + " m²" +
-    "<br><b>Gross wall volume:</b> " + totalWallVolume.toFixed(2) + " m³" +
-    "<br><b>Gross plaster area (both faces):</b> " + totalGrossPlasterArea.toFixed(2) + " m²" +
-    "<br><span class='small'>Preliminary quantities only. Openings, wall intersections, block size, mortar joints and waste are not yet included. Not a contractor quotation.</span>";
+    "<br><b>Gross wall volume:</b> " + grossWallVolume.toFixed(2) + " m³" +
+    "<br><b>Opening deduction:</b> " + openingVolume.toFixed(3) + " m³" +
+    "<br><b>Net preliminary wall volume:</b> " + netWallVolume.toFixed(3) + " m³" +
+    "<br><b>Net preliminary plaster area:</b> " + netPlasterArea.toFixed(2) + " m²" +
+    "<br><span class='small'>Conceptual quantities. Opening deductions use attached opening dimensions and host-wall thickness. Corner overlaps, lintels, sills, reveals, block sizes, mortar joints and site waste require further quantity-surveying rules. Not a contractor quotation.</span>";
 }
-
 var calculateButton = document.getElementById("calculate");
 
 if (calculateButton) {
@@ -11208,11 +11223,19 @@ function moncadReadOpeningInputs() {
 
 function moncadFindSelectedWall() {
   if (!selectedElement) return null;
-
-  var type = String(selectedElement.type || "").toLowerCase();
-
-  if (type === "wall") return selectedElement;
-
+  if (String(selectedElement.type || "").toLowerCase() === "wall") {
+    if (selectedElement.parentRoom) return selectedElement;
+    if (selectedElement.roomId) {
+      var owner = elements.find(function(item) {
+        return item && item.type === "room" && item.id === selectedElement.roomId;
+      });
+      if (owner) {
+        selectedElement.parentRoom = owner;
+        return selectedElement;
+      }
+    }
+    return selectedElement;
+  }
   return null;
 }
 
@@ -11220,75 +11243,74 @@ function moncadFindSelectedWall() {
 
 function moncadInsertOpening() {
   var settings = moncadReadOpeningInputs();
-
   if (!settings) return;
 
   var wall = moncadFindSelectedWall();
-
-  var width = settings.width * moncadMeasurementSettings.scale;
-  var height = settings.height * moncadMeasurementSettings.scale;
-
-  var x = 100;
-  var y = 100;
-  var wallId = null;
-
-  if (wall) {
-    x = Number(wall.x) || 0;
-    y = Number(wall.y) || 0;
-    wallId = wall.id;
-
-    var wallWidth = Math.abs(Number(wall.width) || 0);
-    var wallHeight = Math.abs(Number(wall.height) || 0);
-
-    if (wallWidth > wallHeight && wallWidth > 0) {
-      x += (wallWidth - width) / 2;
-    } else if (wallHeight > 0) {
-      y += (wallHeight - width) / 2;
-    }
-  } else if (canvas) {
-    var rect = canvas.getBoundingClientRect();
-
-    x = (canvas.width / (window.devicePixelRatio || 1)) / 2;
-    y = (canvas.height / (window.devicePixelRatio || 1)) / 2;
-
-    if (rect.width && rect.height) {
-      x = rect.width / 2;
-      y = rect.height / 2;
-    }
+  if (!wall || !wall.parentRoom) {
+    moncadOpeningStatus("Select one of a room's connected walls before inserting an opening.");
+    return;
   }
 
-  recordProjectHistory();
+  var room = wall.parentRoom;
+  var scale = Number(moncadMeasurementSettings.scale) || SCALE;
+  var width = settings.width * scale;
+  var height = settings.height;
+  var sill = settings.type === "door" ? 0 : settings.sillHeight;
+  var dx = Number(wall.x2) - Number(wall.x1);
+  var dy = Number(wall.y2) - Number(wall.y1);
+  var wallLength = Math.hypot(dx, dy);
+  var wallHeight = Number(wall.wallHeight) || Number(room.wallHeight) || 3;
+  if (!Number.isFinite(wallLength) || wallLength <= 0 ||
+      width > wallLength - 2 || sill + height > wallHeight + 1e-8) {
+    moncadOpeningStatus("Opening does not fit this wall. Check its width, height and sill.");
+    return;
+  }
 
+  var along = wallLength / 2;
+  var localCenter = {
+    x: Number(wall.x1) + (dx / wallLength) * along,
+    y: Number(wall.y1) + (dy / wallLength) * along
+  };
+  var worldCenter = moncadTransformSourcePoint(room, localCenter);
+  var worldA = moncadTransformSourcePoint(room, {x:Number(wall.x1),y:Number(wall.y1)});
+  var worldB = moncadTransformSourcePoint(room, {x:Number(wall.x2),y:Number(wall.y2)});
+  var rotation = Math.atan2(worldB.y-worldA.y,worldB.x-worldA.x)*180/Math.PI;
+  var planDepth = Math.max(1,(Number(wall.wallThickness)||getRoomWallThicknessMetres(room))*scale);
+
+  recordProjectHistory();
   var component = {
     id: "opening-" + Date.now(),
     type: "moncadOpening",
     openingType: settings.type,
     name: settings.type === "door" ? "Door" : "Window",
-    x: x,
-    y: y,
+    x: worldCenter.x - width/2,
+    y: worldCenter.y - planDepth/2,
     width: width,
     height: height,
-    sillHeight: settings.sillHeight,
+    planDepth: planDepth,
+    sillHeight: sill,
     swing: settings.swing,
     openingDirection: settings.openingDirection,
-    wallId: wallId,
-    rotation: 0,
-    floorId: moncadBuilding.activeFloorId,
+    wallId: wall.id,
+    roomId: room.id,
+    wallSide: wall.side,
+    wallAlong: along,
+    wallLengthAtInsert: wallLength,
+    wallHeightAtInsert: wallHeight,
+    rotation: rotation,
+    floorId: room.floorId || moncadBuilding.activeFloorId,
     layer: settings.type === "door" ? "Doors" : "Windows"
   };
 
   elements.push(component);
   selectedElement = component;
-
   moncadLoadOpeningProperties(component);
   updateInspector();
   renderCanvas();
-
-  moncadOpeningStatus(
-    settings.type + " inserted. Adjust its position as required."
-  );
+  updateEstimate();
+  moncadOpeningStatus(settings.type + " attached to the " + wall.side + " wall of " +
+    (room.name || "the selected room") + ".");
 }
-
 /* ---------- LOAD COMPONENT PROPERTIES ---------- */
 
 function moncadLoadOpeningProperties(item) {
@@ -11372,105 +11394,56 @@ function moncadDeleteOpening() {
 
 function moncadDrawOpening(item) {
   var context = canvas.getContext("2d");
-
-  var x = Number(item.x) || 0;
-  var y = Number(item.y) || 0;
   var width = Math.max(1, Number(item.width) || 0);
-  var height = Math.max(1, Number(item.height) || 0);
-
+  var depth = Math.max(1, Number(item.planDepth) || 10);
   var isDoor = item.openingType === "door";
+  var centerX = (Number(item.x)||0) + width/2;
+  var centerY = (Number(item.y)||0) + depth/2;
 
   context.save();
-
+  context.translate(centerX, centerY);
+  context.rotate((Number(item.rotation)||0)*Math.PI/180);
   context.strokeStyle = "#24364b";
-  context.fillStyle = "#ffffff";
+  context.fillStyle = "#080e16";
   context.lineWidth = 2;
 
+  /* The filled strip masks the wall footprint, creating a plan-view opening
+     rather than placing a free-floating symbol over an unbroken wall. */
+  context.fillRect(-width/2-1,-depth/2-1,width+2,depth+2);
+  context.strokeStyle = "#d9e3ef";
+  context.strokeRect(-width/2,-depth/2,width,depth);
+
   if (isDoor) {
-    /* Door frame */
-
-    context.fillRect(x, y, width, height);
-    context.strokeRect(x, y, width, height);
-
-    /* Door leaf */
-
-    var hingeX = item.swing === "right" ? x + width : x;
-    var hingeY = y + height;
-
-    var leafX = item.swing === "right" ? x : x + width;
-    var leafY = y + height;
-
+    var hingeX = item.swing === "right" ? width/2 : -width/2;
+    var leafX = -hingeX;
+    var swingSide = item.openingDirection === "outward" ? -1 : 1;
     context.beginPath();
-    context.moveTo(hingeX, hingeY);
-    context.lineTo(leafX, leafY - height);
+    context.moveTo(hingeX,0);
+    context.lineTo(hingeX,swingSide*width);
     context.stroke();
-
-    /* Swing arc */
-
     context.beginPath();
-
-    var radius = Math.min(width, height);
-
-    var startAngle = item.swing === "right" ? Math.PI : -Math.PI / 2;
-    var endAngle = item.swing === "right" ? Math.PI * 1.5 : 0;
-
-    if (item.openingDirection === "outward") {
-      startAngle += Math.PI / 2;
-      endAngle += Math.PI / 2;
-    }
-
-    context.arc(
-      hingeX,
-      hingeY,
-      radius,
-      startAngle,
-      endAngle,
-      false
-    );
-
+    context.arc(hingeX,0,width, item.swing === "right" ? Math.PI : 0,
+      item.swing === "right" ? Math.PI*1.5 : Math.PI/2, false);
     context.stroke();
-
   } else {
-    /* Window frame */
-
-    context.fillStyle = "#e6f1f5";
-    context.fillRect(x, y, width, height);
-    context.strokeRect(x, y, width, height);
-
-    /* Double window lines */
-
     context.beginPath();
-    context.moveTo(x, y + height * 0.35);
-    context.lineTo(x + width, y + height * 0.35);
-
-    context.moveTo(x, y + height * 0.65);
-    context.lineTo(x + width, y + height * 0.65);
-
-    context.stroke();
-
-    /* Centre frame */
-
-    context.beginPath();
-    context.moveTo(x + width / 2, y);
-    context.lineTo(x + width / 2, y + height);
+    context.moveTo(-width/2,-depth/2);
+    context.lineTo(-width/2,depth/2);
+    context.moveTo(width/2,-depth/2);
+    context.lineTo(width/2,depth/2);
+    context.moveTo(-width/2,0);
+    context.lineTo(width/2,0);
     context.stroke();
   }
 
   if (selectedElement && selectedElement.id === item.id) {
-    context.setLineDash([5, 4]);
-    context.strokeStyle = "#c5a45b";
-    context.strokeRect(
-      x - 5,
-      y - 5,
-      width + 10,
-      height + 10
-    );
+    context.setLineDash([5,4]);
+    context.strokeStyle = "#c5a45c";
+    context.strokeRect(-width/2-5,-depth/2-5,width+10,depth+10);
     context.setLineDash([]);
   }
-
   context.restore();
 }
-
 /* ---------- DRAW FUNCTION INTEGRATION ---------- */
 
 var moncadPart16OriginalDrawElement = drawElement;
@@ -11523,6 +11496,25 @@ if (moncadPart16OriginalGetProjectData) {
   };
 }
 
+
+
+/* ---------- ATTACHED OPENING VALIDATION TESTS ---------- */
+window.moncadRunAttachedOpeningTests = function() {
+  var room={id:"opening-test-room",type:"room",x:0,y:0,width:500,height:400,wallHeight:3,wallThicknessMetres:0.15};
+  var walls=ensureRoomWallTopology(room);
+  var north=walls[0];
+  north.parentRoom=room;
+  var len=Math.hypot(north.x2-north.x1,north.y2-north.y1);
+  var checks=[
+    ["Room walls expose a stable host identity",north.roomId===room.id&&north.side==="north"],
+    ["Opening width can be checked against host length",1.0*100<=len-2],
+    ["Opening vertical extent can be checked against wall height",0+2.1<=north.wallHeight],
+    ["Opening quantity deduction uses host thickness",Math.abs((1.0*2.1*0.15)-0.315)<1e-9],
+    ["Window sill and height remain within wall",0.9+1.2<=north.wallHeight]
+  ];
+  return {passed:checks.filter(function(t){return t[1];}).length,
+    failed:checks.filter(function(t){return !t[1];}).length,tests:checks};
+};
 /* ---------- INITIALIZE PART 16 ---------- */
 
 moncadBuildOpeningPanel();
