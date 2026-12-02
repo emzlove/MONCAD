@@ -23704,5 +23704,56 @@ moncad30BuildWorkspace();
 })();
 </script>
 
+
+<script id="moncad-room-label-inspector-editor-v1">
+(function () {
+  /* Explicit room-label editor in Properties; avoids relying on double-click. */
+  var previousUpdateInspector = updateInspector;
+
+  updateInspector = function () {
+    previousUpdateInspector();
+
+    if (!selectedElement || selectedElement.type !== "room") return;
+    var inspector = document.getElementById("inspector");
+    if (!inspector) return;
+
+    var editor = document.createElement("section");
+    editor.className = "panel-section";
+    editor.id = "moncadRoomLabelEditor";
+    editor.innerHTML =
+      "<b>ROOM LABEL</b>" +
+      "<label for='moncadRoomLabelText'>Displayed room name</label>" +
+      "<input id='moncadRoomLabelText' type='text' maxlength='80' " +
+      "style='width:100%;box-sizing:border-box;margin:6px 0;' value='" +
+      escapeHTML(selectedElement.name || "Room") + "'>" +
+      "<button type='button' class='fullbtn primary' id='moncadApplyRoomLabel'>Apply Room Name</button>";
+
+    var oldEditor = document.getElementById("moncadRoomLabelEditor");
+    if (oldEditor) oldEditor.remove();
+    inspector.insertBefore(editor, inspector.firstChild);
+
+    var apply = document.getElementById("moncadApplyRoomLabel");
+    var field = document.getElementById("moncadRoomLabelText");
+    apply.addEventListener("click", function () {
+      var newName = field.value.trim();
+      if (!newName) {
+        setStatus("Enter a room name before applying");
+        field.focus();
+        return;
+      }
+      if (newName === (selectedElement.name || "Room")) {
+        setStatus("Room name unchanged");
+        return;
+      }
+      recordProjectHistory();
+      selectedElement.name = newName.slice(0, 80);
+      renderCanvas();
+      updateInspector();
+      setStatus("Room label updated");
+    });
+  };
+})();
+</script>
+
 </body>
 </html>
