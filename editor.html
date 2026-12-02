@@ -7137,15 +7137,15 @@ function moncadRunGeometryTests() {
   var chamferOutside=moncadCreateLineChamfer(makeLine(0,0,2,0),{x:1,y:0},makeLine(5,-5,5,5),{x:5,y:2},1,1);
   check("CHAMFER rejects intersection outside finite first segment",!chamferOutside.changed);
 
-  var stretchOne=moncadStretchLineEntities([makeLine(0,5,10,5)],{x:2,y:0},{x:8,y:10},{x:0,y:0},{x:3,y:4});
-  check("STRETCH moves only endpoint inside crossing window",!!stretchOne.changed&&near(stretchOne.replacements[0].replacement.x,3)&&near(stretchOne.replacements[0].replacement.y,9)&&near(stretchOne.replacements[0].replacement.x2,10));
+  var stretchOne=moncadStretchLineEntities([makeLine(3,5,10,5)],{x:8,y:0},{x:2,y:10},{x:0,y:0},{x:3,y:4});
+  check("STRETCH moves only endpoint inside crossing window",!!stretchOne.changed&&near(stretchOne.replacements[0].replacement.x,6)&&near(stretchOne.replacements[0].replacement.y,9)&&near(stretchOne.replacements[0].replacement.x2,10)&&near(stretchOne.replacements[0].replacement.y2,5));
   var stretchBoth=moncadStretchLineEntities([makeLine(3,3,7,7)],{x:0,y:0},{x:10,y:10},{x:0,y:0},{x:2,y:-1});
   check("STRETCH moves both endpoints inside window",!!stretchBoth.changed&&near(stretchBoth.replacements[0].replacement.x,5)&&near(stretchBoth.replacements[0].replacement.y,2)&&near(stretchBoth.replacements[0].replacement.x2,9)&&near(stretchBoth.replacements[0].replacement.y2,6));
   var stretchOutside=moncadStretchLineEntities([makeLine(0,5,10,5)],{x:4,y:0},{x:6,y:10},{x:0,y:0},{x:2,y:2});
   check("STRETCH leaves crossing line with no endpoint in window unchanged",!stretchOutside.changed);
   var stretchWindow=moncadStretchLineEntities([makeLine(3,3,7,7),makeLine(1,1,12,12)],{x:0,y:0},{x:10,y:10},{x:0,y:0},{x:1,y:1});
   check("STRETCH left-to-right window moves fully enclosed line only",!!stretchWindow.changed&&stretchWindow.replacements.length===1);
-  var stretchWall=moncadStretchLineEntities([{type:"wall",x:0,y:5,x2:10,y2:5}],{x:2,y:0},{x:8,y:10},{x:0,y:0},{x:0,y:2});
+  var stretchWall=moncadStretchLineEntities([{type:"wall",x:0,y:5,x2:5,y2:5}],{x:8,y:0},{x:4,y:10},{x:0,y:0},{x:0,y:2});
   check("STRETCH supports wall endpoint geometry",!!stretchWall.changed&&near(stretchWall.replacements[0].replacement.y,7));
   var stretchZero=moncadStretchLineEntities([makeLine(3,3,7,7)],{x:0,y:0},{x:10,y:10},{x:0,y:0},{x:0,y:0});
   check("STRETCH rejects zero displacement",!stretchZero.changed);
