@@ -1404,11 +1404,16 @@ function drawElement(element) {
         SCALE
       );
       if (!footprint) return;
+      /* Draw both parallel wall faces instead of one filled bar. */
       ctx.beginPath();
       ctx.moveTo(footprint[0].x,footprint[0].y);
-      for(var fp=1;fp<footprint.length;fp++)ctx.lineTo(footprint[fp].x,footprint[fp].y);
-      ctx.closePath();
-      ctx.fill();
+      ctx.lineTo(footprint[1].x,footprint[1].y);
+      ctx.moveTo(footprint[3].x,footprint[3].y);
+      ctx.lineTo(footprint[2].x,footprint[2].y);
+      ctx.strokeStyle = element.color || "#d9e3ef";
+      ctx.lineWidth = Math.max(1, Number(segment.lineWidth) || 1.5);
+      ctx.lineCap = "butt";
+      ctx.stroke();
       if(selectedElement===segment||selectedElements.indexOf(segment)>=0){
         ctx.save();
         ctx.strokeStyle="#c9a45c";
@@ -7438,6 +7443,43 @@ if (moncadPart10OriginalGetProjectData) {
     return data;
   };
 }
+
+/* ---------- DIRECT TEXT EDITING ---------- */
+canvas.addEventListener("dblclick", function(event) {
+  if (currentStudio !== "architecture" || !["select", "move"].includes(currentTool)) return;
+  var point = worldPointFromPointer(event);
+  if (!point) return;
+  var candidates = elements.filter(function(item) {
+    return item && item.type === "annotation" &&
+      ["text","note","label","callout","leader"].indexOf(item.annotationType) >= 0;
+  }).reverse();
+  var hit = null;
+  candidates.some(function(item) {
+    var size = Number(item.fontSize) || 16;
+    var textValue = String(item.text || "");
+    var left = Number(item.x) || 0;
+    var top = Number(item.y) || 0;
+    var width = Math.max(Number(item.width) || 0, textValue.length * size * 0.7, 24);
+    var height = Math.max(Number(item.height) || 0, size * 1.8, 20);
+    if (point.x >= left - 8 && point.x <= left + width + 8 &&
+        point.y >= top - size && point.y <= top + height + 8) {
+      hit = item;
+      return true;
+    }
+    return false;
+  });
+  if (!hit) return;
+  consume(event);
+  var updatedText = window.prompt("Edit selected annotation:", hit.text || "");
+  if (updatedText === null) return;
+  recordProjectHistory();
+  hit.text = updatedText;
+  selectedElement = hit;
+  selectedElements = [];
+  updateInspector();
+  renderCanvas();
+  moncadSetAnnotationStatus("Annotation text updated.");
+});
 
 /* ---------- INITIALIZE PART 10 ---------- */
 
