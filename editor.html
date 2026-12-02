@@ -452,6 +452,7 @@ const toolGroups = [
   {name:"Standard & Quick Access", icon:"▣", tools:[]},
   {name:"Draw", icon:"✎", tools:[["↖","Select","select"],["╱","Line","line"],["⌁","Curve","curve"],["▭","Rectangle","rectangle"],["↔","Double Line","double-line"],["○","Circle","circle"],["⬡","Polygon","planned-polygon"],["▰","Wall","wall"],["▢","Room","room"],["🚪","Door","door"],["▥","Window","window"],["▤","Stairs","stairs"],["▦","Column","column"]]},
   {name:"Modify", icon:"✥", tools:[["✥","Move","move"],["↻","Rotate","rotate"],["▣","Copy","copy"],["↔","Resize","resize"],["⇋","Mirror","mirror"],["⌫","Delete","delete"]]},
+  {name:"Advanced Modify", icon:"⌁", tools:[["⌁","Trim","geometry-trim"],["↗","Extend","geometry-extend"],["⇄","Offset","geometry-offset"],["⌒","Fillet","geometry-fillet"],["◢","Chamfer","geometry-chamfer"]]},
   {name:"Layers", icon:"▤", tools:[["▤","Layer Manager","planned-layers"]]},
   {name:"Properties", icon:"⚙", tools:[["⚙","Element Properties","planned-properties"]]},
   {name:"Styles", icon:"◈", tools:[["◈","Style Manager","planned-styles"]]},
@@ -827,6 +828,13 @@ function applySelectedModifyCommand(command) {
 }
 
 function activateTool(tool) {
+  if (tool.indexOf("geometry-") === 0) {
+    var geometryCommand = tool.slice("geometry-".length);
+    moncadActivateAdvancedTool(geometryCommand);
+    closeRibbonPanel();
+    document.getElementById("toolStatus").textContent = geometryCommand.toUpperCase() + " active";
+    return;
+  }
   /* MONCAD_GRID_SNAP_TOGGLE_V1 */
   if (tool === "planned-snap") {
     snapEnabled = !snapEnabled;
