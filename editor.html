@@ -842,6 +842,18 @@ function activateTool(tool) {
     document.getElementById("toolStatus").textContent = advancedCommand.toUpperCase() + " active";
     return;
   }
+  if (tool === "planned-layers") {
+    buildLayerManager();
+    var layerSection = document.getElementById("moncadLayerManager");
+    if (layerSection) {
+      layerSection.scrollIntoView({behavior:"smooth",block:"nearest"});
+      layerSection.style.outline = "1px solid #d6b56d";
+      window.setTimeout(function(){ layerSection.style.outline = ""; }, 900);
+    }
+    setStatus("Layer Manager opened — choose a layer, change visibility or lock, or manage layers.");
+    closeRibbonPanel();
+    return;
+  }
   /* MONCAD_GRID_SNAP_TOGGLE_V1 */
   if (tool === "planned-snap") {
     snapEnabled = !snapEnabled;
@@ -22025,7 +22037,7 @@ moncad30BuildWorkspace();
       quick.appendChild(b);
     });
     var groups=[
-      {name:"Draw",keys:["Draw"],wide:true},{name:"Modify",keys:["Modify"]},
+      {name:"Draw",keys:["Draw"],wide:true},{name:"Modify",keys:["Modify","Advanced Modify"]},
       {name:"Annotation",keys:["Annotation & Text","Dimensions"]},{name:"Layers",keys:["Layers"]},
       {name:"Properties",keys:["Properties","Styles"]},{name:"Blocks",keys:["Blocks & Components"],wide:true},
       {name:"View",keys:["Navigation & View","Object Snap","Orbit","Inquiry"]},
