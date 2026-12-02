@@ -25520,6 +25520,46 @@ moncad30BuildWorkspace();
     });
   }
   $("moncadPdfAnalyze").addEventListener("click",analyzeCurrentPage);
+
+  $("moncadPdfConvert").addEventListener("click",function(){
+    if(!pdfDoc||!renderedPage){status.textContent="Choose a PDF and render the page before conversion.";return;}
+    var targetPage=Math.max(1,Math.min(pdfDoc.numPages,Math.floor(Number(pageInput.value)||pageNumber||1)));
+    status.textContent="Extracting editable vector geometry and text from PDF page "+targetPage+"…";
+    pdfDoc.getPage(targetPage).then(function(page){
+      pageNumber=targetPage;
+      return extractEditablePdfGeometry(page,page.getViewport({scale:1}));
+    }).then(function(result){
+      if(!window.confirm("Convert "+result.segments+" vector segments and "+result.textCount+" text objects from this PDF page into editable CAD objects? The current drawing will be replaced. Save/export it first if needed.")){
+        status.textContent="PDF conversion cancelled. The current drawing was not changed.";return;
+      }
+      recordProjectHistory();
+      elements.length=0;
+      result.elements.forEach(function(item){elements.push(item);});
+      selectedElement=null;selectedElements=[];
+      var bounds=result.bounds,w=Math.max(1,bounds.maxX-bounds.minX),h=Math.max(1,bounds.maxY-bounds.minY);
+      var rect=canvas.getBoundingClientRect(),fit=Math.min(1,(rect.width-100)/w,(rect.height-100)/h);
+      if(!Number.isFinite(fit)||fit<=0)fit=1;
+      viewScale=fit;
+      viewOffsetX=(canvas.clientWidth-w*fit)/2-bounds.minX*fit;
+      viewOffsetY=(canvas.clientHeight-h*fit)/2-bounds.minY*fit;
+      state.width=Number(widthInput.value)*SCALE;
+      state.height=state.width*renderedPage.height/renderedPage.width;
+      state.x=Number(xInput.value)*SCALE;state.y=Number(yInput.value)*SCALE;
+      state.opacity=Math.max(0.05,Math.min(1,Number(opacityInput.value)/100));
+      state.image=renderedPage;visible=true;
+      $("moncadPdfToggle").textContent="Hide reference";
+      updateInspector();updateEstimate();renderCanvas();
+      var conversionReport=$("moncadPdfAnalysis");
+      conversionReport.style.display="block";
+      conversionReport.innerHTML="<b>PDF VECTOR CONVERSION COMPLETE</b><br>Editable line segments: "+result.segments+"<br>Extracted text objects: "+result.textCount+"<br><span style='color:#d6b56d'>The original PDF remains as a reference underlay. Imported lines and text are individual CAD objects. Curved paths are approximated by short line segments; walls, dimensions and rooms have not yet been semantically classified.</span>";
+      status.textContent="Converted "+result.segments+" PDF vector segments and "+result.textCount+" text objects into editable CAD entities. Review the result before saving.";
+      setStatus("PDF converted to editable CAD: "+result.segments+" line segments and "+result.textCount+" text objects.");
+    }).catch(function(error){
+      status.textContent="PDF-to-CAD conversion not completed: "+(error&&error.message?error.message:"Unable to extract editable geometry.");
+      setStatus("PDF-to-CAD conversion failed; the existing drawing was not changed.");
+    });
+  });
+
   function renderSelectedPage(){
     if(!pdfDoc)return Promise.reject(new Error("Choose a PDF file first."));
     var requested=Math.max(1,Math.min(pdfDoc.numPages,Math.floor(Number(pageInput.value)||1)));
@@ -25557,53 +25597,36 @@ moncad30BuildWorkspace();
     renderSelectedPage().catch(function(error){status.textContent="Page render failed: "+error.message;});
   });
   $("moncadPdfCalibrate").addEventListener("click",function(){
-    if(!state.image){status.textContent="Import and place a PDF page before calibrating.";return;}
+    if(!renderedPage){status.textContent="Choose a PDF and render a page before calibrating.";return;}
     var known=Number($("moncadPdfKnownDistance").value);
     if(!Number.isFinite(known)||known<=0||known>1000){status.textContent="Enter a valid known distance between 0.01 and 1000 metres.";return;}
-    calibrationMode=true;calibrationPoints=[];
-    status.textContent="Calibration mode: click the first endpoint of a clearly known dimension on the PDF, then click its second endpoint. Use the actual dimension value you entered.";
-    canvas.style.cursor="crosshair";
+    calibrationMode=true;previewCalibrationPoints=[];
+    status.textContent="Calibration mode: tap the first and second endpoints of a known dimension on the PDF preview above.";
+    previewImage.style.outline="2px solid #d6b56d";
   });
-  canvas.addEventListener("pointerdown",function(event){
-    if(!calibrationMode)return;
-    event.preventDefault();event.stopImmediatePropagation();
-    var rect=canvas.getBoundingClientRect();
-    var localX=event.clientX-rect.left,localY=event.clientY-rect.top;
-    var point={x:(localX-viewOffsetX)/viewScale,y:(localY-viewOffsetY)/viewScale};
-    if(point.x<state.x||point.x>state.x+state.width||point.y<state.y||point.y>state.y+state.height){
-      status.textContent="Choose points on the visible PDF page. Calibration is still waiting for two endpoints.";
-      return;
-    }
-    calibrationPoints.push(point);
-    if(calibrationPoints.length===1){
-      status.textContent="First endpoint recorded. Now click the second endpoint of the same known dimension.";
-      return;
-    }
-    var drawingDistance=Math.hypot(calibrationPoints[1].x-calibrationPoints[0].x,calibrationPoints[1].y-calibrationPoints[0].y);
-    var currentMetres=drawingDistance/SCALE;
-    var known=Number($("moncadPdfKnownDistance").value);
-    if(!Number.isFinite(currentMetres)||currentMetres<=0||!Number.isFinite(known)||known<=0){
-      status.textContent="Calibration could not be calculated. Start again and select two distinct points.";
-      calibrationPoints=[];return;
-    }
-    var currentWidthMetres=state.width/SCALE;
-    var calibratedWidth=currentWidthMetres*(known/currentMetres);
-    if(!Number.isFinite(calibratedWidth)||calibratedWidth<=0||calibratedWidth>1000){
-      status.textContent="Calculated page width is outside the supported range. Check the selected dimension and try again.";
-      calibrationPoints=[];return;
-    }
+  previewImage.addEventListener("click",function(event){
+    if(!calibrationMode||!renderedPage)return;
+    event.preventDefault();
+    var rect=previewImage.getBoundingClientRect();
+    if(!rect.width||!rect.height)return;
+    var px=(event.clientX-rect.left)/rect.width*renderedPage.width;
+    var py=(event.clientY-rect.top)/rect.height*renderedPage.height;
+    previewCalibrationPoints.push({x:px,y:py});
+    if(previewCalibrationPoints.length===1){status.textContent="First preview point recorded. Tap the second endpoint of the same known dimension.";return;}
+    var distance=Math.hypot(previewCalibrationPoints[1].x-previewCalibrationPoints[0].x,previewCalibrationPoints[1].y-previewCalibrationPoints[0].y);
+    var known=Number($("moncadPdfKnownDistance").value),calibratedWidth=known*renderedPage.width/distance;
+    if(!Number.isFinite(calibratedWidth)||calibratedWidth<=0||calibratedWidth>1000){status.textContent="Calibration result is outside the supported page-width range. Try again.";previewCalibrationPoints=[];return;}
     widthInput.value=calibratedWidth.toFixed(4);
-    calibrationMode=false;calibrationPoints=[];canvas.style.cursor="";
-    updatePlacement();
-    status.textContent="Scale calibrated using "+known+" m known distance. Estimated PDF page width: "+calibratedWidth.toFixed(3)+" m. Verify against another known dimension before relying on measurements.";
-  },true);
+    calibrationMode=false;previewCalibrationPoints=[];previewImage.style.outline="";
+    status.textContent="PDF scale calibrated to an estimated page width of "+calibratedWidth.toFixed(3)+" m. Verify against another known dimension before relying on measurements.";
+  });
   $("moncadPdfToggle").addEventListener("click",function(){
     if(!state.image)return;
     visible=!visible;$("moncadPdfToggle").textContent=visible?"Hide reference":"Show reference";
     renderCanvas();status.textContent=visible?"PDF reference visible.":"PDF reference hidden; CAD geometry is unchanged.";
   });
   $("moncadPdfClear").addEventListener("click",function(){
-    state.image=null;renderedPage=null;pdfDoc=null;file.value="";visible=true;calibrationMode=false;calibrationPoints=[];canvas.style.cursor="";
+    state.image=null;renderedPage=null;pdfDoc=null;file.value="";visible=true;calibrationMode=false;calibrationPoints=[];previewCalibrationPoints=[];previewImage.removeAttribute("src");previewImage.style.display="none";previewImage.style.outline="";canvas.style.cursor="";
     renderCanvas();status.textContent="PDF reference removed from the canvas. Existing CAD geometry was not changed.";
   });
 
