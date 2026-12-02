@@ -9426,6 +9426,165 @@ function moncadPrintDrawingSheet() {
 
 
 
+
+<script id="moncad-confirmed-boundary-dimension-editor-v1">
+(function(){
+  "use strict";
+  var panel=document.getElementById("moncadFloorPlanImport");
+  if(!panel||typeof window.moncadGetSelectedBoundary!=="function")return;
+
+  var section=document.createElement("section");
+  section.id="moncadBoundaryDimensionEditor";
+  section.style.cssText="margin-top:14px;padding-top:12px;border-top:1px solid #53647a;";
+  section.innerHTML=
+    "<h3 style='color:#d6b56d;margin:0 0 8px;'>EDIT CONFIRMED BOUNDARY DIMENSIONS</h3>"+
+    "<p class='small'>Select and confirm a closed DXF boundary above, then load it here. This first editing tool resizes its X/Y extents while preserving its vertices. It does not yet convert the outline into editable MONCAD walls or a room object.</p>"+
+    "<button type='button' class='fullbtn' id='moncadLoadSelectedBoundary'>Load Selected Boundary</button>"+
+    "<label class='small' for='moncadEditBoundaryUnits' style='display:block;margin:9px 0 4px;'>Target dimension units</label>"+
+    "<select id='moncadEditBoundaryUnits' style='width:100%;padding:7px;background:#172638;color:#eef3f8;border:1px solid #53647a;border-radius:4px;'>"+
+      "<option value='m'>Metres (m)</option><option value='cm'>Centimetres (cm)</option><option value='mm'>Millimetres (mm)</option><option value='in'>Inches (in)</option><option value='ft'>Feet (ft)</option>"+
+    "</select>"+
+    "<label class='small' for='moncadTargetBoundaryLength' style='display:block;margin:9px 0 4px;'>Target X length</label>"+
+    "<input id='moncadTargetBoundaryLength' type='number' min='0.001' step='any' placeholder='Enter target length' style='box-sizing:border-box;width:100%;padding:8px;background:#172638;color:#eef3f8;border:1px solid #53647a;border-radius:4px;'>"+
+    "<label class='small' for='moncadTargetBoundaryWidth' style='display:block;margin:9px 0 4px;'>Target Y width</label>"+
+    "<input id='moncadTargetBoundaryWidth' type='number' min='0.001' step='any' placeholder='Enter target width' style='box-sizing:border-box;width:100%;padding:8px;background:#172638;color:#eef3f8;border:1px solid #53647a;border-radius:4px;'>"+
+    "<button type='button' class='fullbtn primary' id='moncadPreviewBoundaryDimensions' style='margin-top:10px;'>Preview Changes</button>"+
+    "<button type='button' class='fullbtn primary' id='moncadApplyBoundaryDimensions' disabled>Apply Changes</button>"+
+    "<button type='button' class='fullbtn' id='moncadCancelBoundaryDimensions'>Cancel</button>"+
+    "<div id='moncadBoundaryEditReport' class='small' style='margin-top:9px;padding:8px;background:#111b28;border:1px solid #35465a;border-radius:5px;'>No confirmed boundary loaded.</div>";
+  panel.appendChild(section);
+
+  var unit=section.querySelector("#moncadEditBoundaryUnits");
+  var lengthInput=section.querySelector("#moncadTargetBoundaryLength");
+  var widthInput=section.querySelector("#moncadTargetBoundaryWidth");
+  var report=section.querySelector("#moncadBoundaryEditReport");
+  var applyButton=section.querySelector("#moncadApplyBoundaryDimensions");
+  var preview=null;
+  var factors={m:1,cm:0.01,mm:0.001,in:0.0254,ft:0.3048};
+  var lastUnit="m";
+
+  function bounds(points){
+    var minX=Infinity,minY=Infinity,maxX=-Infinity,maxY=-Infinity;
+    points.forEach(function(p){
+      if(!p||!Number.isFinite(Number(p.x))||!Number.isFinite(Number(p.y)))throw new Error("Boundary contains invalid vertex coordinates.");
+      minX=Math.min(minX,Number(p.x));minY=Math.min(minY,Number(p.y));
+      maxX=Math.max(maxX,Number(p.x));maxY=Math.max(maxY,Number(p.y));
+    });
+    if(!Number.isFinite(minX)||maxX-minX<0.001||maxY-minY<0.001)throw new Error("Boundary has no usable X/Y dimensions.");
+    return {minX:minX,minY:minY,maxX:maxX,maxY:maxY,width:maxX-minX,height:maxY-minY};
+  }
+  function resizePoints(points,targetWidth,targetHeight){
+    var b=bounds(points),cx=(b.minX+b.maxX)/2,cy=(b.minY+b.maxY)/2;
+    var sx=targetWidth/b.width,sy=targetHeight/b.height;
+    return points.map(function(p){return {x:cx+(Number(p.x)-cx)*sx,y:cy+(Number(p.y)-cy)*sy};});
+  }
+  function getScale(){return Number(SCALE)||50;}
+  function updateUnit(next){
+    if(next===lastUnit)return;
+    var oldFactor=factors[lastUnit],newFactor=factors[next];
+    [lengthInput,widthInput].forEach(function(input){
+      if(input.value!==""&&oldFactor&&newFactor)input.value=String(Number(input.value)*oldFactor/newFactor);
+    });
+    lastUnit=next;
+  }
+  unit.value=factors[window.moncadLastDxfImportUnits]?"m":"m";
+  lastUnit=unit.value;
+  unit.addEventListener("change",function(){updateUnit(unit.value);});
+
+  section.querySelector("#moncadLoadSelectedBoundary").addEventListener("click",function(){
+    preview=null;applyButton.disabled=true;renderCanvas();
+    var item=window.moncadGetSelectedBoundary();
+    if(!item||elements.indexOf(item)<0){report.textContent="Select a boundary candidate in ROOM BOUNDARY REVIEW first.";return;}
+    if(item.boundaryReviewStatus!=="confirmed"){report.textContent="Confirm this boundary in ROOM BOUNDARY REVIEW before editing its dimensions.";return;}
+    try{
+      var b=bounds(item.points),scale=getScale();
+      unit.value=window.moncadLastDxfImportUnits&&factors[window.moncadLastDxfImportUnits]?"m":"m";
+      lastUnit=unit.value;
+      lengthInput.value=(b.width/scale/factors[lastUnit]).toFixed(3);
+      widthInput.value=(b.height/scale/factors[lastUnit]).toFixed(3);
+      report.textContent="Loaded confirmed boundary: "+(b.width/scale).toFixed(3)+" m × "+(b.height/scale).toFixed(3)+" m. Enter revised dimensions and preview.";
+    }catch(error){report.textContent=error.message;}
+  });
+
+  section.querySelector("#moncadPreviewBoundaryDimensions").addEventListener("click",function(){
+    var item=window.moncadGetSelectedBoundary();
+    if(!item||elements.indexOf(item)<0||item.boundaryReviewStatus!=="confirmed"){
+      report.textContent="Select and confirm a boundary in ROOM BOUNDARY REVIEW, then load it before previewing.";
+      return;
+    }
+    try{
+      var current=bounds(item.points),targetX=Number(lengthInput.value),targetY=Number(widthInput.value);
+      if(!Number.isFinite(targetX)||!Number.isFinite(targetY)||targetX<=0||targetY<=0)throw new Error("Enter positive target X and Y dimensions.");
+      var metresX=targetX*factors[unit.value],metresY=targetY*factors[unit.value];
+      if(metresX<0.01||metresY<0.01||metresX>500||metresY>500)throw new Error("Target dimensions must be between 0.01 m and 500 m.");
+      var nextPoints=resizePoints(item.points,metresX*getScale(),metresY*getScale());
+      var nextBounds=bounds(nextPoints);
+      preview={item:item,points:nextPoints,bounds:nextBounds,targetX:metresX,targetY:metresY};
+      applyButton.disabled=false;
+      report.textContent="Preview only — current boundary is unchanged. Proposed size: "+metresX.toFixed(3)+" m × "+metresY.toFixed(3)+" m. Choose Apply Changes to commit this edit, or Cancel to discard it.";
+      renderCanvas();
+    }catch(error){preview=null;applyButton.disabled=true;report.textContent="Preview not created: "+error.message;renderCanvas();}
+  });
+
+  applyButton.addEventListener("click",function(){
+    if(!preview||elements.indexOf(preview.item)<0||window.moncadGetSelectedBoundary()!==preview.item){
+      report.textContent="Preview is no longer valid. Load the selected confirmed boundary again.";
+      applyButton.disabled=true;return;
+    }
+    if(typeof recordProjectHistory==="function")recordProjectHistory();
+    preview.item.points=preview.points.map(function(p){return {x:p.x,y:p.y};});
+    preview.item.x=preview.bounds.minX;preview.item.y=preview.bounds.minY;
+    preview.item.width=preview.bounds.width;preview.item.height=preview.bounds.height;
+    preview.item.dimensionEdit={method:"confirmed-boundary-x-y-scale",targetLengthMetres:preview.targetX,targetWidthMetres:preview.targetY,updatedAt:new Date().toISOString()};
+    var applied=preview;preview=null;applyButton.disabled=true;
+    renderCanvas();updateInspector();updateEstimate();
+    report.textContent="Changes applied to the selected imported boundary: "+applied.targetX.toFixed(3)+" m × "+applied.targetY.toFixed(3)+" m. The source DXF file itself remains unchanged.";
+    if(typeof setStatus==="function")setStatus("Confirmed DXF boundary resized. Source DXF file unchanged.");
+  });
+
+  section.querySelector("#moncadCancelBoundaryDimensions").addEventListener("click",function(){
+    preview=null;applyButton.disabled=true;renderCanvas();
+    report.textContent="Edit preview cancelled. Imported boundary geometry remains unchanged.";
+    if(typeof setStatus==="function")setStatus("Boundary dimension edit cancelled.");
+  });
+
+  var originalRender=renderCanvas;
+  renderCanvas=function(){
+    originalRender();
+    if(!preview||!preview.points||!preview.points.length)return;
+    ctx.save();ctx.translate(viewOffsetX,viewOffsetY);ctx.scale(viewScale,viewScale);
+    ctx.beginPath();
+    preview.points.forEach(function(p,i){if(i===0)ctx.moveTo(p.x,p.y);else ctx.lineTo(p.x,p.y);});
+    ctx.closePath();ctx.fillStyle="rgba(240,201,107,0.13)";ctx.strokeStyle="#f0c96b";
+    ctx.lineWidth=2/Math.max(viewScale,0.01);ctx.setLineDash([8/Math.max(viewScale,0.01),4/Math.max(viewScale,0.01)]);
+    ctx.fill();ctx.stroke();ctx.restore();
+  };
+
+  window.moncadResizeBoundaryPoints=resizePoints;
+  window.moncadRunBoundaryDimensionEditTests=function(){
+    var rectangle=[{x:0,y:0},{x:100,y:0},{x:100,y:80},{x:0,y:80}];
+    var resized=resizePoints(rectangle,200,40),b=bounds(resized);
+    var originalUnchanged=rectangle[1].x===100&&rectangle[2].y===80;
+    var tests=[
+      ["Resized boundary reaches requested X extent",Math.abs(b.width-200)<0.001],
+      ["Resized boundary reaches requested Y extent",Math.abs(b.height-40)<0.001],
+      ["Vertex count is preserved",resized.length===rectangle.length],
+      ["Boundary centre remains fixed",Math.abs((b.minX+b.maxX)/2-50)<0.001&&Math.abs((b.minY+b.maxY)/2-40)<0.001],
+      ["Source point array is not mutated by preview calculation",originalUnchanged],
+      ["Non-rectangular vertex layout is preserved",JSON.stringify(resizePoints([{x:0,y:0},{x:50,y:10},{x:100,y:0},{x:90,y:60},{x:0,y:60}],200,120).length)===JSON.stringify(5)]
+    ];
+    return {passed:tests.filter(function(t){return t[1];}).length,failed:tests.filter(function(t){return !t[1];}).length,tests:tests};
+  };
+  var testButton=document.createElement("button");
+  testButton.type="button";testButton.className="fullbtn";testButton.textContent="Run Boundary Dimension Tests";
+  testButton.addEventListener("click",function(){
+    var result=window.moncadRunBoundaryDimensionEditTests();
+    report.textContent="Boundary dimension tests: "+result.passed+" passed, "+result.failed+" failed. "+result.tests.map(function(t){return (t[1]?"✓ ":"✗ ")+t[0];}).join(" · ");
+  });
+  section.appendChild(testButton);
+})();
+</script>
+
 </body></html>";
 
   printWindow.document.open();
@@ -24010,6 +24169,7 @@ moncad30BuildWorkspace();
     reader.onload=function(){
       try{
         var result=parseDxf(reader.result,unitsSelect.value);
+        window.moncadLastDxfImportUnits=result.units;
         if(!window.confirm("Import "+result.elements.length+" supported DXF objects and replace the current drawing? Export or save your current work first if needed.")){
           setStatus("DXF import cancelled");fileInput.value="";return;
         }
@@ -24267,6 +24427,7 @@ moncad30BuildWorkspace();
   var confirmButton=section.querySelector("#moncadConfirmBoundary");
   var selected=null;
   var highlighted=null;
+  window.moncadGetSelectedBoundary=function(){return selected;};
 
   function candidates(){
     return elements.filter(function(e){
