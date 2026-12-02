@@ -1970,6 +1970,12 @@ function updateInspector() {
       (Number(item.rotation) || 0) + "'></label>" +
       "<label>Object name<input id='editObjectName' type='text' maxlength='80' value='" +
       escapeHTML(item.name || item.type || "Object") + "'></label>" +
+      (item.type === "room" ?
+        "<label>Wall height (m)<input id='editRoomWallHeight' type='number' min='0.1' max='30' step='0.01' value='" +
+        (Number(item.wallHeight) || 3) + "'></label>" +
+        "<label>Wall thickness (m)<input id='editRoomWallThickness' type='number' min='0.01' max='2' step='0.01' value='" +
+        getRoomWallThicknessMetres(item).toFixed(3) + "'></label>" :
+        "") +
       "<label>Line weight (px)<input id='editLineWidth' type='number' min='0.1' max='20' step='0.1' value='" +
       (Number(item.lineWidth) || 2) + "'></label>" +
       "<label>Line colour<input id='editColor' type='color' value='" +
@@ -1992,6 +1998,8 @@ function updateInspector() {
       var lineWidth = Number(document.getElementById("editLineWidth").value);
       var color = document.getElementById("editColor").value;
       var layerName = document.getElementById("editLayer").value.trim();
+      var roomWallHeight = item.type === "room" ? Number(document.getElementById("editRoomWallHeight").value) : null;
+      var roomWallThickness = item.type === "room" ? Number(document.getElementById("editRoomWallThickness").value) : null;
 
       var isLinearObject = item.type === "line" || item.type === "wall";
       var isCircle = item.type === "circle";
@@ -2002,6 +2010,12 @@ function updateInspector() {
       }
       if (isCircle && Math.abs(width - height) > 0.01) {
         setStatus("A circle must have equal width and height (diameter)");
+        return;
+      }
+      if (item.type === "room" &&
+          (!Number.isFinite(roomWallHeight) || roomWallHeight < 0.1 || roomWallHeight > 30 ||
+           !Number.isFinite(roomWallThickness) || roomWallThickness < 0.01 || roomWallThickness > 2)) {
+        setStatus("Room wall height must be 0.1–30 m and wall thickness 0.01–2 m");
         return;
       }
       if (!Number.isFinite(rotation) || !Number.isFinite(lineWidth) ||
@@ -2049,6 +2063,9 @@ function updateInspector() {
 
       if (item.type === "room") {
         item.area = Math.abs(item.width * item.height) / (SCALE * SCALE);
+        item.wallHeight = roomWallHeight;
+        item.wallThickness = roomWallThickness;
+        item.wallThicknessMetres = roomWallThickness;
         if (item.dimensionsVisible) {
           /* Rebuild the four linked dimensions from the room's new geometry. */
           addDimensionsForRoom(item);
