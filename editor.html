@@ -2549,10 +2549,11 @@ function handleCanvasPointerDown(event) {
       selectedElements = [];
     }
     selectedElement = selectedElements.length ? selectedElements[selectedElements.length - 1] : null;
-    if (hit && hit.type === "wall" && hit.roomId) {
-      /* Child walls are property-selectable, but not independently draggable:
-         moving one endpoint would break the room's shared-corner constraints. */
-      dragState = null;
+    if (hit && hit.type === "wall" && hit.roomId && hit.parentRoom) {
+      /* Drag the wall as a constrained room edge, not as a free line. */
+      dragState = {elements:[],wallSegment:hit,parentRoom:hit.parentRoom,
+        lastX:point.x,lastY:point.y,moved:false,historyRecorded:false};
+      if (canvas.setPointerCapture) canvas.setPointerCapture(event.pointerId);
     } else if (hit && selectedElements.indexOf(hit) >= 0 &&
         (currentTool === "move" || currentTool === "select")) {
       dragState = { elements: selectedElements.slice(), lastX: point.x, lastY: point.y, moved: false };
@@ -2615,6 +2616,25 @@ function handleCanvasPointerMove(event) {
   if (dragState) {
     var dx = point.x - dragState.lastX;
     var dy = point.y - dragState.lastY;
+    if (dragState.wallSegment) {
+      if(dx||dy){
+        var wallMove=applyRoomWallDisplacement(dragState.parentRoom,dragState.wallSegment.side,dx,dy);
+        if(wallMove.changed){
+          if(!dragState.historyRecorded){
+            recordProjectHistory();
+            dragState.historyRecorded=true;
+          }
+          dragState.moved=true;
+          dragState.lastX=point.x;dragState.lastY=point.y;
+          updateEstimate();
+          renderCanvas();
+        }else if(wallMove.message){
+          setStatus(wallMove.message);
+          dragState.lastX=point.x;dragState.lastY=point.y;
+        }
+      }
+      return;
+    }
     if (dx || dy) {
       dragState.elements.forEach(function(item) {
         /* Dragging one dimension adjusts its offset, keeping its measured
@@ -2717,8 +2737,18 @@ function handleCanvasPointerUp(event) {
   }
   if (dragState) {
     var didMove = dragState.moved;
+    var wasWallEdit = !!dragState.wallSegment;
+    var movedRoom = dragState.parentRoom || null;
     var movedSources = didMove ? dragState.elements.filter(function(item) { return item && item.type !== "dimension" && item.type !== "room" && item.id && elements.indexOf(item) >= 0; }) : [];
     dragState = null;
+    if(wasWallEdit&&didMove&&movedRoom){
+      ensureRoomWallTopology(movedRoom);
+      refreshRoomDimensionsForSource(movedRoom);
+      updateEstimate();
+      renderCanvas();updateInspector();
+      setStatus("Connected "+(selectedElement.side||"")+" wall moved; adjoining corners and room dimensions updated");
+      return;
+    }
     movedSources.forEach(function(source) { refreshDimensionsForSource(source); });
     renderCanvas();
     updateInspector();
@@ -2799,6 +2829,38 @@ function getRoomWallThicknessMetres(room) {
 
 /* Build a stable four-wall topology for rectangular room objects.
    Each segment has two shared corner-joint IDs, so adjacency is explicit. */
+function moncadInverseRoomVector(room, vector) {
+  var angle=-(Number(room.rotation)||0)*Math.PI/180;
+  var cos=Math.cos(angle),sin=Math.sin(angle);
+  var x=(Number(vector.x)||0)*cos-(Number(vector.y)||0)*sin;
+  var y=(Number(vector.x)||0)*sin+(Number(vector.y)||0)*cos;
+  if(room.mirrorX)x=-x;
+  return {x:x,y:y};
+}
+
+function applyRoomWallDisplacement(room, side, worldDx, worldDy) {
+  if(!room||room.type!=="room")return {changed:false,message:"Parent room is unavailable"};
+  var local=moncadInverseRoomVector(room,{x:worldDx,y:worldDy});
+  var x=Number(room.x)||0,y=Number(room.y)||0;
+  var width=Number(room.width??room.w??0),height=Number(room.height??room.h??0);
+  var nextX=x,nextY=y,nextWidth=width,nextHeight=height;
+  if(side==="north"){nextY=y+local.y;nextHeight=height-local.y;}
+  else if(side==="east"){nextWidth=width+local.x;}
+  else if(side==="south"){nextHeight=height+local.y;}
+  else if(side==="west"){nextX=x+local.x;nextWidth=width-local.x;}
+  else return {changed:false,message:"Unknown room wall side"};
+  var minSize=Math.max(10,getRoomWallThicknessMetres(room)*SCALE*2);
+  var maxSize=500*SCALE;
+  if(![nextX,nextY,nextWidth,nextHeight].every(Number.isFinite)||
+     nextWidth<minSize||nextHeight<minSize||nextWidth>maxSize||nextHeight>maxSize){
+    return {changed:false,message:"Wall movement would create an invalid room size"};
+  }
+  room.x=nextX;room.y=nextY;room.width=nextWidth;room.height=nextHeight;
+  ensureRoomWallTopology(room);
+  refreshRoomDimensionsForSource(room);
+  return {changed:true,localDelta:local};
+}
+
 function ensureRoomWallTopology(room) {
   if (!room || room.type !== "room") return [];
   var x = Number(room.x) || 0;
@@ -2856,6 +2918,32 @@ window.moncadRunRoomWallSelectionTests = function() {
     walls[1].wallThickness===0.25&&walls[0].wallThickness===0.2&&walls[2].wallThickness===0.2]);
   checks.push(["Shared joints remain connected after property change",
     walls.every(function(w,i){return w.endJointId===walls[(i+1)%4].startJointId;})]);
+  return {passed:checks.filter(function(t){return t[1];}).length,
+    failed:checks.filter(function(t){return !t[1];}).length,tests:checks};
+};
+
+window.moncadRunConnectedWallEditTests = function() {
+  var room={id:"connected-edit-test",type:"room",x:100,y:200,width:500,height:400,wallHeight:3,wallThicknessMetres:0.15};
+  ensureRoomWallTopology(room);
+  var east=applyRoomWallDisplacement(room,"east",25,0);
+  var eastOK=east.changed&&room.width===525&&room.height===400&&room.x===100;
+  var north=applyRoomWallDisplacement(room,"north",0,20);
+  var northOK=north.changed&&room.y===220&&room.height===380;
+  var walls=ensureRoomWallTopology(room);
+  var jointsOK=walls.every(function(w,i){return w.endJointId===walls[(i+1)%4].startJointId;});
+  var oldWidth=room.width;
+  var rejected=applyRoomWallDisplacement(room,"west",10000,0);
+  var rejectionOK=!rejected.changed&&room.width===oldWidth;
+  var rotated={id:"rotated-wall-test",type:"room",x:0,y:0,width:100,height:80,rotation:90};
+  var inverse=moncadInverseRoomVector(rotated,{x:10,y:0});
+  var rotationOK=Math.abs(inverse.x)<1e-8&&Math.abs(inverse.y+10)<1e-8;
+  var checks=[
+    ["East wall changes room width only",eastOK],
+    ["North wall moves while opposite wall stays fixed",northOK],
+    ["Shared corner IDs remain connected",jointsOK],
+    ["Invalid wall movement is rejected without mutation",rejectionOK],
+    ["Rotated-room drag delta converts to local coordinates",rotationOK]
+  ];
   return {passed:checks.filter(function(t){return t[1];}).length,
     failed:checks.filter(function(t){return !t[1];}).length,tests:checks};
 };
