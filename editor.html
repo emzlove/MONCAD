@@ -25248,6 +25248,131 @@ moncad30BuildWorkspace();
   refresh();
 })();
 </script>
+<script id="moncad-pdf-reference-import-v1">
+(function(){
+  "use strict";
+  var panel=document.getElementById("moncadFloorPlanImport");
+  if(!panel||!window.canvas||!window.ctx||typeof drawGrid!=="function")return;
+  var section=document.createElement("div");
+  section.id="moncadPdfReferenceImport";
+  section.style.cssText="margin-top:14px;padding-top:12px;border-top:1px solid #53647a;";
+  section.innerHTML=
+    "<h3 style='color:#d6b56d;margin:0 0 8px;'>PDF FLOOR PLAN UNDERLAY</h3>"+
+    "<p class='small'>Place an existing PDF page beneath the CAD drawing as a non-destructive reference. Set its real-world width, position it, then trace or reconstruct editable MONCAD geometry over it.</p>"+
+    "<input id='moncadPdfFile' type='file' accept='.pdf,application/pdf' style='width:100%;margin:6px 0;color:#dce5ef;'>"+
+    "<label class='small' style='display:block;margin-top:8px;'>PDF page</label>"+
+    "<input id='moncadPdfPage' type='number' min='1' value='1' step='1' style='width:100%;padding:7px;background:#172638;color:#eef3f8;border:1px solid #53647a;border-radius:4px;'>"+
+    "<div style='display:grid;grid-template-columns:1fr 1fr;gap:7px;margin-top:8px;'>"+
+      "<label class='small'>Reference width (metres)<input id='moncadPdfWidth' type='number' min='0.1' max='1000' step='0.1' value='10' style='width:100%;padding:7px;background:#172638;color:#eef3f8;border:1px solid #53647a;border-radius:4px;'></label>"+
+      "<label class='small'>X position (metres)<input id='moncadPdfX' type='number' step='0.1' value='0' style='width:100%;padding:7px;background:#172638;color:#eef3f8;border:1px solid #53647a;border-radius:4px;'></label>"+
+      "<label class='small'>Y position (metres)<input id='moncadPdfY' type='number' step='0.1' value='0' style='width:100%;padding:7px;background:#172638;color:#eef3f8;border:1px solid #53647a;border-radius:4px;'></label>"+
+      "<label class='small'>Opacity (%)<input id='moncadPdfOpacity' type='number' min='5' max='100' step='5' value='45' style='width:100%;padding:7px;background:#172638;color:#eef3f8;border:1px solid #53647a;border-radius:4px;'></label>"+
+    "</div>"+
+    "<div style='display:flex;gap:6px;flex-wrap:wrap;margin-top:9px;'>"+
+      "<button type='button' class='fullbtn primary' id='moncadPdfApply'>Apply page &amp; scale</button>"+
+      "<button type='button' class='fullbtn' id='moncadPdfToggle'>Hide reference</button>"+
+      "<button type='button' class='fullbtn' id='moncadPdfClear'>Remove reference</button>"+
+    "</div>"+
+    "<div id='moncadPdfStatus' class='small' style='margin-top:8px;padding:8px;background:#111b28;border:1px solid #35465a;border-radius:5px;'>No PDF reference loaded. Your existing CAD drawing will not be replaced.</div>"+
+    "<p class='small' style='color:#d6b56d;margin-top:7px;'>Current stage: raster PDF underlay and manual tracing. Automatic vector-to-CAD reconstruction, dimension recognition and room conversion are not yet implemented by this importer.</p>";
+  panel.appendChild(section);
+  var $=function(id){return section.querySelector("#"+id);};
+  var file=$("moncadPdfFile"),pageInput=$("moncadPdfPage"),widthInput=$("moncadPdfWidth"),
+      xInput=$("moncadPdfX"),yInput=$("moncadPdfY"),opacityInput=$("moncadPdfOpacity"),status=$("moncadPdfStatus");
+  var pdfDoc=null,renderedPage=null,pageNumber=1,visible=true,pdfName="";
+  var state={image:null,x:0,y:0,width:450,height:600,opacity:0.45};
+  var loadingPromise=null;
+
+  function loadPdfJs(){
+    if(window.pdfjsLib)return Promise.resolve(window.pdfjsLib);
+    if(loadingPromise)return loadingPromise;
+    loadingPromise=new Promise(function(resolve,reject){
+      var script=document.createElement("script");
+      script.src="https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.min.js";
+      script.onload=function(){
+        if(!window.pdfjsLib){reject(new Error("PDF.js loaded but its API was not found."));return;}
+        window.pdfjsLib.GlobalWorkerOptions.workerSrc="https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.worker.min.js";
+        resolve(window.pdfjsLib);
+      };
+      script.onerror=function(){reject(new Error("Could not load the PDF rendering library. Check the internet connection and try again."));};
+      document.head.appendChild(script);
+    });
+    return loadingPromise;
+  }
+  function updatePlacement(){
+    if(!renderedPage)return;
+    var metres=Number(widthInput.value),xm=Number(xInput.value),ym=Number(yInput.value),opacity=Number(opacityInput.value);
+    if(!Number.isFinite(metres)||metres<=0||metres>1000||!Number.isFinite(xm)||!Number.isFinite(ym)||!Number.isFinite(opacity)){
+      status.textContent="Enter a valid width (0.1–1000 m), X/Y position and opacity.";return false;
+    }
+    state.width=metres*SCALE;
+    state.height=state.width*renderedPage.height/renderedPage.width;
+    state.x=xm*SCALE;state.y=ym*SCALE;state.opacity=Math.max(0.05,Math.min(1,opacity/100));
+    state.image=renderedPage;
+    renderCanvas();
+    status.textContent="PDF reference placed: "+pdfName+" · page "+pageNumber+" · width "+metres+" m · aspect ratio preserved. Existing CAD objects remain in place.";
+    return true;
+  }
+  function renderSelectedPage(){
+    if(!pdfDoc)return Promise.reject(new Error("Choose a PDF file first."));
+    var requested=Math.max(1,Math.min(pdfDoc.numPages,Math.floor(Number(pageInput.value)||1)));
+    pageNumber=requested;pageInput.value=String(requested);
+    return pdfDoc.getPage(requested).then(function(page){
+      var viewport=page.getViewport({scale:1.5});
+      var bitmap=document.createElement("canvas");
+      bitmap.width=Math.ceil(viewport.width);bitmap.height=Math.ceil(viewport.height);
+      var bitmapCtx=bitmap.getContext("2d");
+      return page.render({canvasContext:bitmapCtx,viewport:viewport}).promise.then(function(){
+        renderedPage=bitmap;
+        updatePlacement();
+        return bitmap;
+      });
+    });
+  }
+  file.addEventListener("change",function(){
+    var selected=file.files&&file.files[0];if(!selected)return;
+    if(selected.type!=="application/pdf"&&!/\.pdf$/i.test(selected.name)){status.textContent="Please select a PDF file.";file.value="";return;}
+    status.textContent="Loading PDF and preparing its first page…";
+    loadPdfJs().then(function(lib){
+      return selected.arrayBuffer().then(function(data){return lib.getDocument({data:new Uint8Array(data)}).promise;});
+    }).then(function(doc){
+      pdfDoc=doc;pdfName=selected.name;pageInput.max=String(doc.numPages);pageInput.value="1";
+      status.textContent="PDF opened: "+pdfName+" · "+doc.numPages+" page(s). Rendering page 1…";
+      return renderSelectedPage();
+    }).catch(function(error){
+      pdfDoc=null;renderedPage=null;status.textContent="PDF import failed: "+(error&&error.message?error.message:"Unable to read this PDF.");
+    });
+  });
+  $("moncadPdfApply").addEventListener("click",function(){
+    if(!pdfDoc){status.textContent="Choose a PDF file first.";return;}
+    status.textContent="Rendering selected PDF page…";
+    renderSelectedPage().catch(function(error){status.textContent="Page render failed: "+error.message;});
+  });
+  $("moncadPdfToggle").addEventListener("click",function(){
+    if(!state.image)return;
+    visible=!visible;$("moncadPdfToggle").textContent=visible?"Hide reference":"Show reference";
+    renderCanvas();status.textContent=visible?"PDF reference visible.":"PDF reference hidden; CAD geometry is unchanged.";
+  });
+  $("moncadPdfClear").addEventListener("click",function(){
+    state.image=null;renderedPage=null;pdfDoc=null;file.value="";visible=true;
+    renderCanvas();status.textContent="PDF reference removed from the canvas. Existing CAD geometry was not changed.";
+  });
+
+  var originalDrawGrid=drawGrid;
+  drawGrid=function(){
+    originalDrawGrid();
+    if(!visible||!state.image)return;
+    ctx.save();
+    ctx.globalAlpha=state.opacity;
+    ctx.imageSmoothingEnabled=true;
+    ctx.drawImage(state.image,state.x,state.y,state.width,state.height);
+    ctx.restore();
+  };
+  window.moncadPdfReferenceState=state;
+  window.moncadClearPdfReference=function(){state.image=null;renderedPage=null;pdfDoc=null;renderCanvas();};
+})();
+</script>
+
 <style id="moncad-workflow-modals-v1">
 #moncadWorkflowLaunchers{display:grid;grid-template-columns:1fr;gap:9px;padding:12px;margin:8px;border:1px solid #b89655;border-radius:9px;background:#f3f6fa}
 #moncadWorkflowLaunchers .moncad-launch-title{font-size:11px;font-weight:800;letter-spacing:.7px;color:#26384e;margin-bottom:2px}
