@@ -24037,16 +24037,28 @@ moncad30BuildWorkspace();
       "0","LINE","8","WALLS","10","0","20","0","11","5","21","0",
       "0","LWPOLYLINE","8","ROOM","70","1","10","0","20","0","10","5","20","0","10","5","20","4","10","0","20","4",
       "0","CIRCLE","10","2","20","2","40","0.5",
+      "0","ARC","10","3","20","3","40","1","50","0","51","90",
       "0","TEXT","10","1","20","1","40","0.2","1","Kitchen",
+      "0","MTEXT","10","2","20","1","40","0.15","1","Dining",
+      "0","INSERT","2","DOOR_BLOCK","10","1","20","1",
       "0","ENDSEC","0","EOF"
     ].join("\n");
     var parsed=parseDxf(sample,"m");
+    var unitSample=[
+      "0","SECTION","2","HEADER","9","$INSUNITS","70","4","0","ENDSEC",
+      "0","SECTION","2","ENTITIES","0","LINE","10","0","20","0","11","1000","21","0",
+      "0","ENDSEC","0","EOF"
+    ].join("\n");
+    var parsedUnits=parseDxf(unitSample,"auto");
     var tests=[
       ["LINE imported",parsed.counts.LINE===1],
       ["Closed LWPOLYLINE recognized as boundary candidate",parsed.elements.some(function(e){return e.candidateRoomBoundary;})],
       ["CIRCLE imported",parsed.counts.CIRCLE===1],
-      ["TEXT imported",parsed.counts.TEXT===1],
-      ["DXF source metadata retained",parsed.elements.every(function(e){return e.sourceFormat==="DXF";})]
+      ["ARC imported",parsed.counts.ARC===1],
+      ["TEXT and MTEXT imported",parsed.counts.TEXT===1&&parsed.counts.MTEXT===1],
+      ["Unsupported INSERT reported",parsed.unsupported.INSERT===1],
+      ["DXF source metadata retained",parsed.elements.every(function(e){return e.sourceFormat==="DXF";})],
+      ["Declared millimetre units detected",parsedUnits.units==="mm"]
     ];
     return {passed:tests.filter(function(t){return t[1];}).length,failed:tests.filter(function(t){return !t[1];}).length,tests:tests};
   };
