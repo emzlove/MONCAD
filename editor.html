@@ -842,6 +842,21 @@ function activateTool(tool) {
     document.getElementById("toolStatus").textContent = advancedCommand.toUpperCase() + " active";
     return;
   }
+  if (tool === "planned-properties") {
+    var propertiesPanel = document.getElementById("rightpanel");
+    if (propertiesPanel) {
+      propertiesPanel.dataset.open = "true";
+      propertiesPanel.style.display = "flex";
+      var propertyDetails = propertiesPanel.querySelector("details");
+      if (propertyDetails) propertyDetails.open = true;
+    }
+    updateInspector();
+    var inspectorPanel = document.getElementById("inspector");
+    if (inspectorPanel) inspectorPanel.scrollIntoView({behavior:"smooth",block:"center"});
+    setStatus(selectedElement ? "Element Properties opened — edit the selected object." : "Select an object on the canvas to edit its properties.");
+    closeRibbonPanel();
+    return;
+  }
   if (tool === "planned-layers") {
     buildLayerManager();
     var layerSection = document.getElementById("moncadLayerManager");
@@ -1621,10 +1636,20 @@ function updateInspector() {
       ((Number(item.height) || 0) / SCALE).toFixed(2) + "'></label>" +
       "<label>X position (m)<input id='editX' type='number' step='0.1' value='" +
       ((Number(item.x) || 0) / SCALE).toFixed(2) + "'></label>" +
-      "<label>Y position (m)<input id='editY' type='number' step='0.1' value='" +
+      "<label>Y position (m)<input id='editY' type='number' step='0.01' value='" +
       ((Number(item.y) || 0) / SCALE).toFixed(2) + "'></label>" +
+      "<label>Rotation (degrees)<input id='editRotation' type='number' step='1' value='" +
+      (Number(item.rotation) || 0) + "'></label>" +
+      "<label>Object name<input id='editObjectName' type='text' maxlength='80' value='" +
+      escapeHTML(item.name || item.type || "Object") + "'></label>" +
+      "<label>Line weight (px)<input id='editLineWidth' type='number' min='0.1' max='20' step='0.1' value='" +
+      (Number(item.lineWidth) || 2) + "'></label>" +
+      "<label>Line colour<input id='editColor' type='color' value='" +
+      (/^#[0-9a-f]{6}$/i.test(item.color || "") ? item.color : "#d9e3ef") + "'></label>" +
+      "<label>Layer name<input id='editLayer' type='text' maxlength='60' value='" +
+      escapeHTML(item.layer || (typeof getElementLayer === "function" ? getElementLayer(item) : "Walls")) + "'></label>" +
     "</div>" +
-    "<button class='fullbtn' id='applyObjectProperties'>Apply Changes</button>";
+    "<button class='fullbtn primary' id='applyObjectProperties'>Apply Changes</button>";
 
   var applyButton = document.getElementById("applyObjectProperties");
 
@@ -1634,6 +1659,11 @@ function updateInspector() {
       var height = Number(document.getElementById("editHeight").value);
       var x = Number(document.getElementById("editX").value);
       var y = Number(document.getElementById("editY").value);
+      var rotation = Number(document.getElementById("editRotation").value);
+      var objectName = document.getElementById("editObjectName").value.trim();
+      var lineWidth = Number(document.getElementById("editLineWidth").value);
+      var color = document.getElementById("editColor").value;
+      var layerName = document.getElementById("editLayer").value.trim();
 
       var isLinearObject = item.type === "line" || item.type === "wall";
       var isCircle = item.type === "circle";
@@ -1644,6 +1674,15 @@ function updateInspector() {
       }
       if (isCircle && Math.abs(width - height) > 0.01) {
         setStatus("A circle must have equal width and height (diameter)");
+        return;
+      }
+      if (!Number.isFinite(rotation) || !Number.isFinite(lineWidth) ||
+          lineWidth <= 0 || lineWidth > 20 || !objectName || !layerName) {
+        setStatus("Enter a name, layer, valid rotation and line weight (0.1–20 px)");
+        return;
+      }
+      if (typeof getLayer === "function" && !getLayer(layerName)) {
+        setStatus("That layer does not exist. Create it in Layer Manager first.");
         return;
       }
 
@@ -1660,6 +1699,11 @@ function updateInspector() {
 
       item.x = nextX;
       item.y = nextY;
+      item.rotation = rotation;
+      item.name = objectName;
+      item.lineWidth = lineWidth;
+      item.color = color;
+      item.layer = layerName;
       if (isLinearObject) {
         item.x2 = nextX + nextWidth;
         item.y2 = nextY + nextHeight;
