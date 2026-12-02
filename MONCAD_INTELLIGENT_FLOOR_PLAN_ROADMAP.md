@@ -29,12 +29,21 @@ MONCAD must not silently distort neighboring rooms or silently discard unrecogni
 
 ### Stage 2 — Geometry inventory and recognition
 
-- [ ] Build a normalized geometry inventory with layer and source-entity relationships.
-- [ ] Recognize connected wall-line pairs and wall thickness candidates.
-- [ ] Detect closed room-boundary candidates from linework as well as polylines.
-- [ ] Detect gaps, overlaps, open boundaries and ambiguous intersections.
+- [x] Build a first-pass geometry inventory with connected components and source-entity relationships.
+- [x] Detect closed chains made from connected line segments.
+- [x] Detect possible small endpoint gaps and unconnected line intersections.
+- [x] Identify possible parallel wall pairs using parallelism, separation and overlap heuristics.
+- [x] Count lines on wall/partition/masonry/block/structure-named layers.
+- [x] Expose a Geometry Recognition panel with analysis and synthetic regression-test actions.
+- [x] Pass 10 isolated recognition regression tests, including a check that analysis leaves the source array unchanged.
+- [ ] Improve endpoint clustering for dense drawings and scale-dependent tolerances.
+- [ ] Detect overlaps, duplicate segments, T-junctions and ambiguous intersections robustly.
+- [ ] Detect closed room-boundary candidates from arbitrary line networks with branch/intersection handling.
 - [ ] Identify door/window symbols and block references when supported.
-- [ ] Show confidence and request confirmation for ambiguous objects.
+- [ ] Show confidence, per-object highlights and ask for confirmation for ambiguous objects.
+- [ ] Browser-test with real DXF files and verify performance on large drawings.
+
+**Current Stage 2 limitations:** This is a first-pass heuristic analyzer, not a complete architectural classifier. A closed chain is only a geometric loop, not proof of a room. Parallel pairs are only wall candidates; layer names are hints, not proof. Gap and intersection tolerances are drawing-unit based and will need calibration against real sample files. Analysis is read-only and does not modify imported elements.
 
 ### Stage 3 — Confirmed room model
 
