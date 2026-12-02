@@ -40,14 +40,17 @@ MONCAD must not silently distort neighboring rooms or silently discard unrecogni
 - [ ] Detect overlaps, duplicate segments, T-junctions and ambiguous intersections robustly.
 - [ ] Detect closed room-boundary candidates from arbitrary line networks with branch/intersection handling.
 - [ ] Identify door/window symbols and block references when supported.
-- [ ] Show confidence, per-object highlights and ask for confirmation for ambiguous objects.
+- [x] Add per-candidate review list and temporary canvas highlight for closed DXF polylines.
+- [x] Add explicit user confirmation metadata for valid closed-polyline boundaries; keep source geometry unchanged.
+- [x] Add six isolated boundary-validation regression tests.
+- [ ] Add confidence scoring and richer candidate classification for ambiguous line-network loops.
 - [ ] Browser-test with real DXF files and verify performance on large drawings.
 
 **Current Stage 2 limitations:** This is a first-pass heuristic analyzer, not a complete architectural classifier. A closed chain is only a geometric loop, not proof of a room. Parallel pairs are only wall candidates; layer names are hints, not proof. Gap and intersection tolerances are drawing-unit based and will need calibration against real sample files. Analysis is read-only and does not modify imported elements.
 
 ### Stage 3 — Confirmed room model
 
-- [ ] Convert user-confirmed boundaries into editable parametric rooms.
+- [ ] Convert user-confirmed boundaries into editable parametric rooms (confirmation metadata is now available; conversion is not implemented yet).
 - [ ] Associate room dimensions, wall thickness, room labels and neighboring relationships.
 - [ ] Preserve the original imported geometry as a recoverable source/reference.
 - [ ] Keep unrecognized objects visible and report their status.
@@ -77,3 +80,17 @@ MONCAD must not silently distort neighboring rooms or silently discard unrecogni
 5. Preview geometry changes before applying them.
 6. Keep all development on `moncad-v5-development`; do not merge or deploy to `main` without explicit user approval.
 7. Do not mark browser behavior as tested until it has been tested in a real browser with representative drawings.
+
+
+### Stage 2 review increment — confirmed boundary candidates
+
+- [x] List imported closed DXF polylines as individual review candidates.
+- [x] Highlight a selected candidate on the drawing canvas without changing its geometry.
+- [x] Validate minimum vertex count, finite coordinates, distinct points and non-zero polygon area before allowing confirmation.
+- [x] Record explicit user confirmation as review metadata, with project history captured first.
+- [x] Keep candidate geometry as imported polygon data; do not silently convert it into a room.
+- [x] Add six isolated boundary validation tests.
+- [ ] Browser-test candidate highlighting and review against real DXF files.
+- [ ] Implement parametric room conversion only after confirming the target room model and geometry constraints.
+
+**Review increment limitations:** Only closed LWPOLYLINE candidates are presented. Closed chains inferred from separate LINE entities are not yet converted or offered as confirmable rooms. Validation is a basic structural check, not a full polygon self-intersection/topology test. Confirmation means “designer reviewed this boundary”, not “MONCAD has proven this is a room”.
