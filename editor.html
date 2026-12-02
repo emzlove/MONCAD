@@ -2564,7 +2564,7 @@ function handleCanvasPointerDown(event) {
     updateInspector();
     renderCanvas();
     setStatus(selectedElement && selectedElement.type === "wall" && selectedElement.roomId
-      ? (selectedElement.side + " wall selected — edit height or thickness in the inspector; connected corners are locked")
+      ? (selectedElement.side + " wall selected — edit properties or drag to move with connected corners")
       : (selectedElements.length > 1
         ? selectedElements.length + " objects selected — drag to move together"
         : (selectedElement ? (selectedElement.name || "Object") + " selected — drag to move" : "Nothing selected")));
@@ -2618,15 +2618,15 @@ function handleCanvasPointerMove(event) {
     var dy = point.y - dragState.lastY;
     if (dragState.wallSegment) {
       if(dx||dy){
-        var wallMove=applyRoomWallDisplacement(dragState.parentRoom,dragState.wallSegment.side,dx,dy);
-        if(wallMove.changed){
+        var wallMove=applyRoomWallDisplacement(dragState.parentRoom,dragState.wallSegment.side,dx,dy,function(){
           if(!dragState.historyRecorded){
             recordProjectHistory();
             dragState.historyRecorded=true;
           }
+        });
+        if(wallMove.changed){
           dragState.moved=true;
           dragState.lastX=point.x;dragState.lastY=point.y;
-          updateEstimate();
           renderCanvas();
         }else if(wallMove.message){
           setStatus(wallMove.message);
@@ -2838,7 +2838,7 @@ function moncadInverseRoomVector(room, vector) {
   return {x:x,y:y};
 }
 
-function applyRoomWallDisplacement(room, side, worldDx, worldDy) {
+function applyRoomWallDisplacement(room, side, worldDx, worldDy, beforeApply) {
   if(!room||room.type!=="room")return {changed:false,message:"Parent room is unavailable"};
   var local=moncadInverseRoomVector(room,{x:worldDx,y:worldDy});
   var x=Number(room.x)||0,y=Number(room.y)||0;
@@ -2855,6 +2855,7 @@ function applyRoomWallDisplacement(room, side, worldDx, worldDy) {
      nextWidth<minSize||nextHeight<minSize||nextWidth>maxSize||nextHeight>maxSize){
     return {changed:false,message:"Wall movement would create an invalid room size"};
   }
+  if(typeof beforeApply==="function")beforeApply();
   room.x=nextX;room.y=nextY;room.width=nextWidth;room.height=nextHeight;
   ensureRoomWallTopology(room);
   refreshRoomDimensionsForSource(room);
