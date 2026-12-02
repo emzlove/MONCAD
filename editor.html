@@ -2392,8 +2392,13 @@ function handleCanvasPointerDown(event) {
 
   if (geometryTool === "trim" || geometryTool === "extend") {
     var geometryHit = findElementAtPoint(point);
-    if (!geometryHit || !["line", "wall"].includes(geometryHit.type)) {
-      moncadSetAdvancedStatus("TRIM / EXTEND currently supports straight line and wall segments. Click a valid segment.");
+    var selectingGeometryBoundary = moncadPart11State.geometryModifyStage !== "target";
+    if (!geometryHit || (selectingGeometryBoundary
+        ? !["line", "wall", "arc"].includes(geometryHit.type)
+        : !["line", "wall"].includes(geometryHit.type))) {
+      moncadSetAdvancedStatus(selectingGeometryBoundary
+        ? "Select a straight line, wall, or circular arc as a boundary. The target must be a straight line or wall."
+        : "The current TRIM / EXTEND target must be a straight line or wall. Circular-arc targets are not enabled yet.");
       return;
     }
     if (moncadPart11State.geometryModifyStage !== "target") {
@@ -7627,32 +7632,60 @@ function moncadApplyLineBoundaryOperation(operation,boundaryItem,targetItem,clic
 function moncadApplyLineBoundaryOperations(operation,boundaryItems,targetItem,clickPoint) {
   var target=moncadGetEditableSegment(targetItem);
   if(!target||!Array.isArray(boundaryItems)||!boundaryItems.length)
-    return {changed:false,message:"Select at least one valid boundary and one target segment."};
+    return {changed:false,message:"Select at least one valid boundary and one straight target segment."};
   var dx=target.x2-target.x1,dy=target.y2-target.y1,len2=dx*dx+dy*dy;
   var clickT=((clickPoint.x-target.x1)*dx+(clickPoint.y-target.y1)*dy)/len2;
   var candidates=[];
   boundaryItems.forEach(function(item){
     if(!item||item===targetItem)return;
+    if(item.type==="arc"){
+      if(operation!=="trim")return;
+      moncadLineArcIntersections(targetItem,item,true).forEach(function(hit){
+        if(hit.t<=1e-7||hit.t>=1-1e-7)return;
+        if(clickT>hit.t+1e-5)candidates.push({item:item,t:hit.t,score:clickT-hit.t,side:"start",hit:hit});
+        else if(clickT<hit.t-1e-5)candidates.push({item:item,t:hit.t,score:hit.t-clickT,side:"end",hit:hit});
+      });
+      return;
+    }
     var boundary=moncadGetEditableSegment(item);
     if(!boundary)return;
-    var hit=operation==="trim"
-      ? moncadFiniteSegmentIntersection(target,boundary)
-      : moncadInfiniteLineFiniteSegmentIntersection(target,boundary);
-    if(!hit)return;
-    if(operation==="trim"){
-      if(hit.t<=1e-7||hit.t>=1-1e-7)return;
-      if(clickT>hit.t+1e-5)candidates.push({item:item,t:hit.t,score:clickT-hit.t,side:"start"});
-      else if(clickT<hit.t-1e-5)candidates.push({item:item,t:hit.t,score:hit.t-clickT,side:"end"});
-    } else {
-      var nearStart=Math.hypot(clickPoint.x-target.x1,clickPoint.y-target.y1)<=Math.hypot(clickPoint.x-target.x2,clickPoint.y-target.y2);
-      if(nearStart&&hit.t < -1e-7)candidates.push({item:item,t:hit.t,score:-hit.t});
-      if(!nearStart&&hit.t > 1+1e-7)candidates.push({item:item,t:hit.t,score:hit.t-1});
-    }
+    var hits=operation==="trim"
+      ?[moncadFiniteSegmentIntersection(target,boundary)].filter(Boolean)
+      :[moncadInfiniteLineFiniteSegmentIntersection(target,boundary)].filter(Boolean);
+    hits.forEach(function(hit){
+      if(operation==="trim"){
+        if(hit.t<=1e-7||hit.t>=1-1e-7)return;
+        if(clickT>hit.t+1e-5)candidates.push({item:item,t:hit.t,score:clickT-hit.t,side:"start",hit:hit});
+        else if(clickT<hit.t-1e-5)candidates.push({item:item,t:hit.t,score:hit.t-clickT,side:"end",hit:hit});
+      } else {
+        var nearStart=Math.hypot(clickPoint.x-target.x1,clickPoint.y-target.y1)<=Math.hypot(clickPoint.x-target.x2,clickPoint.y-target.y2);
+        if(nearStart&&hit.t < -1e-7)candidates.push({item:item,t:hit.t,score:-hit.t,hit:hit});
+        if(!nearStart&&hit.t > 1+1e-7)candidates.push({item:item,t:hit.t,score:hit.t-1,hit:hit});
+      }
+    });
   });
-  if(!candidates.length)return {changed:false,message:"None of the selected boundaries intersects the required target side."};
+  if(!candidates.length)
+    return {changed:false,message:operation==="extend"
+      ?"None of the selected straight boundaries intersects the required target side. ARC boundaries are currently supported for TRIM only."
+      :"None of the selected boundaries intersects the clicked-away side of the straight target."};
   candidates.sort(function(a,b){return a.score-b.score;});
-  var result=moncadApplyLineBoundaryOperation(operation,candidates[0].item,targetItem,clickPoint);
-  if(result.changed){result.boundary=candidates[0].item;result.boundaryParameter=candidates[0].t;}
+  var chosen=candidates[0],result;
+  if(chosen.item.type==="arc"&&operation==="trim"){
+    var trimmed=Object.assign({},targetItem),hit=chosen.hit;
+    if(chosen.side==="start"){
+      trimmed.x=target.x1;trimmed.y=target.y1;
+      if(Number.isFinite(Number(trimmed.x2))){trimmed.x2=hit.x;trimmed.y2=hit.y;}
+      else {trimmed.width=hit.x-target.x1;trimmed.height=hit.y-target.y1;}
+    }else{
+      trimmed.x=hit.x;trimmed.y=hit.y;
+      if(Number.isFinite(Number(trimmed.x2))){trimmed.x2=target.x2;trimmed.y2=target.y2;}
+      else {trimmed.width=target.x2-hit.x;trimmed.height=target.y2-hit.y;}
+    }
+    result={changed:true,replacement:trimmed};
+  }else{
+    result=moncadApplyLineBoundaryOperation(operation,chosen.item,targetItem,clickPoint);
+  }
+  if(result.changed){result.boundary=chosen.item;result.boundaryParameter=chosen.t;}
   return result;
 }
 
