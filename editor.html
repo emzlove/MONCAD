@@ -9420,127 +9420,7 @@ function moncadPrintDrawingSheet() {
     "</div>" +
 
     "<script>window.onload=function(){window.print();};<\/script>" +
-    "
-<!-- MONCAD POLYGON / VERTEX GEOMETRY TRANSFORMS -->
-<script id="moncad-polygon-vertex-transform-v1">
-(function () {
-  function getVertexArray(item) {
-    if (!item) return null;
-    if (Array.isArray(item.points) && item.points.length >= 3) return { key: "points", value: item.points };
-    if (Array.isArray(item.vertices) && item.vertices.length >= 3) return { key: "vertices", value: item.vertices };
-    return null;
-  }
-
-  function updateVertexBounds(item, points) {
-    var xs = points.map(function (p) { return Number(p.x); });
-    var ys = points.map(function (p) { return Number(p.y); });
-    if (!xs.concat(ys).every(Number.isFinite)) return false;
-    var minX = Math.min.apply(null, xs), maxX = Math.max.apply(null, xs);
-    var minY = Math.min.apply(null, ys), maxY = Math.max.apply(null, ys);
-    item.x = minX;
-    item.y = minY;
-    item.width = maxX - minX;
-    item.height = maxY - minY;
-    /* Geometry is now stored in world coordinates, not as a deferred transform. */
-    item.rotation = 0;
-    item.mirrorX = false;
-    return true;
-  }
-
-  function transformVertexObject(item, mode, value) {
-    if (!item || (item.type !== "polygon" && !Array.isArray(item.vertices))) return false;
-    var collection = getVertexArray(item);
-    if (!collection) return false;
-    var points = collection.value;
-    if (!points.every(function (p) {
-      return p && Number.isFinite(Number(p.x)) && Number.isFinite(Number(p.y));
-    })) return false;
-
-    var xs = points.map(function (p) { return Number(p.x); });
-    var ys = points.map(function (p) { return Number(p.y); });
-    var minX = Math.min.apply(null, xs), maxX = Math.max.apply(null, xs);
-    var minY = Math.min.apply(null, ys), maxY = Math.max.apply(null, ys);
-    var cx = (minX + maxX) / 2, cy = (minY + maxY) / 2;
-    var angle = Number(value) * Math.PI / 180;
-    var factor = Number(value);
-
-    var transformed = points.map(function (p) {
-      var x = Number(p.x), y = Number(p.y), dx = x - cx, dy = y - cy;
-      if (mode === "move") return { x: x + 20, y: y + 20 };
-      if (mode === "mirror") return { x: 2 * cx - x, y: y };
-      if (mode === "rotate") return {
-        x: cx + dx * Math.cos(angle) - dy * Math.sin(angle),
-        y: cy + dx * Math.sin(angle) + dy * Math.cos(angle)
-      };
-      if (mode === "scale") return {
-        x: cx + dx * factor,
-        y: cy + dy * factor
-      };
-      return null;
-    });
-    if (!transformed.every(function (p) {
-      return p && Number.isFinite(p.x) && Number.isFinite(p.y);
-    })) return false;
-
-    item[collection.key] = transformed;
-    if (!updateVertexBounds(item, transformed)) return false;
-    if (typeof refreshDimensionsForSource === "function") {
-      refreshDimensionsForSource(item);
-    }
-    return true;
-  }
-
-  var previousMove = moncadMoveSelected;
-  var previousRotate = moncadRotateSelected;
-  var previousScale = moncadScaleSelected;
-  var previousMirror = moncadMirrorSelected;
-
-  moncadMoveSelected = function () {
-    if (transformVertexObject(selectedElement, "move")) {
-      moncadSetAdvancedStatus("Polygon vertices moved 20 drawing units diagonally; bounds and linked dimensions refreshed.");
-      return;
-    }
-    return previousMove();
-  };
-
-  moncadRotateSelected = function () {
-    var input = document.getElementById("moncadRotateAngle");
-    var degrees = input ? Number(input.value) : 90;
-    if (!Number.isFinite(degrees)) degrees = 90;
-    if (transformVertexObject(selectedElement, "rotate", degrees)) {
-      moncadSetAdvancedStatus("Polygon rotated " + degrees + " degrees about its bounding-box centre; linked dimensions refreshed.");
-      return;
-    }
-    return previousRotate();
-  };
-
-  moncadScaleSelected = function () {
-    var input = document.getElementById("moncadScaleFactor");
-    var factor = input ? Number(input.value) : 1.2;
-    if (!Number.isFinite(factor) || factor <= 0) {
-      moncadSetAdvancedStatus("Scale factor must be greater than zero.");
-      return;
-    }
-    if (transformVertexObject(selectedElement, "scale", factor)) {
-      moncadSetAdvancedStatus("Polygon scaled by " + factor + " about its bounding-box centre; linked dimensions refreshed.");
-      return;
-    }
-    return previousScale();
-  };
-
-  moncadMirrorSelected = function () {
-    if (transformVertexObject(selectedElement, "mirror")) {
-      moncadSetAdvancedStatus("Polygon mirrored across its vertical centreline; bounds and linked dimensions refreshed.");
-      return;
-    }
-    return previousMirror();
-  };
-
-  window.moncadTransformVertexObject = transformVertexObject;
-})();
-</script>
-
-</body></html>";
+    "</body></html>";
 
   printWindow.document.open();
   printWindow.document.write(html);
@@ -23562,6 +23442,126 @@ moncad30BuildWorkspace();
     return originalMirror();
   };
   window.moncadTransformStraightSegment = moncadTransformStraightSegment;
+})();
+</script>
+
+
+
+<script id="moncad-polygon-vertex-transform-v1">
+(function () {
+  function getVertexArray(item) {
+    if (!item) return null;
+    if (Array.isArray(item.points) && item.points.length >= 3) return { key: "points", value: item.points };
+    if (Array.isArray(item.vertices) && item.vertices.length >= 3) return { key: "vertices", value: item.vertices };
+    return null;
+  }
+
+  function updateVertexBounds(item, points) {
+    var xs = points.map(function (p) { return Number(p.x); });
+    var ys = points.map(function (p) { return Number(p.y); });
+    if (!xs.concat(ys).every(Number.isFinite)) return false;
+    var minX = Math.min.apply(null, xs), maxX = Math.max.apply(null, xs);
+    var minY = Math.min.apply(null, ys), maxY = Math.max.apply(null, ys);
+    item.x = minX;
+    item.y = minY;
+    item.width = maxX - minX;
+    item.height = maxY - minY;
+    /* Geometry is now stored in world coordinates, not as a deferred transform. */
+    item.rotation = 0;
+    item.mirrorX = false;
+    return true;
+  }
+
+  function transformVertexObject(item, mode, value) {
+    if (!item || (item.type !== "polygon" && !Array.isArray(item.vertices))) return false;
+    var collection = getVertexArray(item);
+    if (!collection) return false;
+    var points = collection.value;
+    if (!points.every(function (p) {
+      return p && Number.isFinite(Number(p.x)) && Number.isFinite(Number(p.y));
+    })) return false;
+
+    var xs = points.map(function (p) { return Number(p.x); });
+    var ys = points.map(function (p) { return Number(p.y); });
+    var minX = Math.min.apply(null, xs), maxX = Math.max.apply(null, xs);
+    var minY = Math.min.apply(null, ys), maxY = Math.max.apply(null, ys);
+    var cx = (minX + maxX) / 2, cy = (minY + maxY) / 2;
+    var angle = Number(value) * Math.PI / 180;
+    var factor = Number(value);
+
+    var transformed = points.map(function (p) {
+      var x = Number(p.x), y = Number(p.y), dx = x - cx, dy = y - cy;
+      if (mode === "move") return { x: x + 20, y: y + 20 };
+      if (mode === "mirror") return { x: 2 * cx - x, y: y };
+      if (mode === "rotate") return {
+        x: cx + dx * Math.cos(angle) - dy * Math.sin(angle),
+        y: cy + dx * Math.sin(angle) + dy * Math.cos(angle)
+      };
+      if (mode === "scale") return {
+        x: cx + dx * factor,
+        y: cy + dy * factor
+      };
+      return null;
+    });
+    if (!transformed.every(function (p) {
+      return p && Number.isFinite(p.x) && Number.isFinite(p.y);
+    })) return false;
+
+    item[collection.key] = transformed;
+    if (!updateVertexBounds(item, transformed)) return false;
+    if (typeof refreshDimensionsForSource === "function") {
+      refreshDimensionsForSource(item);
+    }
+    return true;
+  }
+
+  var previousMove = moncadMoveSelected;
+  var previousRotate = moncadRotateSelected;
+  var previousScale = moncadScaleSelected;
+  var previousMirror = moncadMirrorSelected;
+
+  moncadMoveSelected = function () {
+    if (transformVertexObject(selectedElement, "move")) {
+      moncadSetAdvancedStatus("Polygon vertices moved 20 drawing units diagonally; bounds and linked dimensions refreshed.");
+      return;
+    }
+    return previousMove();
+  };
+
+  moncadRotateSelected = function () {
+    var input = document.getElementById("moncadRotateAngle");
+    var degrees = input ? Number(input.value) : 90;
+    if (!Number.isFinite(degrees)) degrees = 90;
+    if (transformVertexObject(selectedElement, "rotate", degrees)) {
+      moncadSetAdvancedStatus("Polygon rotated " + degrees + " degrees about its bounding-box centre; linked dimensions refreshed.");
+      return;
+    }
+    return previousRotate();
+  };
+
+  moncadScaleSelected = function () {
+    var input = document.getElementById("moncadScaleFactor");
+    var factor = input ? Number(input.value) : 1.2;
+    if (!Number.isFinite(factor) || factor <= 0) {
+      moncadSetAdvancedStatus("Scale factor must be greater than zero.");
+      return;
+    }
+    if (transformVertexObject(selectedElement, "scale", factor)) {
+      moncadSetAdvancedStatus("Polygon scaled by " + factor + " about its bounding-box centre; linked dimensions refreshed.");
+      return;
+    }
+    return previousScale();
+  };
+
+  moncadMirrorSelected = function () {
+    if (transformVertexObject(selectedElement, "mirror")) {
+      moncadSetAdvancedStatus("Polygon mirrored across its vertical centreline; bounds and linked dimensions refreshed.");
+      return;
+    }
+    return previousMirror();
+  };
+
+  window.moncadTransformVertexObject = transformVertexObject;
 })();
 </script>
 
