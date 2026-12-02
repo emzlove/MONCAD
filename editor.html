@@ -1431,6 +1431,8 @@ function drawElement(element) {
   }
 
   else if (element.type === "room") {
+    if (element.moncadTopologyOnly) { /* Geometry host only: shared partitions are drawn once as plan walls. */ }
+    else {
     /* Draw each connected wall as a filled footprint. Adjacent footprints
        overlap at their shared joints so no open pixel seams appear. */
     var roomSegments = ensureRoomWallTopology(element);
@@ -1467,6 +1469,7 @@ function drawElement(element) {
       }
     });
     ctx.restore();
+    }
   }
 
   else if (element.type === "circle") {
@@ -8763,24 +8766,29 @@ function moncadApplyModifyTool() {
 function moncadMoveSelected() {
   var item = selectedElement;
   var offset = 20;
-
+  if (item && item.moncadPlanGroupId) {
+    var groupId=item.moncadPlanGroupId;
+    var movedRooms=[];
+    elements.forEach(function(member){
+      if(!member||member.moncadPlanGroupId!==groupId)return;
+      if(member.type==="dimension"&&member.roomId)return;
+      if(Number.isFinite(Number(member.x)))member.x=Number(member.x)+offset;
+      if(Number.isFinite(Number(member.y)))member.y=Number(member.y)+offset;
+      if(Number.isFinite(Number(member.x2)))member.x2=Number(member.x2)+offset;
+      if(Number.isFinite(Number(member.y2)))member.y2=Number(member.y2)+offset;
+      if(Array.isArray(member.points))member.points.forEach(function(point){point.x+=offset;point.y+=offset;});
+      if(member.startPoint&&member.endPoint&&member.controlPoint)[member.startPoint,member.endPoint,member.controlPoint].forEach(function(point){point.x+=offset;point.y+=offset;});
+      if(member.type==="room")movedRooms.push(member);
+      if(member.type==="dimension"&&!member.roomId){member.x1+=offset;member.y1+=offset;member.x2+=offset;member.y2+=offset;}
+    });
+    movedRooms.forEach(function(room){if(typeof ensureRoomWallTopology==="function")ensureRoomWallTopology(room);if(typeof refreshRoomDimensionsForSource==="function")refreshRoomDimensionsForSource(room);});
+    moncadSetAdvancedStatus("Complete Smart House plan moved together, including rooms, partitions, furniture and dimensions.");
+    return;
+  }
   item.x = (Number(item.x) || 0) + offset;
   item.y = (Number(item.y) || 0) + offset;
-
-  if (Array.isArray(item.points)) {
-    item.points.forEach(function(point) {
-      point.x += offset;
-      point.y += offset;
-    });
-  }
-
-  if (item.startPoint && item.endPoint && item.controlPoint) {
-    [item.startPoint, item.endPoint, item.controlPoint].forEach(function(point) {
-      point.x += offset;
-      point.y += offset;
-    });
-  }
-
+  if (Array.isArray(item.points)) item.points.forEach(function(point) { point.x += offset; point.y += offset; });
+  if (item.startPoint && item.endPoint && item.controlPoint) [item.startPoint,item.endPoint,item.controlPoint].forEach(function(point){point.x+=offset;point.y+=offset;});
   moncadSetAdvancedStatus("Object moved 20 drawing units diagonally.");
 }
 
@@ -25347,12 +25355,14 @@ function autoSpot(r){var xs=[0],ys=[0];placements.forEach(function(p){xs.push(p.
 for(var i=0;i<rooms.length;i++){var r=rooms[i],x=0,y=0;if(r.length>usableL||r.depth>usableD){report.textContent=r.name+" is larger than the usable building area ("+usableL.toFixed(2)+" × "+usableD.toFixed(2)+" m). Adjust dimensions; MONCAD will not resize it.";return;}if(r.placement==="top-right")x=usableL-r.length;else if(r.placement==="bottom-left")y=usableD-r.depth;else if(r.placement==="bottom-right"){x=usableL-r.length;y=usableD-r.depth;}else if(r.placement==="center"){x=(usableL-r.length)/2;y=(usableD-r.depth)/2;}else if(r.placement==="custom"){x=r.x;y=r.y;}else{var spot=autoSpot(r);if(!spot){report.textContent="No non-overlapping space remains for "+r.name+". Change its placement or adjust the building/room dimensions.";return;}x=spot.x;y=spot.y;}if(!Number.isFinite(x)||!Number.isFinite(y)||x<0||y<0||x+r.length>usableL+1e-8||y+r.depth>usableD+1e-8){report.textContent=r.name+" is outside the usable building boundary. Check its placement coordinates.";return;}if(overlaps(x,y,r)){report.textContent=r.name+" overlaps another room. Choose a different placement or adjust its X/Y coordinates.";return;}placements.push({room:r,x:x,y:y});}
 if(typeof recordProjectHistory==="function")recordProjectHistory();
 elements.length=0;selectedElement=null;selectedElements=[];roomCounter=0;
-var chosenWallColor=wallColorSelect?wallColorSelect.value:"default";chosenWallColor=chosenWallColor==="default"?"#416991":chosenWallColor;window.moncadSelectedWallColor=chosenWallColor;if(typeof moncadViewState!=="undefined")moncadViewState.wallColor=chosenWallColor;var ox=100,oy=100,px=SCALE,shell={id:"room-"+Date.now()+"-building",type:"room",name:"Building Boundary",x:ox,y:oy,width:L*px,height:W*px,wallHeight:H,wallThickness:ext,wallThicknessMetres:ext,rotation:0,area:L*W,labelVisible:false,color:chosenWallColor==="none"?"#d9e3ef":chosenWallColor,moncadWallColor:chosenWallColor,moncadGeneratedShell:true};
+var chosenWallColor=wallColorSelect?wallColorSelect.value:"default";chosenWallColor=chosenWallColor==="default"?"#416991":chosenWallColor;window.moncadSelectedWallColor=chosenWallColor;if(typeof moncadViewState!=="undefined")moncadViewState.wallColor=chosenWallColor;var planGroupId="smart-house-plan-"+Date.now(),ox=100,oy=100,px=SCALE,shell={id:"room-"+Date.now()+"-building",type:"room",name:"Building Boundary",x:ox,y:oy,width:L*px,height:W*px,wallHeight:H,wallThickness:ext,wallThicknessMetres:ext,rotation:0,area:L*W,labelVisible:false,color:chosenWallColor==="none"?"#d9e3ef":chosenWallColor,moncadWallColor:chosenWallColor,moncadGeneratedShell:true};
 ensureRoomWallTopology(shell);elements.push(shell);roomCounter=1;if(typeof addDimensionsForRoom==="function")addDimensionsForRoom(shell);
 var sx=ox+margin*px,sy=oy+margin*px,lineBuckets={};
-placements.forEach(function(p){var x=sx+p.x*px,y=sy+p.y*px,w=p.room.length*px,h=p.room.depth*px,edges=[{x1:x,y1:y,x2:x+w,y2:y},{x1:x+w,y1:y,x2:x+w,y2:y+h},{x1:x+w,y1:y+h,x2:x,y2:y+h},{x1:x,y1:y+h,x2:x,y2:y}];edges.forEach(function(e){var eps=.5,onBoundary=(Math.abs(e.x1-sx)<eps&&Math.abs(e.x2-sx)<eps)||(Math.abs(e.x1-(sx+usableL*px))<eps&&Math.abs(e.x2-(sx+usableL*px))<eps)||(Math.abs(e.y1-sy)<eps&&Math.abs(e.y2-sy)<eps)||(Math.abs(e.y1-(sy+usableD*px))<eps&&Math.abs(e.y2-(sy+usableD*px))<eps);if(onBoundary)return;var horizontal=Math.abs(e.y2-e.y1)<eps,key=(horizontal?"H:":"V:")+Math.round(horizontal?e.y1:e.x1),lo=horizontal?Math.min(e.x1,e.x2):Math.min(e.y1,e.y2),hi=horizontal?Math.max(e.x1,e.x2):Math.max(e.y1,e.y2);if(!lineBuckets[key])lineBuckets[key]={horizontal:horizontal,fixed:horizontal?e.y1:e.x1,intervals:[]};lineBuckets[key].intervals.push([lo,hi]);});elements.push({id:"room-label-"+Date.now()+"-"+Math.random().toString(36).slice(2,7),type:"roomLabel",name:p.room.name,area:p.room.length*p.room.depth,x:x,y:y,width:w,height:h,moncadGenerated:true});});
+placements.forEach(function(p){var x=sx+p.x*px,y=sy+p.y*px,w=p.room.length*px,h=p.room.depth*px,roomObject={id:"generated-room-"+Date.now()+"-"+Math.random().toString(36).slice(2,7),type:"room",name:p.room.name,x:x,y:y,width:w,height:h,wallHeight:H,wallThickness:part,wallThicknessMetres:part,rotation:0,area:p.room.length*p.room.depth,color:chosenWallColor==="none"?"#d9e3ef":chosenWallColor,moncadWallColor:chosenWallColor,moncadGeneratedRoom:true,moncadTopologyOnly:true};ensureRoomWallTopology(roomObject);elements.push(roomObject);if(typeof addDimensionsForRoom==="function")addDimensionsForRoom(roomObject);var edges=[{x1:x,y1:y,x2:x+w,y2:y},{x1:x+w,y1:y,x2:x+w,y2:y+h},{x1:x+w,y1:y+h,x2:x,y2:y+h},{x1:x,y1:y+h,x2:x,y2:y}];edges.forEach(function(e){var eps=.5,onBoundary=(Math.abs(e.x1-sx)<eps&&Math.abs(e.x2-sx)<eps)||(Math.abs(e.x1-(sx+usableL*px))<eps&&Math.abs(e.x2-(sx+usableL*px))<eps)||(Math.abs(e.y1-sy)<eps&&Math.abs(e.y2-sy)<eps)||(Math.abs(e.y1-(sy+usableD*px))<eps&&Math.abs(e.y2-(sy+usableD*px))<eps);if(onBoundary)return;var horizontal=Math.abs(e.y2-e.y1)<eps,key=(horizontal?"H:":"V:")+Math.round(horizontal?e.y1:e.x1),lo=horizontal?Math.min(e.x1,e.x2):Math.min(e.y1,e.y2),hi=horizontal?Math.max(e.x1,e.x2):Math.max(e.y1,e.y2);if(!lineBuckets[key])lineBuckets[key]={horizontal:horizontal,fixed:horizontal?e.y1:e.x1,intervals:[]};lineBuckets[key].intervals.push([lo,hi]);});elements.push({id:"room-label-"+Date.now()+"-"+Math.random().toString(36).slice(2,7),type:"roomLabel",name:p.room.name,area:p.room.length*p.room.depth,roomId:roomObject.id,x:x,y:y,width:w,height:h,moncadGenerated:true});});
 var partitionSegments=[];Object.keys(lineBuckets).forEach(function(k){var bucket=lineBuckets[k],list=bucket.intervals.sort(function(a,b){return a[0]-b[0];}),merged=[];list.forEach(function(v){var last=merged[merged.length-1];if(last&&v[0]<=last[1]+.5)last[1]=Math.max(last[1],v[1]);else merged.push(v.slice());});merged.forEach(function(v){partitionSegments.push(bucket.horizontal?{x1:v[0],y1:bucket.fixed,x2:v[1],y2:bucket.fixed}:{x1:bucket.fixed,y1:v[0],x2:bucket.fixed,y2:v[1]});});});
 partitionSegments.forEach(function(e){elements.push({id:"partition-"+Date.now()+"-"+Math.random().toString(36).slice(2,7),type:"wall",name:"Generated partition wall",x:e.x1,y:e.y1,x2:e.x2,y2:e.y2,lineGap:part*px,wallThickness:part,wallHeight:H,moncadGeneratedPartition:true,layer:"Walls"});});
+/* All generated objects share one move group, including room dimensions and hosted components. */
+elements.forEach(function(item){if(item)item.moncadPlanGroupId=planGroupId;});
 var warnings=[],furnitureCount=0;placements.forEach(function(p){furnitureCount+=placeFurniture(p.room,sx+p.x*px,sy+p.y*px,warnings);});
 selectedElement=shell;selectedElements=[shell];if(typeof updateInspector==="function")updateInspector();if(typeof renderCanvas==="function")renderCanvas();if(typeof updateEstimate==="function")updateEstimate();modal.classList.remove("is-open");setStatus("Smart House Builder generated "+rooms.length+" rooms. Review the layout and dimensions before construction.");
 report.textContent="Generated successfully.\nBuilding: "+L.toFixed(2)+" × "+W.toFixed(2)+" m ("+(L*W).toFixed(2)+" m²)\nRooms: "+rooms.length+"\nPartition segments: "+partitionSegments.length+"\nFurniture placed: "+furnitureCount+(warnings.length?"\n\nReview notes:\n• "+warnings.join("\n• "):"");
