@@ -24451,6 +24451,74 @@ moncad30BuildWorkspace();
   var highlighted=null;
   window.moncadGetSelectedBoundary=function(){return selected;};
 
+  function getRectangularBoundary(item){
+    if(!item||item.type!=="polygon"||!Array.isArray(item.points)||item.points.length!==4)return null;
+    var pts=item.points.map(function(p){return {x:Number(p.x),y:Number(p.y)};});
+    if(pts.some(function(p){return !Number.isFinite(p.x)||!Number.isFinite(p.y);}))return null;
+    var minX=Math.min.apply(null,pts.map(function(p){return p.x;}));
+    var maxX=Math.max.apply(null,pts.map(function(p){return p.x;}));
+    var minY=Math.min.apply(null,pts.map(function(p){return p.y;}));
+    var maxY=Math.max.apply(null,pts.map(function(p){return p.y;}));
+    var tolerance=0.01;
+    var corners=[[minX,minY],[maxX,minY],[maxX,maxY],[minX,maxY]];
+    var matches=pts.every(function(p){
+      return corners.some(function(c){return Math.abs(p.x-c[0])<=tolerance&&Math.abs(p.y-c[1])<=tolerance;});
+    });
+    var unique=corners.every(function(c){
+      return pts.some(function(p){return Math.abs(p.x-c[0])<=tolerance&&Math.abs(p.y-c[1])<=tolerance;});
+    });
+    if(!matches||!unique||maxX-minX<0.001||maxY-minY<0.001)return null;
+    return {x:minX,y:minY,width:maxX-minX,height:maxY-minY};
+  }
+
+  var convertButton=document.createElement("button");
+  convertButton.type="button";convertButton.className="fullbtn primary";
+  convertButton.textContent="Convert Confirmed Rectangle to Editable Room";
+  convertButton.disabled=true;
+  section.appendChild(convertButton);
+
+  function updateConvertButton(){
+    var rect=getRectangularBoundary(selected);
+    convertButton.disabled=!selected||selected.boundaryReviewStatus!=="confirmed"||!rect||
+      !!selected.convertedRoomId;
+    if(selected&&selected.convertedRoomId)convertButton.textContent="Already Converted to MONCAD Room";
+    else convertButton.textContent="Convert Confirmed Rectangle to Editable Room";
+  }
+  convertButton.addEventListener("click",function(){
+    if(!selected||elements.indexOf(selected)<0||selected.boundaryReviewStatus!=="confirmed")return;
+    if(selected.convertedRoomId){detail.textContent="This DXF boundary has already been converted to a MONCAD room.";return;}
+    var rect=getRectangularBoundary(selected);
+    if(!rect){detail.textContent="Conversion is currently limited to clean four-corner rectangular boundaries. This outline remains imported and unchanged.";return;}
+    var lengthMetres=rect.width/SCALE,widthMetres=rect.height/SCALE;
+    if(!Number.isFinite(lengthMetres)||!Number.isFinite(widthMetres)||lengthMetres<0.1||widthMetres<0.1||lengthMetres>500||widthMetres>500){
+      detail.textContent="This boundary has dimensions outside the supported room range (0.1–500 m). The imported outline remains unchanged.";
+      return;
+    }
+    if(typeof recordProjectHistory==="function")recordProjectHistory();
+    roomCounter++;
+    var room={
+      id:"room-from-dxf-"+Date.now()+"-"+roomCounter,
+      type:"room",
+      name:"Imported Room "+roomCounter,
+      x:rect.x,y:rect.y,width:rect.width,height:rect.height,
+      wallHeight:3,wallThickness:0.15,wallThicknessMetres:0.15,
+      rotation:0,area:lengthMetres*widthMetres,
+      sourceBoundaryId:selected.id,
+      importedFrom:"DXF"
+    };
+    selected.convertedRoomId=room.id;
+    elements.push(room);
+    selectedElement=room;
+    selectedElements=[room];
+    if(typeof addDimensionsForRoom==="function")addDimensionsForRoom(room);
+    if(typeof updateInspector==="function")updateInspector();
+    if(typeof updateEstimate==="function")updateEstimate();
+    if(typeof renderCanvas==="function")renderCanvas();
+    detail.textContent="Converted to an editable MONCAD room ("+lengthMetres.toFixed(3)+" m × "+widthMetres.toFixed(3)+" m). The original DXF boundary is retained as source geometry. Default wall height is 3 m and wall thickness is 0.15 m; edit these in the room properties.";
+    if(typeof setStatus==="function")setStatus("DXF rectangle converted to editable MONCAD room. Source boundary retained.");
+    updateConvertButton();
+  });
+
   function candidates(){
     return elements.filter(function(e){
       return e&&e.candidateRoomBoundary===true&&e.type==="polygon"&&Array.isArray(e.points);
@@ -24502,6 +24570,7 @@ moncad30BuildWorkspace();
       " · layer "+String(item.layer||"0")+
       (item.boundaryReviewStatus==="confirmed"?" · previously confirmed":item.boundaryReviewStatus==="rejected"?" · previously rejected":" · not yet reviewed");
     confirmButton.disabled=!info.valid;
+    updateConvertButton();
     if(typeof renderCanvas==="function")renderCanvas();
     if(typeof setStatus==="function")setStatus("Reviewing boundary candidate "+(index+1)+". Check the highlighted outline before confirming.");
   }
@@ -24536,6 +24605,7 @@ moncad30BuildWorkspace();
     };
   }
   window.moncadValidateRoomBoundary=polygonInfo;
+  window.moncadGetRectangularBoundary=getRectangularBoundary;
   window.moncadRunBoundaryReviewTests=function(){
     var valid={type:"polygon",points:[{x:0,y:0},{x:100,y:0},{x:100,y:80},{x:0,y:80}]};
     var tooFew={type:"polygon",points:[{x:0,y:0},{x:1,y:1}]};
@@ -24548,6 +24618,8 @@ moncad30BuildWorkspace();
       ["Too-few-vertices outline rejected",!b.valid],
       ["Zero-area outline rejected",!c.valid],
       ["Non-finite coordinates rejected",!d.valid],
+      ["Four-corner rectangle recognized",!!getRectangularBoundary(valid)],
+      ["Irregular polygon is not treated as rectangle",!getRectangularBoundary({type:"polygon",points:[{x:0,y:0},{x:100,y:0},{x:70,y:80},{x:0,y:80}]})],
       ["Review metadata does not change polygon points",JSON.stringify(valid.points)===JSON.stringify([{x:0,y:0},{x:100,y:0},{x:100,y:80},{x:0,y:80}])]
     ];
     return {passed:tests.filter(function(t){return t[1];}).length,failed:tests.filter(function(t){return !t[1];}).length,tests:tests};
