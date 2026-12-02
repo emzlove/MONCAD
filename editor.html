@@ -25252,7 +25252,7 @@ moncad30BuildWorkspace();
 (function(){
   "use strict";
   var panel=document.getElementById("moncadFloorPlanImport");
-  if(!panel||!window.canvas||!window.ctx||typeof drawGrid!=="function")return;
+  if(!panel||typeof canvas==="undefined"||typeof ctx==="undefined"||typeof drawGrid!=="function")return;
   var section=document.createElement("div");
   section.id="moncadPdfReferenceImport";
   section.style.cssText="margin-top:14px;padding-top:12px;border-top:1px solid #53647a;";
