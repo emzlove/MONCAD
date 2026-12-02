@@ -25321,6 +25321,53 @@ moncad30BuildWorkspace();
     status.textContent="PDF reference placed: "+pdfName+" · page "+pageNumber+" · width "+metres+" m · aspect ratio preserved. Existing CAD objects remain in place.";
     return true;
   }
+
+  function extractEditablePdfGeometry(page,pageViewport){
+    return Promise.all([page.getOperatorList(),page.getTextContent({normalizeWhitespace:true})]).then(function(results){
+      var operatorList=results[0],textContent=results[1],ops=window.pdfjsLib.OPS||{},names={};
+      Object.keys(ops).forEach(function(key){names[ops[key]]=key;});
+      var ctm=[1,0,0,1,0,0],stack=[],segments=[],maxSegments=30000;
+      function multiply(a,b){return [a[0]*b[0]+a[2]*b[1],a[1]*b[0]+a[3]*b[1],a[0]*b[2]+a[2]*b[3],a[1]*b[2]+a[3]*b[3],a[0]*b[4]+a[2]*b[5]+a[4],a[1]*b[4]+a[3]*b[5]+a[5]];}
+      function point(x,y){var px=ctm[0]*x+ctm[2]*y+ctm[4],py=ctm[1]*x+ctm[3]*y+ctm[5],v=pageViewport.convertToViewportPoint(px,py);return {x:v[0],y:v[1]};}
+      function add(a,b){if(!a||!b||segments.length>=maxSegments)return;if(Math.hypot(b.x-a.x,b.y-a.y)>0.05)segments.push({a:a,b:b});}
+      function cubic(p0,p1,p2,p3,t){var u=1-t;return {x:u*u*u*p0.x+3*u*u*t*p1.x+3*u*t*t*p2.x+t*t*t*p3.x,y:u*u*u*p0.y+3*u*u*t*p1.y+3*u*t*t*p2.y+t*t*t*p3.y};}
+      (operatorList.fnArray||[]).forEach(function(code,index){
+        var name=names[code]||"",args=operatorList.argsArray[index]||[];
+        if(name==="save"){stack.push(ctm.slice());return;}
+        if(name==="restore"){if(stack.length)ctm=stack.pop();return;}
+        if(name==="transform"&&args.length>=6){var m=args.slice(0,6).map(Number);if(m.every(Number.isFinite))ctm=multiply(ctm,m);return;}
+        if(name!=="constructPath")return;
+        var commands=args[0]||[],coords=args[1]||[],cursor=0,current=null,pathStart=null;
+        for(var p=0;p<commands.length;p++){
+          var op=commands[p]|0;
+          if(op===ops.moveTo){var mx=Number(coords[cursor++]),my=Number(coords[cursor++]);current=Number.isFinite(mx)&&Number.isFinite(my)?{x:mx,y:my}:null;pathStart=current;
+          }else if(op===ops.lineTo){var lx=Number(coords[cursor++]),ly=Number(coords[cursor++]),next=Number.isFinite(lx)&&Number.isFinite(ly)?{x:lx,y:ly}:null;if(current&&next)add(point(current.x,current.y),point(next.x,next.y));current=next;
+          }else if(op===ops.curveTo){var c1={x:Number(coords[cursor++]),y:Number(coords[cursor++])},c2={x:Number(coords[cursor++]),y:Number(coords[cursor++])},end={x:Number(coords[cursor++]),y:Number(coords[cursor++])};if(current&&[c1.x,c1.y,c2.x,c2.y,end.x,end.y].every(Number.isFinite)){var prev=point(current.x,current.y);for(var step=1;step<=10;step++){var raw=cubic(current,c1,c2,end,step/10),mapped=point(raw.x,raw.y);add(prev,mapped);prev=mapped;}}current=end;
+          }else if(op===ops.curveTo2||op===ops.curveTo3){var q1={x:Number(coords[cursor++]),y:Number(coords[cursor++])},q2={x:Number(coords[cursor++]),y:Number(coords[cursor++])};if(current&&[q1.x,q1.y,q2.x,q2.y].every(Number.isFinite)){var control1=op===ops.curveTo2?current:q1,control2=op===ops.curveTo2?q1:q2,prev2=point(current.x,current.y);for(var step2=1;step2<=10;step2++){var raw2=cubic(current,control1,control2,q2,step2/10),mapped2=point(raw2.x,raw2.y);add(prev2,mapped2);prev2=mapped2;}}current=q2;
+          }else if(op===ops.closePath){if(current&&pathStart)add(point(current.x,current.y),point(pathStart.x,pathStart.y));current=pathStart;
+          }else if(op===ops.rectangle){var rx=Number(coords[cursor++]),ry=Number(coords[cursor++]),rw=Number(coords[cursor++]),rh=Number(coords[cursor++]);if([rx,ry,rw,rh].every(Number.isFinite)){var corners=[{x:rx,y:ry},{x:rx+rw,y:ry},{x:rx+rw,y:ry+rh},{x:rx,y:ry+rh}];for(var c=0;c<4;c++)add(point(corners[c].x,corners[c].y),point(corners[(c+1)%4].x,corners[(c+1)%4].y));current=corners[0];pathStart=corners[0];}}
+        }
+      });
+      if(!segments.length)throw new Error("No editable vector linework was found. This may be a scanned/image-only PDF; scanned drawing recognition needs a separate OCR and image-processing stage.");
+      var metres=Number(widthInput.value),xm=Number(xInput.value),ym=Number(yInput.value);
+      if(!Number.isFinite(metres)||metres<=0||metres>1000||!Number.isFinite(xm)||!Number.isFinite(ym))throw new Error("Set a valid page width and X/Y placement before conversion.");
+      var worldPerPagePoint=metres*SCALE/pageViewport.width,baseX=xm*SCALE,baseY=ym*SCALE;
+      function mapPoint(p){return {x:baseX+p.x*worldPerPagePoint,y:baseY+p.y*worldPerPagePoint};}
+      var imported=[],minX=Infinity,minY=Infinity,maxX=-Infinity,maxY=-Infinity;
+      function bound(p){minX=Math.min(minX,p.x);minY=Math.min(minY,p.y);maxX=Math.max(maxX,p.x);maxY=Math.max(maxY,p.y);}
+      segments.forEach(function(seg,index){var a=mapPoint(seg.a),b=mapPoint(seg.b);bound(a);bound(b);imported.push({id:"pdf-"+Date.now()+"-"+(index+1),type:"line",x:a.x,y:a.y,x2:b.x,y2:b.y,name:"Imported PDF vector line",layer:"PDF vectors",sourceFormat:"PDF",pdfPage:pageNumber,importedPrimitive:true});});
+      var textCount=0;
+      (textContent.items||[]).forEach(function(item,index){
+        if(!item||!item.str||!Array.isArray(item.transform)||item.transform.length<6)return;
+        var t=item.transform,origin=pageViewport.convertToViewportPoint(t[4],t[5]),baseline=pageViewport.convertToViewportPoint(t[4]+t[0],t[5]+t[1]);
+        var pos={x:baseX+origin[0]*worldPerPagePoint,y:baseY+origin[1]*worldPerPagePoint};
+        var height=Math.max(2,Math.hypot(t[2],t[3])*worldPerPagePoint),rotation=Math.atan2(baseline[1]-origin[1],baseline[0]-origin[0]);
+        bound(pos);imported.push({id:"pdf-text-"+Date.now()+"-"+(index+1),type:"text",x:pos.x,y:pos.y,text:String(item.str),textHeight:height,rotation:rotation,width:height*Math.max(1,String(item.str).length)*0.7,height:height,name:"Imported PDF text",layer:"PDF text",sourceFormat:"PDF",pdfPage:pageNumber,importedPrimitive:true});textCount++;
+      });
+      return {elements:imported,segments:segments.length,textCount:textCount,bounds:{minX:minX,minY:minY,maxX:maxX,maxY:maxY}};
+    });
+  }
+
   function escapeAnalysisText(value){
     return String(value).replace(/[&<>"]/g,function(ch){return {"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[ch];});
   }
@@ -25484,7 +25531,8 @@ moncad30BuildWorkspace();
       var bitmapCtx=bitmap.getContext("2d");
       return page.render({canvasContext:bitmapCtx,viewport:viewport}).promise.then(function(){
         renderedPage=bitmap;
-        updatePlacement();
+        previewImage.src=bitmap.toDataURL("image/png");previewImage.style.display="block";
+        status.textContent="PDF page ready for conversion. Calibrate its width if needed, then choose Convert PDF to editable CAD. It has not been placed on the drawing canvas.";
         return bitmap;
       });
     });
@@ -25497,7 +25545,7 @@ moncad30BuildWorkspace();
       return selected.arrayBuffer().then(function(data){return lib.getDocument({data:new Uint8Array(data)}).promise;});
     }).then(function(doc){
       pdfDoc=doc;pdfName=selected.name;pageInput.max=String(doc.numPages);pageInput.value="1";
-      status.textContent="PDF opened: "+pdfName+" · "+doc.numPages+" page(s). Rendering page 1…";
+      status.textContent="PDF opened: "+pdfName+" · "+doc.numPages+" page(s). Preparing page 1 for conversion…";
       return renderSelectedPage();
     }).catch(function(error){
       pdfDoc=null;renderedPage=null;status.textContent="PDF import failed: "+(error&&error.message?error.message:"Unable to read this PDF.");
