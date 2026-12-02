@@ -431,6 +431,8 @@ let doubleLineEnabled = false;
 let currentStudio = "architecture";
 let showGrid = true;
 let snapEnabled = true;
+var moncadObjectSnapModes = { endpoint:true, midpoint:true, center:true, intersection:true, perpendicular:true };
+var moncadLastObjectSnap = null;
 /* Viewport state: drawing geometry remains in world coordinates. */
 let viewScale = 1;
 let viewOffsetX = 0;
@@ -1035,22 +1037,64 @@ function resizeCanvas() {
   renderCanvas();
 }
 
-function getCanvasPoint(event) {
-  const rect = canvas.getBoundingClientRect();
-
-  let screenX = event.clientX - rect.left;
-  let screenY = event.clientY - rect.top;
-  let x = (screenX - viewOffsetX) / viewScale;
-  let y = (screenY - viewOffsetY) / viewScale;
-
-  if (snapEnabled) {
-    x = Math.round(x / GRID_SIZE) * GRID_SIZE;
-    y = Math.round(y / GRID_SIZE) * GRID_SIZE;
-  }
-
-  return { x, y };
+function moncadPointSegmentProjection(point,a,b){
+ var dx=b.x-a.x,dy=b.y-a.y,l2=dx*dx+dy*dy;
+ if(!l2)return{x:a.x,y:a.y};
+ var t=((point.x-a.x)*dx+(point.y-a.y)*dy)/l2;
+ t=Math.max(0,Math.min(1,t));
+ return{x:a.x+t*dx,y:a.y+t*dy};
 }
-
+function moncadGetSnapSegments(){
+ var out=[];
+ elements.forEach(function(item){
+  if(item.type==="line"||item.type==="wall"){
+   out.push({a:{x:Number(item.x)||0,y:Number(item.y)||0},b:{x:Number(item.x2)||0,y:Number(item.y2)||0}});
+  }else if(item.type==="rectangle"||item.type==="room"){
+   var x=Number(item.x)||0,y=Number(item.y)||0,w=Number(item.width??item.w??0),h=Number(item.height??item.h??0);
+   var p=[{x:x,y:y},{x:x+w,y:y},{x:x+w,y:y+h},{x:x,y:y+h}];
+   for(var k=0;k<4;k++)out.push({a:p[k],b:p[(k+1)%4]});
+  }
+ });
+ return out;
+}
+function moncadObjectSnap(point){
+ var limit=12/Math.max(viewScale,0.01),list=[],segs=moncadGetSnapSegments();
+ function add(type,p,priority){
+  if(!p||!Number.isFinite(p.x)||!Number.isFinite(p.y))return;
+  var d=Math.hypot(p.x-point.x,p.y-point.y);
+  if(d<=limit)list.push({type:type,x:p.x,y:p.y,distance:d,priority:priority});
+ }
+ segs.forEach(function(seg){
+  if(moncadObjectSnapModes.endpoint){add("endpoint",seg.a,1);add("endpoint",seg.b,1);}
+  if(moncadObjectSnapModes.midpoint)add("midpoint",{x:(seg.a.x+seg.b.x)/2,y:(seg.a.y+seg.b.y)/2},2);
+  if(moncadObjectSnapModes.perpendicular)add("perpendicular",moncadPointSegmentProjection(point,seg.a,seg.b),5);
+ });
+ if(moncadObjectSnapModes.center)elements.forEach(function(item){
+  if(item.type==="circle")add("center",{x:Number(item.x)||0,y:Number(item.y)||0},3);
+  else if(item.type==="rectangle"||item.type==="room")add("center",{x:(Number(item.x)||0)+Number(item.width??item.w??0)/2,y:(Number(item.y)||0)+Number(item.height??item.h??0)/2},3);
+ });
+ if(moncadObjectSnapModes.intersection){
+  for(var i=0;i<segs.length;i++)for(var j=i+1;j<segs.length;j++){
+   var p=segs[i].a,q=segs[i].b,r=segs[j].a,t=segs[j].b;
+   var den=(q.x-p.x)*(t.y-r.y)-(q.y-p.y)*(t.x-r.x);
+   if(Math.abs(den)<1e-9)continue;
+   var u=((r.x-p.x)*(t.y-r.y)-(r.y-p.y)*(t.x-r.x))/den;
+   var v=((r.x-p.x)*(q.y-p.y)-(r.y-p.y)*(q.x-p.x))/den;
+   if(u>=0&&u<=1&&v>=0&&v<=1)add("intersection",{x:p.x+u*(q.x-p.x),y:p.y+u*(q.y-p.y)},0);
+  }
+ }
+ list.sort(function(x,y){return x.distance-y.distance||x.priority-y.priority;});
+ moncadLastObjectSnap=list.length?list[0]:null;
+ return moncadLastObjectSnap;
+}
+function getCanvasPoint(event){
+ const rect=canvas.getBoundingClientRect();
+ var raw={x:(event.clientX-rect.left-viewOffsetX)/viewScale,y:(event.clientY-rect.top-viewOffsetY)/viewScale};
+ var snapped=moncadObjectSnap(raw);
+ if(snapped)return{x:snapped.x,y:snapped.y};
+ if(snapEnabled){raw.x=Math.round(raw.x/GRID_SIZE)*GRID_SIZE;raw.y=Math.round(raw.y/GRID_SIZE)*GRID_SIZE;}
+ return raw;
+}
 function drawGrid() {
   if (!showGrid) return;
 
