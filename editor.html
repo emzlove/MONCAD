@@ -25366,7 +25366,9 @@ moncad30BuildWorkspace();
         var height=Math.max(2,Math.hypot(t[2],t[3])*worldPerPagePoint),rotation=Math.atan2(baseline[1]-origin[1],baseline[0]-origin[0]);
         bound(pos);imported.push({id:"pdf-text-"+Date.now()+"-"+(index+1),type:"text",x:pos.x,y:pos.y,text:String(item.str),textHeight:height,rotation:rotation,width:height*Math.max(1,String(item.str).length)*0.7,height:height,name:"Imported PDF text",layer:"PDF text",sourceFormat:"PDF",pdfPage:pageNumber,importedPrimitive:true});textCount++;
       });
-      var importGroupId="pdf-plan-"+Date.now()+"-"+Math.floor(Math.random()*1000000);\n      imported.forEach(function(item){item.pdfImportGroup=importGroupId;});\n      return {elements:imported,segments:segments.length,textCount:textCount,bounds:{minX:minX,minY:minY,maxX:maxX,maxY:maxY}};
+      var importGroupId="pdf-plan-"+Date.now()+"-"+Math.floor(Math.random()*1000000);
+      imported.forEach(function(item){item.pdfImportGroup=importGroupId;});
+      return {elements:imported,segments:segments.length,textCount:textCount,bounds:{minX:minX,minY:minY,maxX:maxX,maxY:maxY}};
     });
   }
 
