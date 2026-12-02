@@ -1379,6 +1379,22 @@ function drawElement(element) {
     ctx.stroke();
   }
 
+  else if (element.type === "polygon") {
+    var polygonPoints = Array.isArray(element.points) ? element.points :
+      (Array.isArray(element.vertices) ? element.vertices : []);
+    if (polygonPoints.length >= 3) {
+      ctx.beginPath();
+      ctx.moveTo(Number(polygonPoints[0].x) || 0, Number(polygonPoints[0].y) || 0);
+      for (var polygonIndex = 1; polygonIndex < polygonPoints.length; polygonIndex++) {
+        ctx.lineTo(Number(polygonPoints[polygonIndex].x) || 0,
+          Number(polygonPoints[polygonIndex].y) || 0);
+      }
+      ctx.closePath();
+      if (element.fill && element.fill !== "transparent") ctx.fill();
+      ctx.stroke();
+    }
+  }
+
   else if (element.type === "line" || element.type === "wall") {
     var x1 = Number(element.x) || 0;
     var y1 = Number(element.y) || 0;
