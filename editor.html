@@ -1884,6 +1884,42 @@ function handleCanvasPointerDown(event) {
 
   /* TRIM / EXTEND: choose a boundary, then the target segment. */
   var geometryTool = moncadPart11State.activeModifyTool;
+  if (geometryTool === "break") {
+    var breakStage=moncadPart11State.geometryModifyStage;
+    if(breakStage==="selectEntity"){
+      var breakHit=findElementAtPoint(point);
+      if(!breakHit||!["line","wall"].includes(breakHit.type)){moncadSetAdvancedStatus("BREAK currently supports straight line and wall segments. Select one first.");return;}
+      moncadPart11State.breakSource=breakHit;
+      moncadPart11State.geometryModifyStage="firstPoint";
+      moncadSetAdvancedStatus("Line selected. Click the first point where the section should begin.");
+      return;
+    }
+    if(breakStage==="firstPoint"){
+      moncadPart11State.breakFirstPoint={x:point.x,y:point.y};
+      moncadPart11State.geometryModifyStage="secondPoint";
+      moncadSetAdvancedStatus("First BREAK point set. Click the second point to define the section to remove.");
+      return;
+    }
+    if(breakStage==="secondPoint"){
+      var breakSource=moncadPart11State.breakSource;
+      var breakResult=moncadBreakLineEntity(breakSource,moncadPart11State.breakFirstPoint,point);
+      if(!breakResult.changed){moncadSetAdvancedStatus(breakResult.message||"BREAK could not modify the selected segment.");return;}
+      var breakIndex=elements.indexOf(breakSource);
+      if(breakIndex<0){moncadSetAdvancedStatus("Selected segment is no longer in the drawing. Please select it again.");return;}
+      recordProjectHistory();
+      elements.splice(breakIndex,1);
+      breakResult.replacements.forEach(function(piece){elements.push(piece);});
+      selectedElements=breakResult.replacements.slice();
+      selectedElement=selectedElements.length?selectedElements[0]:null;
+      moncadPart11State.breakSource=null;moncadPart11State.breakFirstPoint=null;moncadPart11State.geometryModifyStage="selectEntity";
+      updateInspector();renderCanvas();
+      moncadSetAdvancedStatus("BREAK removed the section between the two points and preserved "+breakResult.replacements.length+" remaining segment(s). Select another line or wall, or cancel the tool.");
+      return;
+    }
+    moncadPart11State.geometryModifyStage="selectEntity";
+    moncadSetAdvancedStatus("BREAK: select a straight line or wall.");
+    return;
+  }
   if (geometryTool === "stretch") {
     var stage=moncadPart11State.geometryModifyStage;
     if(stage==="windowFirst"){
@@ -2906,7 +2942,7 @@ canvas.addEventListener("pointerdown", function(event) {
   /* Geometry-edit clicks are workflow selections, not document edits.
      The operation records one history snapshot only after valid geometry is found. */
   if (typeof moncadPart11State !== "undefined" &&
-      ["trim", "extend", "offset", "fillet", "chamfer", "stretch"].includes(moncadPart11State.activeModifyTool)) return;
+      ["trim", "extend", "offset", "fillet", "chamfer", "stretch", "break"].includes(moncadPart11State.activeModifyTool)) return;
   if (currentTool !== "select") {
     recordProjectHistory();
     return;
@@ -6498,6 +6534,7 @@ function moncadBuildAdvancedToolsPanel() {
       "<option value='fillet'>Fillet</option>" +
       "<option value='chamfer'>Chamfer</option>" +
       "<option value='stretch'>Stretch</option>" +
+      "<option value='break'>Break</option>" +
     "</select>" +
 
     "<label for='moncadPolygonSides'>Polygon Sides</label>" +
@@ -6601,6 +6638,10 @@ function moncadActivateAdvancedTool(tool) {
     moncadPart11State.geometryModifyStage = "first";
     moncadPart11State.pendingGeometryBoundary = null;
     moncadSetAdvancedStatus("CHAMFER: click two straight lines on the corner sides to bevel.");
+  } else if (tool === "break") {
+    moncadPart11State.geometryModifyStage = "selectEntity";
+    moncadPart11State.pendingGeometryBoundary = null;
+    moncadSetAdvancedStatus("BREAK: select a straight line or wall, then click two points along it to remove the section between them.");
   } else if (tool === "stretch") {
     moncadPart11State.geometryModifyStage = "windowFirst";
     moncadPart11State.stretchFirstCorner = null;
@@ -6983,6 +7024,39 @@ function moncadCreateLineChamfer(firstItem,firstClick,secondItem,secondClick,dis
   return {changed:true,firstReplacement:trimmed(firstItem,first,u,a),secondReplacement:trimmed(secondItem,second,v,b),line:chamfer,intersection:intersection,pointA:a,pointB:b};
 }
 
+/* BREAK removes the portion of a straight line or wall between two projected points.
+   The two remaining portions are returned as separate entities. */
+function moncadBreakLineEntity(item, firstPoint, secondPoint) {
+  var segment=moncadGetEditableSegment(item);
+  if(!segment||!firstPoint||!secondPoint)
+    return {changed:false,message:"BREAK requires a valid straight line or wall and two points."};
+  var dx=segment.x2-segment.x1,dy=segment.y2-segment.y1,len2=dx*dx+dy*dy;
+  function project(point){
+    var t=((point.x-segment.x1)*dx+(point.y-segment.y1)*dy)/len2;
+    if(t < -1e-7 || t > 1+1e-7)return null;
+    t=Math.max(0,Math.min(1,t));
+    return {x:segment.x1+t*dx,y:segment.y1+t*dy,t:t};
+  }
+  var p1=project(firstPoint),p2=project(secondPoint);
+  if(!p1||!p2)return {changed:false,message:"Both BREAK points must lie on the selected finite line or wall."};
+  if(Math.abs(p1.t-p2.t)<1e-7)return {changed:false,message:"BREAK points must be different."};
+  var low=p1.t<p2.t?p1:p2,high=p1.t<p2.t?p2:p1;
+  var pieces=[];
+  function makePiece(a,b,index){
+    var clone=Object.assign({},item);
+    clone.id=(item.id||"break-"+Date.now())+"-break-"+index+"-"+Date.now();
+    clone.x=a.x;clone.y=a.y;
+    if(Object.prototype.hasOwnProperty.call(clone,"x2")||Object.prototype.hasOwnProperty.call(clone,"y2")){
+      clone.x2=b.x;clone.y2=b.y;
+    } else {clone.width=b.x-a.x;clone.height=b.y-a.y;}
+    return clone;
+  }
+  if(low.t>1e-7)pieces.push(makePiece({x:segment.x1,y:segment.y1},low,1));
+  if(high.t<1-1e-7)pieces.push(makePiece(high,{x:segment.x2,y:segment.y2},2));
+  if(!pieces.length)return {changed:false,message:"BREAK would remove the entire object. Choose two interior points to preserve remaining geometry."};
+  return {changed:true,original:item,replacements:pieces,removedStart:low,removedEnd:high};
+}
+
 /* STRETCH line/wall endpoints inside a selection window by a base-to-target vector.
    Left-to-right = window selection (both endpoints must be inside).
    Right-to-left = crossing selection (selected segments may cross the window;
@@ -7136,6 +7210,19 @@ function moncadRunGeometryTests() {
   check("CHAMFER rejects zero distance",!chamferZero.changed);
   var chamferOutside=moncadCreateLineChamfer(makeLine(0,0,2,0),{x:1,y:0},makeLine(5,-5,5,5),{x:5,y:2},1,1);
   check("CHAMFER rejects intersection outside finite first segment",!chamferOutside.changed);
+
+  var breakMiddle=moncadBreakLineEntity(makeLine(0,0,10,0),{x:3,y:0.02},{x:7,y:-0.01});
+  check("BREAK removes middle section and preserves two pieces",!!breakMiddle.changed&&breakMiddle.replacements.length===2&&near(breakMiddle.replacements[0].x,0)&&near(breakMiddle.replacements[0].x2,3)&&near(breakMiddle.replacements[1].x,7)&&near(breakMiddle.replacements[1].x2,10));
+  var breakReverse=moncadBreakLineEntity(makeLine(0,0,10,0),{x:8,y:0},{x:2,y:0});
+  check("BREAK accepts points in reverse click order",!!breakReverse.changed&&near(breakReverse.replacements[0].x2,2)&&near(breakReverse.replacements[1].x,8));
+  var breakEndpoint=moncadBreakLineEntity(makeLine(0,0,10,0),{x:0,y:0},{x:4,y:0});
+  check("BREAK at endpoint preserves one remaining piece",!!breakEndpoint.changed&&breakEndpoint.replacements.length===1&&near(breakEndpoint.replacements[0].x,4));
+  var breakOutside=moncadBreakLineEntity(makeLine(0,0,10,0),{x:-1,y:0},{x:4,y:0});
+  check("BREAK rejects point outside finite segment",!breakOutside.changed);
+  var breakSame=moncadBreakLineEntity(makeLine(0,0,10,0),{x:4,y:0},{x:4,y:0});
+  check("BREAK rejects identical points",!breakSame.changed);
+  var breakWall=moncadBreakLineEntity({type:"wall",x:0,y:0,x2:10,y2:0},{x:2,y:0},{x:8,y:0});
+  check("BREAK supports wall segments",!!breakWall.changed&&breakWall.replacements.length===2&&breakWall.replacements.every(function(piece){return piece.type==="wall";}));
 
   var stretchOne=moncadStretchLineEntities([makeLine(3,5,10,5)],{x:8,y:0},{x:2,y:10},{x:0,y:0},{x:3,y:4});
   check("STRETCH moves only endpoint inside crossing window",!!stretchOne.changed&&near(stretchOne.replacements[0].replacement.x,6)&&near(stretchOne.replacements[0].replacement.y,9)&&near(stretchOne.replacements[0].replacement.x2,10)&&near(stretchOne.replacements[0].replacement.y2,5));
@@ -7356,6 +7443,8 @@ function moncadCancelAdvancedTool(updateStatus) {
   moncadPart11State.stretchFirstCorner = null;
   moncadPart11State.stretchSecondCorner = null;
   moncadPart11State.stretchBasePoint = null;
+  moncadPart11State.breakFirstPoint = null;
+  moncadPart11State.breakSource = null;
   moncadPart11State.geometryModifyStage = null;
   moncadPart11State.pendingGeometryBoundary = null;
 
