@@ -24463,6 +24463,67 @@ moncad30BuildWorkspace();
     }
   });
 })();
+<script id="moncad-create-drawing-units-cancel-v1">
+(function(){
+  "use strict";
+  var section=document.getElementById("moncadCreateNewDrawing");
+  var modal=document.getElementById("moncadCreateDrawingModal");
+  if(!section||!modal)return;
+  var unitField=document.createElement("div");
+  unitField.className="field";
+  unitField.innerHTML="<span>Drawing units</span><select id='moncadCreateDrawingUnits' aria-label='Drawing units' style='width:100%;padding:6px;border:1px solid #53647a;border-radius:4px;background:#172638;color:#eef3f8;'><option value='m'>Metres (m)</option><option value='cm'>Centimetres (cm)</option><option value='mm'>Millimetres (mm)</option><option value='in'>Inches (in)</option><option value='ft'>Feet (ft)</option></select>";
+  var firstField=section.querySelector(".field");
+  if(firstField)section.insertBefore(unitField,firstField);
+  var units=unitField.querySelector("select");
+  var fields=[{id:"roomLength",label:"Length"},{id:"roomWidth",label:"Width"},{id:"wallHeight",label:"Wall height"},{id:"wallThickness",label:"Wall thickness"}];
+  function updateUnitLabels(){
+    fields.forEach(function(field){
+      var input=section.querySelector("#"+field.id);
+      if(!input)return;
+      var wrapper=input.closest(".field");
+      if(wrapper&&wrapper.firstChild&&wrapper.firstChild.nodeType===3)wrapper.firstChild.nodeValue=field.label+" ("+units.value+")";
+      input.step="any";input.min="0.001";
+    });
+  }
+  units.addEventListener("change",updateUnitLabels);updateUnitLabels();
+  var thickness=section.querySelector("#wallThickness");if(thickness)thickness.value="0.15";
+  var createButton=section.querySelector("#createRoom"),addButton=section.querySelector("#addRoom");
+  if(createButton)createButton.textContent="Create Drawing";
+  if(addButton)addButton.textContent="Add Another Room";
+  var cancel=document.createElement("button");
+  cancel.type="button";cancel.className="fullbtn";cancel.id="moncadCancelCreateDrawing";cancel.textContent="Cancel";
+  cancel.addEventListener("click",function(){modal.classList.remove("is-open");});
+  if(addButton)addButton.insertAdjacentElement("afterend",cancel);else section.appendChild(cancel);
+  var originalCreate=window.createRoomFromInputs;
+  if(typeof originalCreate!=="function")return;
+  function toMetres(value,unit){var factors={m:1,cm:0.01,mm:0.001,in:0.0254,ft:0.3048};return Number(value)*factors[unit];}
+  window.moncadConvertDrawingValueToMetres=toMetres;
+  window.createRoomFromInputs=function(clearExisting){
+    var unit=units.value,ids=["roomLength","roomWidth","wallHeight","wallThickness"];
+    var inputs=ids.map(function(id){return section.querySelector("#"+id);});
+    var values=inputs.map(function(input){return input.value;});
+    var before=window.selectedElement;
+    try{
+      inputs[0].value=String(toMetres(values[0],unit));
+      inputs[1].value=String(toMetres(values[1],unit));
+      inputs[2].value=String(toMetres(values[2],unit));
+      inputs[3].value=String(toMetres(values[3],unit)*100);
+      originalCreate(clearExisting);
+    }finally{inputs.forEach(function(input,index){input.value=values[index];});}
+    if(clearExisting&&window.selectedElement&&window.selectedElement!==before&&window.selectedElement.type==="room"&&Array.isArray(window.elements)&&window.elements.indexOf(window.selectedElement)>=0)modal.classList.remove("is-open");
+  };
+  window.moncadRunDrawingUnitTests=function(){
+    var tests=[
+      ["1 metre converts to 1 metre",Math.abs(toMetres(1,"m")-1)<1e-9],
+      ["100 centimetres converts to 1 metre",Math.abs(toMetres(100,"cm")-1)<1e-9],
+      ["1000 millimetres converts to 1 metre",Math.abs(toMetres(1000,"mm")-1)<1e-9],
+      ["1 inch converts to 0.0254 metres",Math.abs(toMetres(1,"in")-0.0254)<1e-9],
+      ["1 foot converts to 0.3048 metres",Math.abs(toMetres(1,"ft")-0.3048)<1e-9]
+    ];
+    return {passed:tests.filter(function(t){return t[1];}).length,failed:tests.filter(function(t){return !t[1];}).length,tests:tests};
+  };
+})();
+</script>
 </script>
 </body>
 </html>
