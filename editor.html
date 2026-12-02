@@ -6989,9 +6989,18 @@ function moncadApplyLineBoundaryOperation(operation,boundaryItem,targetItem,clic
     if(!extendStart && extendIntersection.t<=1+1e-7)
       return {changed:false,message:"The boundary is not beyond the selected end endpoint. Choose the other endpoint or another boundary."};
     var extended=Object.assign({},targetItem);
-    if(extendStart) {extended.x=extendIntersection.x;extended.y=extendIntersection.y;}
-    else if(Number.isFinite(Number(extended.x2))) {extended.x2=extendIntersection.x;extended.y2=extendIntersection.y;}
-    else {extended.width=extendIntersection.x-target.x1;extended.height=extendIntersection.y-target.y1;}
+    if(extendStart) {
+      extended.x=extendIntersection.x;extended.y=extendIntersection.y;
+      if(!Number.isFinite(Number(extended.x2))&&!Number.isFinite(Number(extended.y2))) {
+        extended.width=target.x2-extendIntersection.x;
+        extended.height=target.y2-extendIntersection.y;
+      }
+    } else if(Number.isFinite(Number(extended.x2))||Number.isFinite(Number(extended.y2))) {
+      extended.x2=extendIntersection.x;extended.y2=extendIntersection.y;
+    } else {
+      extended.width=extendIntersection.x-target.x1;
+      extended.height=extendIntersection.y-target.y1;
+    }
     return {changed:true,replacement:extended};
   }
   return {changed:false,message:"Unsupported geometric operation."};
@@ -7289,6 +7298,16 @@ function moncadRunGeometryTests() {
   var extendInside = moncadApplyLineBoundaryOperation("extend",
     makeLine(5,-5,5,5),makeLine(0,0,10,0),{x:9,y:0});
   check("EXTEND rejects boundary inside target", !extendInside.changed);
+  var widthLine={type:"line",x:0,y:0,width:10,height:0};
+  var extendWidthStart=moncadApplyLineBoundaryOperation("extend",
+    makeLine(-5,-5,-5,5),widthLine,{x:1,y:0});
+  check("EXTEND preserves far endpoint for width/height start extension",!!extendWidthStart.changed&&
+    near(extendWidthStart.replacement.x,-5)&&near(extendWidthStart.replacement.width,15)&&
+    near(extendWidthStart.replacement.x+extendWidthStart.replacement.width,10));
+  var extendWidthEnd=moncadApplyLineBoundaryOperation("extend",
+    makeLine(15,-5,15,5),widthLine,{x:9,y:0});
+  check("EXTEND updates width/height end extension",!!extendWidthEnd.changed&&
+    near(extendWidthEnd.replacement.x,0)&&near(extendWidthEnd.replacement.width,15));
 
   var offsetRight = moncadCreateParallelOffset(makeLine(0,0,10,0),{x:5,y:4},2);
   check("OFFSET horizontal line to left side", !!offsetRight.changed &&
