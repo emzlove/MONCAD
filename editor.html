@@ -1070,7 +1070,7 @@ function moncadObjectSnap(point){
   if(moncadObjectSnapModes.midpoint)add("midpoint",{x:(seg.a.x+seg.b.x)/2,y:(seg.a.y+seg.b.y)/2},2);
   if(moncadObjectSnapModes.perpendicular&&drawingStart){
    var foot=moncadPointSegmentProjection(drawingStart,seg.a,seg.b);
-   add("perpendicular",foot,4);
+   add("perpendicular",foot,0.5);
   }
  });
  if(moncadObjectSnapModes.center)elements.forEach(function(item){
