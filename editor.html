@@ -4136,6 +4136,27 @@ function refreshDimensionsForSource(source) {
     linked[0].x1=a.x;linked[0].y1=a.y;linked[0].x2=b.x;linked[0].y2=b.y;
     linked[0].label=formatMeasurement(Math.hypot(b.x-a.x,b.y-a.y));return 1;
   }
+  var sourceVertices = Array.isArray(source.points) && source.points.length
+    ? source.points : (Array.isArray(source.vertices) ? source.vertices : null);
+  if (sourceVertices && sourceVertices.length >= 2) {
+    var transformedVertices = sourceVertices.map(function(point) {
+      return moncadTransformSourcePoint(source,{x:Number(point.x)||0,y:Number(point.y)||0});
+    });
+    var edgeCount = source.closed === false ? transformedVertices.length - 1 : transformedVertices.length;
+    var updated = Math.min(linked.length,edgeCount);
+    for (var edgeIndex=0;edgeIndex<updated;edgeIndex++) {
+      var start=transformedVertices[edgeIndex];
+      var end=transformedVertices[(edgeIndex+1)%transformedVertices.length];
+      var dimension=linked[edgeIndex];
+      if(!Number.isFinite(dimension._moncadBaseOffsetX))dimension._moncadBaseOffsetX=Number(dimension.offsetX)||0;
+      if(!Number.isFinite(dimension._moncadBaseOffsetY))dimension._moncadBaseOffsetY=Number(dimension.offsetY)||0;
+      var edgeOffset=moncadTransformSourceVector(source,{x:dimension._moncadBaseOffsetX,y:dimension._moncadBaseOffsetY});
+      dimension.x1=start.x;dimension.y1=start.y;dimension.x2=end.x;dimension.y2=end.y;
+      dimension.offsetX=edgeOffset.x;dimension.offsetY=edgeOffset.y;
+      dimension.label=formatMeasurement(Math.hypot(end.x-start.x,end.y-start.y));
+    }
+    return updated;
+  }
   var width=Number(source.width ?? source.w ?? 0),height=Number(source.height ?? source.h ?? 0);
   if(width<1||height<1)return 0;
   var x=Number(source.x)||0,y=Number(source.y)||0;
