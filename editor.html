@@ -9423,6 +9423,92 @@ function moncadPrintDrawingSheet() {
     "
 
 
+
+<style id="moncad-workflow-modals-v1">
+#moncadWorkflowLaunchers{display:grid;grid-template-columns:1fr;gap:9px;padding:12px;margin:8px;border:1px solid #b89655;border-radius:9px;background:#f3f6fa}
+#moncadWorkflowLaunchers .moncad-launch-title{font-size:11px;font-weight:800;letter-spacing:.7px;color:#26384e;margin-bottom:2px}
+#moncadWorkflowLaunchers .moncad-launch-subtitle{font-size:10px;line-height:1.45;color:#53647a;margin:0 0 3px}
+#moncadWorkflowLaunchers button{width:100%;min-height:42px;border-radius:6px;font-weight:700}
+.moncad-workflow-modal{position:fixed;inset:0;z-index:100000;display:none;align-items:center;justify-content:center;padding:16px;background:rgba(4,10,18,.76)}
+.moncad-workflow-modal.is-open{display:flex}
+.moncad-workflow-dialog{display:flex;flex-direction:column;width:min(620px,96vw);max-height:90vh;overflow:hidden;background:#202d3d;color:#edf2f7;border:1px solid #b89655;border-radius:11px;box-shadow:0 18px 60px rgba(0,0,0,.5)}
+.moncad-workflow-dialog-head{display:flex;align-items:center;justify-content:space-between;gap:12px;padding:13px 16px;background:#172638;border-bottom:1px solid #53647a}
+.moncad-workflow-dialog-head h2{font-size:14px;letter-spacing:.8px;color:#f0d18a;margin:0}
+.moncad-workflow-close{flex:0 0 auto;width:34px;height:34px;border:1px solid #718096;border-radius:6px;background:#26384e;color:#fff;font-size:20px;cursor:pointer}
+.moncad-workflow-dialog-body{overflow:auto;padding:12px;overscroll-behavior:contain}
+.moncad-workflow-dialog-body>.panel-section{display:block!important;margin:0!important;width:100%;max-width:none}
+.moncad-workflow-dialog-body #moncadBoundaryReview{margin-top:14px}
+.moncad-workflow-note{margin:10px 0 0;padding:10px;border:1px solid #8b754d;border-radius:6px;background:#172638;color:#e5d5b3;font-size:11px;line-height:1.5}
+@media(max-width:600px){.moncad-workflow-modal{padding:7px}.moncad-workflow-dialog{width:100%;max-height:94vh}}
+</style>
+<script id="moncad-workflow-modals-v1">
+(function(){
+  "use strict";
+  var panel=document.getElementById("rightpanel");
+  var createSection=document.getElementById("moncadCreateNewDrawing");
+  var importSection=document.getElementById("moncadFloorPlanImport");
+  if(!panel||!createSection||!importSection)return;
+
+  var launchers=document.createElement("section");
+  launchers.id="moncadWorkflowLaunchers";
+  launchers.innerHTML=
+    "<div class='moncad-launch-title'>DRAWING WORKFLOWS</div>"+
+    "<p class='moncad-launch-subtitle'>Choose what you want to do. The details will open in a separate window.</p>"+
+    "<button type='button' class='fullbtn primary' id='moncadOpenCreateDrawing'>＋ Create New Drawing</button>"+
+    "<button type='button' class='fullbtn' id='moncadOpenEditDrawing'>▣ Edit Existing Floor Plan</button>";
+  panel.insertBefore(launchers,createSection);
+
+  function makeModal(id,title,content,note){
+    var overlay=document.createElement("div");
+    overlay.className="moncad-workflow-modal";
+    overlay.id=id;
+    overlay.setAttribute("role","dialog");
+    overlay.setAttribute("aria-modal","true");
+    overlay.setAttribute("aria-label",title);
+    var dialog=document.createElement("div");
+    dialog.className="moncad-workflow-dialog";
+    var head=document.createElement("div");
+    head.className="moncad-workflow-dialog-head";
+    var heading=document.createElement("h2");
+    heading.textContent=title;
+    var close=document.createElement("button");
+    close.type="button";close.className="moncad-workflow-close";
+    close.setAttribute("aria-label","Close window");close.textContent="×";
+    head.appendChild(heading);head.appendChild(close);
+    var body=document.createElement("div");
+    body.className="moncad-workflow-dialog-body";
+    body.appendChild(content);
+    if(note){
+      var n=document.createElement("div");
+      n.className="moncad-workflow-note";n.textContent=note;body.appendChild(n);
+    }
+    dialog.appendChild(head);dialog.appendChild(body);overlay.appendChild(dialog);
+    document.body.appendChild(overlay);
+    function hide(){overlay.classList.remove("is-open");}
+    close.addEventListener("click",hide);
+    overlay.addEventListener("click",function(event){if(event.target===overlay)hide();});
+    return {overlay:overlay,open:function(){overlay.classList.add("is-open");close.focus();},close:hide};
+  }
+
+  var createModal=makeModal(
+    "moncadCreateDrawingModal","CREATE NEW DRAWING",createSection,
+    "Enter the room dimensions and wall details, then choose Create New Drawing. Your existing drawing is not cleared by opening this window."
+  );
+  var editModal=makeModal(
+    "moncadEditDrawingModal","EDIT EXISTING FLOOR PLAN",importSection,
+    "Current capability: import and inspect supported DXF geometry and review possible room boundaries. Editing imported room or wall dimensions with a preview-and-apply step is a separate engineering feature and is not enabled yet. MONCAD will not pretend these fields already modify the imported plan."
+  );
+
+  document.getElementById("moncadOpenCreateDrawing").addEventListener("click",createModal.open);
+  document.getElementById("moncadOpenEditDrawing").addEventListener("click",editModal.open);
+  document.addEventListener("keydown",function(event){
+    if(event.key==="Escape"){
+      createModal.close();editModal.close();
+    }
+  });
+})();
+</script>
+
 </body></html>";
 
   printWindow.document.open();
