@@ -24269,9 +24269,12 @@ moncad30BuildWorkspace();
     if(pts.length<3)return {valid:false,area:0,reason:"Fewer than three vertices"};
     var area=0,seen=[];
     for(var i=0;i<pts.length;i++){
-      var p=pts[i],q=pts[(i+1)%pts.length];
+      var p=pts[i];
       if(!p||!Number.isFinite(Number(p.x))||!Number.isFinite(Number(p.y)))return {valid:false,area:0,reason:"Invalid vertex coordinates"};
-      if(!seen.some(function(v){return Math.hypot(v.x-p.x,v.y-p.y)<0.001;}))seen.push({x:p.x,y:p.y});
+      if(!seen.some(function(v){return Math.hypot(v.x-Number(p.x),v.y-Number(p.y))<0.001;}))seen.push({x:Number(p.x),y:Number(p.y)});
+    }
+    for(var j=0;j<pts.length;j++){
+      var p=pts[j],q=pts[(j+1)%pts.length];
       area+=Number(p.x)*Number(q.y)-Number(q.x)*Number(p.y);
     }
     area=Math.abs(area)/2;
