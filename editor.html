@@ -1152,15 +1152,29 @@ function renderCanvas() {
     ctx.strokeStyle = "#c9a45c";
     ctx.setLineDash([5, 4]);
     ctx.lineWidth = 2;
-
     ctx.beginPath();
     ctx.moveTo(drawingStart.x, drawingStart.y);
     ctx.lineTo(previewPoint.x, previewPoint.y);
     ctx.stroke();
-
     ctx.restore();
   }
-
+  if (moncadLastObjectSnap) {
+    ctx.save();
+    ctx.strokeStyle = "#f0c96b";
+    ctx.fillStyle = "#f0c96b";
+    ctx.lineWidth = 1.5;
+    ctx.setLineDash([]);
+    ctx.beginPath();
+    ctx.arc(moncadLastObjectSnap.x,moncadLastObjectSnap.y,5/Math.max(viewScale,0.01),0,Math.PI*2);
+    ctx.stroke();
+    ctx.beginPath();
+    ctx.moveTo(moncadLastObjectSnap.x-8/Math.max(viewScale,0.01),moncadLastObjectSnap.y);
+    ctx.lineTo(moncadLastObjectSnap.x+8/Math.max(viewScale,0.01),moncadLastObjectSnap.y);
+    ctx.moveTo(moncadLastObjectSnap.x,moncadLastObjectSnap.y-8/Math.max(viewScale,0.01));
+    ctx.lineTo(moncadLastObjectSnap.x,moncadLastObjectSnap.y+8/Math.max(viewScale,0.01));
+    ctx.stroke();
+    ctx.restore();
+  }
   ctx.restore();
 }
 
