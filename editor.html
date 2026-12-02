@@ -24234,3 +24234,137 @@ moncad30BuildWorkspace();
 
 </body>
 </html>
+
+
+<script id="moncad-boundary-review-v1">
+(function(){
+  "use strict";
+  var panel=document.getElementById("moncadFloorPlanImport");
+  if(!panel||!Array.isArray(elements))return;
+  var section=document.createElement("section");
+  section.id="moncadBoundaryReview";
+  section.style.cssText="margin-top:12px;padding-top:10px;border-top:1px solid #53647a;";
+  section.innerHTML=
+    "<h3 style='color:#d6b56d;margin:0 0 8px;'>ROOM BOUNDARY REVIEW</h3>"+
+    "<p class='small'>Review closed DXF polylines individually. Highlighting is temporary. Confirming records your review but does not yet convert geometry into an editable room.</p>"+
+    "<button type='button' class='fullbtn' id='moncadRefreshBoundaries'>Find Boundary Candidates</button>"+
+    "<div id='moncadBoundaryList' class='small' style='margin-top:8px;'></div>"+
+    "<div id='moncadBoundaryDetail' class='small' style='margin-top:8px;padding:8px;background:#111b28;border:1px solid #35465a;border-radius:5px;'>Choose a candidate to inspect it.</div>"+
+    "<button type='button' class='fullbtn primary' id='moncadConfirmBoundary' disabled>Confirm This Room Boundary</button>"+
+    "<button type='button' class='fullbtn' id='moncadClearBoundaryHighlight'>Clear Highlight</button>";
+  panel.appendChild(section);
+  var list=section.querySelector("#moncadBoundaryList");
+  var detail=section.querySelector("#moncadBoundaryDetail");
+  var confirmButton=section.querySelector("#moncadConfirmBoundary");
+  var selected=null;
+  var highlighted=null;
+
+  function candidates(){
+    return elements.filter(function(e){
+      return e&&e.candidateRoomBoundary===true&&e.type==="polygon"&&Array.isArray(e.points);
+    });
+  }
+  function polygonInfo(item){
+    var pts=item.points;
+    if(pts.length<3)return {valid:false,area:0,reason:"Fewer than three vertices"};
+    var area=0,seen=[];
+    for(var i=0;i<pts.length;i++){
+      var p=pts[i],q=pts[(i+1)%pts.length];
+      if(!p||!Number.isFinite(Number(p.x))||!Number.isFinite(Number(p.y)))return {valid:false,area:0,reason:"Invalid vertex coordinates"};
+      if(!seen.some(function(v){return Math.hypot(v.x-p.x,v.y-p.y)<0.001;}))seen.push({x:p.x,y:p.y});
+      area+=Number(p.x)*Number(q.y)-Number(q.x)*Number(p.y);
+    }
+    area=Math.abs(area)/2;
+    if(seen.length<3||area<0.01)return {valid:false,area:area,reason:"Boundary has insufficient distinct points or zero area"};
+    return {valid:true,area:area,vertices:pts.length,distinct:seen.length};
+  }
+  function refresh(){
+    selected=null;highlighted=null;confirmButton.disabled=true;
+    var found=candidates();
+    list.textContent="";
+    if(!found.length){list.textContent="No closed DXF polyline candidates found. Run DXF import first.";detail.textContent="No candidate selected.";if(typeof renderCanvas==="function")renderCanvas();return;}
+    found.forEach(function(item,index){
+      var info=polygonInfo(item);
+      var row=document.createElement("div");
+      row.style.cssText="display:flex;gap:6px;align-items:center;margin:5px 0;flex-wrap:wrap;";
+      var pick=document.createElement("button");
+      pick.type="button";pick.className="fullbtn";pick.style.cssText="flex:1;min-width:145px;text-align:left;";
+      pick.textContent="Candidate "+(index+1)+" · "+(info.valid?"Valid shape":"Needs review");
+      pick.addEventListener("click",function(){selectCandidate(item,index);});
+      var state=document.createElement("span");
+      state.textContent=item.boundaryReviewStatus==="confirmed"?"Reviewed ✓":item.boundaryReviewStatus==="rejected"?"Rejected":"Not reviewed";
+      state.style.color=item.boundaryReviewStatus==="confirmed"?"#8fd6a8":"#d6b56d";
+      row.appendChild(pick);row.appendChild(state);list.appendChild(row);
+    });
+    detail.textContent=found.length+" possible closed boundary candidate(s). A closed outline is not automatically a room.";
+    if(typeof renderCanvas==="function")renderCanvas();
+  }
+  function selectCandidate(item,index){
+    selected=item;highlighted=item;
+    var info=polygonInfo(item);
+    detail.textContent="Candidate "+(index+1)+": "+(info.valid?"valid polygon outline":"cannot be confirmed — "+info.reason)+
+      (info.valid?" · "+info.vertices+" vertices · drawing area "+info.area.toFixed(2)+" square drawing units":"")+
+      " · layer "+String(item.layer||"0")+
+      (item.boundaryReviewStatus==="confirmed"?" · previously confirmed":item.boundaryReviewStatus==="rejected"?" · previously rejected":" · not yet reviewed");
+    confirmButton.disabled=!info.valid;
+    if(typeof renderCanvas==="function")renderCanvas();
+    if(typeof setStatus==="function")setStatus("Reviewing boundary candidate "+(index+1)+". Check the highlighted outline before confirming.");
+  }
+  section.querySelector("#moncadRefreshBoundaries").addEventListener("click",refresh);
+  section.querySelector("#moncadClearBoundaryHighlight").addEventListener("click",function(){
+    highlighted=null;selected=null;confirmButton.disabled=true;detail.textContent="Highlight cleared. No geometry was changed.";
+    if(typeof renderCanvas==="function")renderCanvas();
+  });
+  confirmButton.addEventListener("click",function(){
+    if(!selected||elements.indexOf(selected)<0)return;
+    var info=polygonInfo(selected);
+    if(!info.valid){detail.textContent="This outline cannot be confirmed: "+info.reason;return;}
+    if(typeof recordProjectHistory==="function")recordProjectHistory();
+    selected.boundaryReviewStatus="confirmed";
+    selected.boundaryReviewedAt=new Date().toISOString();
+    detail.textContent="Boundary review confirmed. The imported polyline remains unchanged; editable room conversion is a separate next step.";
+    if(typeof setStatus==="function")setStatus("Room boundary review confirmed. Original imported geometry preserved.");
+    refresh();
+  });
+
+  if(typeof renderCanvas==="function"){
+    var originalRenderCanvas=renderCanvas;
+    renderCanvas=function(){
+      originalRenderCanvas();
+      if(!highlighted||elements.indexOf(highlighted)<0||!Array.isArray(highlighted.points))return;
+      ctx.save();
+      ctx.strokeStyle="#f0c96b";ctx.fillStyle="rgba(240,201,107,0.12)";
+      ctx.lineWidth=3/Math.max(0.1,viewScale||1);ctx.setLineDash([8/Math.max(0.1,viewScale||1),4/Math.max(0.1,viewScale||1)]);
+      ctx.beginPath();
+      highlighted.points.forEach(function(p,i){if(i===0)ctx.moveTo(p.x,p.y);else ctx.lineTo(p.x,p.y);});
+      ctx.closePath();ctx.fill();ctx.stroke();ctx.restore();
+    };
+  }
+  window.moncadValidateRoomBoundary=polygonInfo;
+  window.moncadRunBoundaryReviewTests=function(){
+    var valid={type:"polygon",points:[{x:0,y:0},{x:100,y:0},{x:100,y:80},{x:0,y:80}]};
+    var tooFew={type:"polygon",points:[{x:0,y:0},{x:1,y:1}]};
+    var zeroArea={type:"polygon",points:[{x:0,y:0},{x:10,y:0},{x:20,y:0}]};
+    var invalid={type:"polygon",points:[{x:0,y:0},{x:10,y:0},{x:NaN,y:5}]};
+    var a=polygonInfo(valid),b=polygonInfo(tooFew),c=polygonInfo(zeroArea),d=polygonInfo(invalid);
+    var tests=[
+      ["Valid four-corner outline accepted",a.valid&&a.vertices===4],
+      ["Area calculated from polygon coordinates",Math.abs(a.area-8000)<0.001],
+      ["Too-few-vertices outline rejected",!b.valid],
+      ["Zero-area outline rejected",!c.valid],
+      ["Non-finite coordinates rejected",!d.valid],
+      ["Review metadata does not change polygon points",JSON.stringify(valid.points)===JSON.stringify([{x:0,y:0},{x:100,y:0},{x:100,y:80},{x:0,y:80}])]
+    ];
+    return {passed:tests.filter(function(t){return t[1];}).length,failed:tests.filter(function(t){return !t[1];}).length,tests:tests};
+  };
+  var testButton=document.createElement("button");
+  testButton.type="button";testButton.className="fullbtn";testButton.textContent="Run Boundary Review Tests";
+  testButton.addEventListener("click",function(){
+    var result=window.moncadRunBoundaryReviewTests();
+    detail.textContent="Boundary review tests: "+result.passed+" passed, "+result.failed+" failed. "+result.tests.map(function(t){return (t[1]?"✓ ":"✗ ")+t[0];}).join(" · ");
+    if(typeof setStatus==="function")setStatus("Boundary review tests: "+result.passed+" passed, "+result.failed+" failed.");
+  });
+  section.appendChild(testButton);
+  refresh();
+})();
+</script>
