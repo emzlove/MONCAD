@@ -9462,6 +9462,13 @@ function moncadPrintDrawingSheet() {
   var preview=null;
   var factors={m:1,cm:0.01,mm:0.001,in:0.0254,ft:0.3048};
   var lastUnit="m";
+  function invalidatePreview(message){
+    if(!preview)return;
+    preview=null;
+    applyButton.disabled=true;
+    renderCanvas();
+    if(message)report.textContent=message;
+  }
 
   function bounds(points){
     var minX=Infinity,minY=Infinity,maxX=-Infinity,maxY=-Infinity;
@@ -9489,7 +9496,15 @@ function moncadPrintDrawingSheet() {
   }
   unit.value=factors[window.moncadLastDxfImportUnits]?"m":"m";
   lastUnit=unit.value;
-  unit.addEventListener("change",function(){updateUnit(unit.value);});
+  unit.addEventListener("change",function(){
+    updateUnit(unit.value);
+    invalidatePreview("Preview cleared because the target units changed. Preview the dimensions again before applying.");
+  });
+  [lengthInput,widthInput].forEach(function(input){
+    input.addEventListener("input",function(){
+      invalidatePreview("Preview cleared because a target dimension changed. Choose Preview Changes again.");
+    });
+  });
 
   section.querySelector("#moncadLoadSelectedBoundary").addEventListener("click",function(){
     preview=null;applyButton.disabled=true;renderCanvas();
@@ -9519,7 +9534,8 @@ function moncadPrintDrawingSheet() {
       if(metresX<0.01||metresY<0.01||metresX>500||metresY>500)throw new Error("Target dimensions must be between 0.01 m and 500 m.");
       var nextPoints=resizePoints(item.points,metresX*getScale(),metresY*getScale());
       var nextBounds=bounds(nextPoints);
-      preview={item:item,points:nextPoints,bounds:nextBounds,targetX:metresX,targetY:metresY};
+      preview={item:item,points:nextPoints,bounds:nextBounds,targetX:metresX,targetY:metresY,
+        sourcePoints:JSON.stringify(item.points)};
       applyButton.disabled=false;
       report.textContent="Preview only — current boundary is unchanged. Proposed size: "+metresX.toFixed(3)+" m × "+metresY.toFixed(3)+" m. Choose Apply Changes to commit this edit, or Cancel to discard it.";
       renderCanvas();
@@ -9527,9 +9543,13 @@ function moncadPrintDrawingSheet() {
   });
 
   applyButton.addEventListener("click",function(){
-    if(!preview||elements.indexOf(preview.item)<0||window.moncadGetSelectedBoundary()!==preview.item){
-      report.textContent="Preview is no longer valid. Load the selected confirmed boundary again.";
-      applyButton.disabled=true;return;
+    if(!preview||elements.indexOf(preview.item)<0||window.moncadGetSelectedBoundary()!==preview.item||
+       preview.item.boundaryReviewStatus!=="confirmed"||JSON.stringify(preview.item.points)!==preview.sourcePoints){
+      preview=null;
+      applyButton.disabled=true;
+      renderCanvas();
+      report.textContent="Preview is no longer valid because the selected boundary changed or is no longer confirmed. Load it again and create a fresh preview.";
+      return;
     }
     if(typeof recordProjectHistory==="function")recordProjectHistory();
     preview.item.points=preview.points.map(function(p){return {x:p.x,y:p.y};});
