@@ -1884,6 +1884,31 @@ function handleCanvasPointerDown(event) {
 
   /* TRIM / EXTEND: choose a boundary, then the target segment. */
   var geometryTool = moncadPart11State.activeModifyTool;
+  if (geometryTool === "lengthen") {
+    var lengthenStage=moncadPart11State.geometryModifyStage;
+    if(lengthenStage!=="endpoint"){
+      var lengthenHit=findElementAtPoint(point);
+      if(!lengthenHit||!["line","wall"].includes(lengthenHit.type)){moncadSetAdvancedStatus("LENGTHEN currently supports straight line and wall segments. Select one first.");return;}
+      moncadPart11State.lengthenSource=lengthenHit;
+      moncadPart11State.geometryModifyStage="endpoint";
+      moncadSetAdvancedStatus("Segment selected. Click near the endpoint you want to move. The signed amount is set in the right panel.");
+      return;
+    }
+    var lengthenSource=moncadPart11State.lengthenSource;
+    var lengthenInput=document.getElementById("moncadLengthenDelta");
+    var lengthenDelta=lengthenInput?Number(lengthenInput.value):0;
+    var lengthenResult=moncadLengthenLineEntity(lengthenSource,point,lengthenDelta);
+    if(!lengthenResult.changed){moncadSetAdvancedStatus(lengthenResult.message||"LENGTHEN could not modify this segment.");return;}
+    var lengthenIndex=elements.indexOf(lengthenSource);
+    if(lengthenIndex<0){moncadSetAdvancedStatus("Selected segment is no longer in the drawing. Select it again.");return;}
+    recordProjectHistory();
+    elements[lengthenIndex]=lengthenResult.replacement;
+    selectedElement=lengthenResult.replacement;selectedElements=[selectedElement];
+    moncadPart11State.lengthenSource=null;moncadPart11State.geometryModifyStage="selectEntity";
+    updateInspector();renderCanvas();
+    moncadSetAdvancedStatus("LENGTHEN "+lengthenResult.endpoint+" endpoint: "+lengthenResult.oldLength.toFixed(3)+" → "+lengthenResult.newLength.toFixed(3)+" drawing units. Select another segment or cancel.");
+    return;
+  }
   if (geometryTool === "join") {
     var joinStage=moncadPart11State.geometryModifyStage;
     var joinHit=findElementAtPoint(point);
@@ -6562,6 +6587,7 @@ function moncadBuildAdvancedToolsPanel() {
       "<option value='stretch'>Stretch</option>" +
       "<option value='break'>Break</option>" +
       "<option value='join'>Join</option>" +
+      "<option value='lengthen'>Lengthen</option>" +
     "</select>" +
 
     "<label for='moncadPolygonSides'>Polygon Sides</label>" +
@@ -6581,6 +6607,8 @@ function moncadBuildAdvancedToolsPanel() {
 
     "<label for='moncadJoinTolerance'>Join Tolerance (drawing units)</label>" +
     "<input id='moncadJoinTolerance' type='number' min='0' step='0.001' value='0.01' style='width:100%;margin:6px 0;'>" +
+    "<label for='moncadLengthenDelta'>Lengthen / Shorten By (drawing units)</label>" +
+    "<input id='moncadLengthenDelta' type='number' step='0.1' value='10' style='width:100%;margin:6px 0;'>" +
 
     "<label for='moncadScaleFactor'>Scale Factor</label>" +
     "<input id='moncadScaleFactor' type='number' min='0.1' max='10' step='0.1' value='1.2' " +
@@ -6672,6 +6700,10 @@ function moncadActivateAdvancedTool(tool) {
     moncadPart11State.geometryModifyStage = "firstEntity";
     moncadPart11State.joinFirstEntity = null;
     moncadSetAdvancedStatus("JOIN: select the first straight line or wall, then select a connected collinear segment of the same type.");
+  } else if (tool === "lengthen") {
+    moncadPart11State.geometryModifyStage = "selectEntity";
+    moncadPart11State.lengthenSource = null;
+    moncadSetAdvancedStatus("LENGTHEN: select a straight line or wall, then click near the endpoint to move. Positive value lengthens; negative value shortens.");
   } else if (tool === "break") {
     moncadPart11State.geometryModifyStage = "selectEntity";
     moncadPart11State.pendingGeometryBoundary = null;
@@ -7175,6 +7207,30 @@ function moncadStretchLineEntities(items, firstCorner, secondCorner, basePoint, 
   return {changed:true,replacements:replacements,crossing:crossing,dx:dx,dy:dy};
 }
 
+/* LENGTHEN changes one selected endpoint by a signed amount along the segment axis.
+   The endpoint nearest the user's second click is modified; the opposite end stays fixed. */
+function moncadLengthenLineEntity(item, endpointClick, delta) {
+  var segment=moncadGetEditableSegment(item);
+  delta=Number(delta);
+  if(!segment||!endpointClick)return {changed:false,message:"LENGTHEN requires a valid straight line or wall and an endpoint click."};
+  if(!Number.isFinite(delta)||Math.abs(delta)<1e-9)return {changed:false,message:"Enter a non-zero positive or negative LENGTHEN amount."};
+  var dx=segment.x2-segment.x1,dy=segment.y2-segment.y1,len=Math.hypot(dx,dy);
+  var moveEnd=Math.hypot(endpointClick.x-segment.x2,endpointClick.y-segment.y2)<=Math.hypot(endpointClick.x-segment.x1,endpointClick.y-segment.y1);
+  var nextLength=len+delta;
+  if(nextLength<=1e-8)return {changed:false,message:"The shortening amount must leave a positive segment length."};
+  var ux=dx/len,uy=dy/len,clone=Object.assign({},item);
+  if(moveEnd){
+    var nx=segment.x1+ux*nextLength,ny=segment.y1+uy*nextLength;
+    if(Object.prototype.hasOwnProperty.call(clone,"x2")||Object.prototype.hasOwnProperty.call(clone,"y2")){clone.x2=nx;clone.y2=ny;}
+    else {clone.width=nx-segment.x1;clone.height=ny-segment.y1;}
+  }else{
+    var sx=segment.x2-ux*nextLength,sy=segment.y2-uy*nextLength;
+    clone.x=sx;clone.y=sy;
+    if(!Object.prototype.hasOwnProperty.call(clone,"x2")&&!Object.prototype.hasOwnProperty.call(clone,"y2")){clone.width=segment.x2-sx;clone.height=segment.y2-sy;}
+  }
+  return {changed:true,replacement:clone,endpoint:moveEnd?"end":"start",oldLength:len,newLength:nextLength,delta:delta};
+}
+
 /* ---------- GEOMETRY REGRESSION TEST SUITE ---------- */
 /* These tests use isolated sample geometry and do not modify the active drawing. */
 function moncadRunGeometryTests() {
@@ -7325,6 +7381,19 @@ function moncadRunGeometryTests() {
   check("STRETCH rejects zero displacement",!stretchZero.changed);
   var stretchRect=moncadStretchLineEntities([makeLine(3,3,7,7)],{x:5,y:5},{x:5,y:10},{x:0,y:0},{x:1,y:1});
   check("STRETCH rejects zero-width window",!stretchRect.changed);
+
+  var lengthenEnd=moncadLengthenLineEntity(makeLine(0,0,10,0),{x:9,y:0},5);
+  check("LENGTHEN extends clicked end",!!lengthenEnd.changed&&near(lengthenEnd.replacement.x2,15)&&near(lengthenEnd.replacement.x,0));
+  var shortenEnd=moncadLengthenLineEntity(makeLine(0,0,10,0),{x:9,y:0},-4);
+  check("LENGTHEN shortens clicked end",!!shortenEnd.changed&&near(shortenEnd.replacement.x2,6));
+  var lengthenStart=moncadLengthenLineEntity(makeLine(0,0,10,0),{x:1,y:0},3);
+  check("LENGTHEN moves clicked start outward",!!lengthenStart.changed&&near(lengthenStart.replacement.x,-3)&&near(lengthenStart.replacement.x2,10));
+  var lengthenWall=moncadLengthenLineEntity({type:"wall",x:0,y:0,x2:0,y2:10},{x:0,y:9},2);
+  check("LENGTHEN supports vertical walls",!!lengthenWall.changed&&near(lengthenWall.replacement.y2,12));
+  var lengthenZero=moncadLengthenLineEntity(makeLine(0,0,10,0),{x:10,y:0},0);
+  check("LENGTHEN rejects zero delta",!lengthenZero.changed);
+  var lengthenTooFar=moncadLengthenLineEntity(makeLine(0,0,10,0),{x:10,y:0},-10);
+  check("LENGTHEN rejects zero or negative remaining length",!lengthenTooFar.changed);
 
   var passed = cases.filter(function(test){return test.passed;}).length;
   var failed = cases.length - passed;
@@ -7533,6 +7602,7 @@ function moncadCancelAdvancedTool(updateStatus) {
   moncadPart11State.breakFirstPoint = null;
   moncadPart11State.breakSource = null;
   moncadPart11State.joinFirstEntity = null;
+  moncadPart11State.lengthenSource = null;
   moncadPart11State.geometryModifyStage = null;
   moncadPart11State.pendingGeometryBoundary = null;
 
