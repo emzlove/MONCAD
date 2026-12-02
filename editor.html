@@ -809,6 +809,8 @@ function applySelectedModifyCommand(command) {
     recordProjectHistory();
     selection.forEach(function(item) {
       item.rotation = (Number(item.rotation) || 0) + value;
+      if (item.type === "room") refreshRoomDimensionsForSource(item);
+      else refreshDimensionsForSource(item);
     });
     setStatus(selection.length + " object(s) rotated " + value + " degrees");
   } else if (command === "resize") {
@@ -838,7 +840,11 @@ function applySelectedModifyCommand(command) {
       "%; linked dimensions refreshed where supported");
   } else if (command === "mirror") {
     recordProjectHistory();
-    selection.forEach(function(item) { item.mirrorX = !item.mirrorX; });
+    selection.forEach(function(item) {
+      item.mirrorX = !item.mirrorX;
+      if (item.type === "room") refreshRoomDimensionsForSource(item);
+      else refreshDimensionsForSource(item);
+    });
     setStatus(selection.length + " object(s) mirrored horizontally");
   }
   updateInspector();
@@ -4069,20 +4075,79 @@ function addDimensionsForRoom(room) {
   room.dimensionsVisible = true;
 }
 
+function moncadTransformSourcePoint(source, point) {
+  var width = Number(source.width ?? source.w ?? 0);
+  var height = Number(source.height ?? source.h ?? 0);
+  var cx = (Number(source.x) || 0) + width / 2;
+  var cy = (Number(source.y) || 0) + height / 2;
+  if (source.type === "line" || source.type === "wall" || source.type === "circle") {
+    cx = Number(source.x) || 0;
+    cy = Number(source.y) || 0;
+  }
+  var dx = point.x - cx, dy = point.y - cy;
+  if (source.mirrorX) dx = -dx;
+  var angle = (Number(source.rotation) || 0) * Math.PI / 180;
+  var cos = Math.cos(angle), sin = Math.sin(angle);
+  return {x: cx + dx * cos - dy * sin, y: cy + dx * sin + dy * cos};
+}
+
+function moncadTransformSourceVector(source, vector) {
+  var dx = Number(vector.x) || 0, dy = Number(vector.y) || 0;
+  if (source.mirrorX) dx = -dx;
+  var angle = (Number(source.rotation) || 0) * Math.PI / 180;
+  var cos = Math.cos(angle), sin = Math.sin(angle);
+  return {x: dx * cos - dy * sin, y: dx * sin + dy * cos};
+}
+
+function refreshRoomDimensionsForSource(room) {
+  if (!room || !room.id) return 0;
+  var linked = elements.filter(function(d) { return d && d.type === "dimension" && d.roomId === room.id; });
+  if (!linked.length) return 0;
+  var x = Number(room.x) || 0, y = Number(room.y) || 0;
+  var w = Number(room.width ?? room.w ?? 0), h = Number(room.height ?? room.h ?? 0);
+  var corners = [
+    {x:x,y:y},{x:x+w,y:y},{x:x+w,y:y+h},{x:x,y:y+h}
+  ].map(function(p) { return moncadTransformSourcePoint(room,p); });
+  linked.slice(0,4).forEach(function(d,i) {
+    var a = corners[i], b = corners[(i+1)%4];
+    if (!Number.isFinite(d._moncadBaseOffsetX)) d._moncadBaseOffsetX = Number(d.offsetX) || 0;
+    if (!Number.isFinite(d._moncadBaseOffsetY)) d._moncadBaseOffsetY = Number(d.offsetY) || 0;
+    var offset = moncadTransformSourceVector(room,{x:d._moncadBaseOffsetX,y:d._moncadBaseOffsetY});
+    d.x1=a.x; d.y1=a.y; d.x2=b.x; d.y2=b.y;
+    d.offsetX=offset.x; d.offsetY=offset.y;
+    d.label=formatMeasurement(Math.hypot(b.x-a.x,b.y-a.y));
+  });
+  return Math.min(linked.length,4);
+}
+
 function refreshDimensionsForSource(source) {
   if (!source || !source.id) return 0;
+  if (source.type === "room") return refreshRoomDimensionsForSource(source);
   var linked = elements.filter(function(d) { return d && d.type === "dimension" && d.sourceId === source.id; });
   if (!linked.length) return 0;
   if (source.type === "line" || source.type === "wall") {
     var x1=Number(source.x)||0,y1=Number(source.y)||0,x2=Number(source.x2),y2=Number(source.y2);
     if (!Number.isFinite(x2)||!Number.isFinite(y2)) return 0;
-    linked[0].x1=x1;linked[0].y1=y1;linked[0].x2=x2;linked[0].y2=y2;
-    linked[0].label=formatMeasurement(Math.hypot(x2-x1,y2-y1));return 1;
+    var a=moncadTransformSourcePoint(source,{x:x1,y:y1});
+    var b=moncadTransformSourcePoint(source,{x:x2,y:y2});
+    linked[0].x1=a.x;linked[0].y1=a.y;linked[0].x2=b.x;linked[0].y2=b.y;
+    linked[0].label=formatMeasurement(Math.hypot(b.x-a.x,b.y-a.y));return 1;
   }
-  var bounds=typeof getAlignmentBounds==="function"?getAlignmentBounds(source):null;
-  if(!bounds||bounds.width<1||bounds.height<1)return 0;
-  var sides=[{x1:bounds.left,y1:bounds.top,x2:bounds.right,y2:bounds.top,label:formatMeasurement(bounds.width)},{x1:bounds.right,y1:bounds.top,x2:bounds.right,y2:bounds.bottom,label:formatMeasurement(bounds.height)},{x1:bounds.right,y1:bounds.bottom,x2:bounds.left,y2:bounds.bottom,label:formatMeasurement(bounds.width)},{x1:bounds.left,y1:bounds.bottom,x2:bounds.left,y2:bounds.top,label:formatMeasurement(bounds.height)}];
-  linked.slice(0,4).forEach(function(d,i){var a=sides[i];if(!a)return;d.x1=a.x1;d.y1=a.y1;d.x2=a.x2;d.y2=a.y2;d.label=a.label;});return Math.min(linked.length,4);
+  var width=Number(source.width ?? source.w ?? 0),height=Number(source.height ?? source.h ?? 0);
+  if(width<1||height<1)return 0;
+  var x=Number(source.x)||0,y=Number(source.y)||0;
+  var corners=[{x:x,y:y},{x:x+width,y:y},{x:x+width,y:y+height},{x:x,y:y+height}]
+    .map(function(p){return moncadTransformSourcePoint(source,p);});
+  linked.slice(0,4).forEach(function(d,i){
+    var a=corners[i],b=corners[(i+1)%4];
+    if(!Number.isFinite(d._moncadBaseOffsetX))d._moncadBaseOffsetX=Number(d.offsetX)||0;
+    if(!Number.isFinite(d._moncadBaseOffsetY))d._moncadBaseOffsetY=Number(d.offsetY)||0;
+    var offset=moncadTransformSourceVector(source,{x:d._moncadBaseOffsetX,y:d._moncadBaseOffsetY});
+    d.x1=a.x;d.y1=a.y;d.x2=b.x;d.y2=b.y;
+    d.offsetX=offset.x;d.offsetY=offset.y;
+    d.label=formatMeasurement(Math.hypot(b.x-a.x,b.y-a.y));
+  });
+  return Math.min(linked.length,4);
 }
 
 
