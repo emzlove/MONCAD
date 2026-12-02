@@ -23618,19 +23618,6 @@ moncad30BuildWorkspace();
     selectedElements = [room];
     updateInspector();
 
-    if (event.detail >= 2) {
-      labelDrag = null;
-      var replacement = prompt("Edit room label:", room.name || "Room");
-      if (replacement !== null && replacement.trim()) {
-        recordProjectHistory();
-        room.name = replacement.trim().slice(0, 80);
-        renderCanvas();
-        updateInspector();
-        setStatus("Room label updated");
-      }
-      return;
-    }
-
     labelDrag = {
       room: room,
       pointerId: event.pointerId,
@@ -23644,6 +23631,26 @@ moncad30BuildWorkspace();
     canvas.style.cursor = "move";
     setStatus("Room label selected — drag to reposition, double-click to edit");
     renderCanvas();
+  }, true);
+
+  /* Use the dedicated dblclick event; PointerEvent.detail is not reliable
+     for detecting click counts across browsers. */
+  canvas.addEventListener("dblclick", function (event) {
+    if (currentStudio !== "architecture" || !["select", "move"].includes(currentTool)) return;
+    var room = findRoomLabelAt(worldPointFromPointer(event));
+    if (!room) return;
+    consume(event);
+    labelDrag = null;
+    selectedElement = room;
+    selectedElements = [room];
+    var replacement = prompt("Edit room label:", room.name || "Room");
+    if (replacement !== null && replacement.trim()) {
+      recordProjectHistory();
+      room.name = replacement.trim().slice(0, 80);
+      renderCanvas();
+      updateInspector();
+      setStatus("Room label updated");
+    }
   }, true);
 
   canvas.addEventListener("pointermove", function (event) {
