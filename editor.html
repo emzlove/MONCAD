@@ -1704,6 +1704,9 @@ function moncadSelectionHitDistance(point,element,scale){
 function findElementAtPoint(point) {
   var best=null,bestDistance=Infinity;
   var scale=Math.max(Number(viewScale)||1,0.01),tieTolerance=0.5/scale;
+  /* Child-wall picking is enabled for ordinary selection only. Geometry
+     modification tools continue to target real top-level drawing entities. */
+  if(currentTool==="select"||currentTool==="move"){
   /* Room wall segments are selectable child entities, not loose drawing
      objects. Their endpoints are transformed through the parent room. */
   for(var r=elements.length-1;r>=0;r--){
@@ -1727,6 +1730,7 @@ function findElementAtPoint(point) {
   }
   /* Prefer a wall hit to the room outline when the pointer is close to it. */
   if(best)return best;
+  }
   for(var i=elements.length-1;i>=0;i--){
     var distance=moncadSelectionHitDistance(point,elements[i],scale);
     if(distance===null)continue;
@@ -2128,6 +2132,12 @@ function updateInspector() {
         item.wallHeight = roomWallHeight;
         item.wallThickness = roomWallThickness;
         item.wallThicknessMetres = roomWallThickness;
+        /* A room-level wall-property change intentionally resets all four
+           child walls; individual wall edits remain independent otherwise. */
+        if (Array.isArray(item.wallSegments)) item.wallSegments.forEach(function(segment) {
+          segment.wallHeight = roomWallHeight;
+          segment.wallThickness = roomWallThickness;
+        });
         ensureRoomWallTopology(item);
         if (item.dimensionsVisible) {
           /* Rebuild the four linked dimensions from the room's new geometry. */
