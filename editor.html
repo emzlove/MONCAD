@@ -7635,12 +7635,18 @@ function moncadApplyLineBoundaryOperations(operation,boundaryItems,targetItem,cl
     return {changed:false,message:"Select at least one valid boundary and one straight target segment."};
   var dx=target.x2-target.x1,dy=target.y2-target.y1,len2=dx*dx+dy*dy;
   var clickT=((clickPoint.x-target.x1)*dx+(clickPoint.y-target.y1)*dy)/len2;
-  var candidates=[];
+  var candidates=[],ambiguousArcTrim=false;
   boundaryItems.forEach(function(item){
     if(!item||item===targetItem)return;
     if(item.type==="arc"){
       if(operation!=="trim")return;
-      moncadLineArcIntersections(targetItem,item,true).forEach(function(hit){
+      var arcHits=moncadLineArcIntersections(targetItem,item,true);
+      if(arcHits.length>1){
+        var arcLow=Math.min.apply(null,arcHits.map(function(hit){return hit.t;}));
+        var arcHigh=Math.max.apply(null,arcHits.map(function(hit){return hit.t;}));
+        if(clickT>arcLow+1e-5&&clickT<arcHigh-1e-5)ambiguousArcTrim=true;
+      }
+      arcHits.forEach(function(hit){
         if(hit.t<=1e-7||hit.t>=1-1e-7)return;
         if(clickT>hit.t+1e-5)candidates.push({item:item,t:hit.t,score:clickT-hit.t,side:"start",hit:hit});
         else if(clickT<hit.t-1e-5)candidates.push({item:item,t:hit.t,score:hit.t-clickT,side:"end",hit:hit});
@@ -7664,6 +7670,8 @@ function moncadApplyLineBoundaryOperations(operation,boundaryItems,targetItem,cl
       }
     });
   });
+  if(!candidates.length&&ambiguousArcTrim)
+    return {changed:false,message:"The click is between two intersections of the same arc. Removing that middle portion would split the line into two objects; split-aware TRIM is not enabled yet, so the drawing was left unchanged."};
   if(!candidates.length)
     return {changed:false,message:operation==="extend"
       ?"None of the selected straight boundaries intersects the required target side. ARC boundaries are currently supported for TRIM only."
