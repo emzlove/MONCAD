@@ -2736,10 +2736,9 @@ function ensureRoomWallTopology(room) {
     {x:x,y:y}, {x:x+width,y:y},
     {x:x+width,y:y+height}, {x:x,y:y+height}
   ];
-  var corners = localCorners.map(function(point) {
-    return typeof moncadTransformSourcePoint === "function"
-      ? moncadTransformSourcePoint(room, point) : point;
-  });
+  /* Store endpoints in the room's local drawing coordinates. drawElement()
+     applies the room rotation/mirror transform once when rendering. */
+  var corners = localCorners;
   var sides = ["north","east","south","west"];
   var existing = Array.isArray(room.wallSegments) ? room.wallSegments : [];
   var segments = corners.map(function(start, index) {
