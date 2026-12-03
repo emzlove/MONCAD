@@ -256,7 +256,7 @@ body{display:flex!important;flex-direction:column!important;background:#111a26!i
 .studio-tabs button.active{background:#101b29!important;color:#f0d28c!important;border-top:2px solid #d6b56d!important}
 .canvas-area{flex:1 1 auto!important;min-height:0!important;background:#080e16!important}
 .canvas-wrap{background:#080e16!important}
-#designCanvas{background:#080e16!important;display:block!important;touch-action:none}
+#designCanvas{background:#080e16!important;display:block!important;touch-action:none;-webkit-user-select:none;user-select:none;-webkit-touch-callout:none}
 #rightpanel.rightpanel{display:flex!important;flex:0 0 242px!important;width:242px!important;min-width:220px!important;max-width:260px!important;overflow-y:auto!important;background:#e9eef4!important;color:#1b2b3d!important;border-left:1px solid #64748a!important}
 #rightpanel .panel-head{background:#26384e!important;color:#f0d18a!important;padding:10px 11px!important;font-size:11px!important;letter-spacing:1px!important}
 #rightpanel .panel-section{padding:10px!important}
@@ -441,6 +441,9 @@ let viewOffsetX = 0;
 let viewOffsetY = 0;
 let panState = null;
 let moncadSpacePanActive = false;
+/* Multi-touch navigation state for iPad/tablets. */
+var moncadTouchPointers = new Map();
+var moncadTouchGesture = null;
 let drawingStart = null;
 let previewPoint = null;
 let dragState = null;
@@ -454,7 +457,7 @@ const SCALE = 45;
 const GRID_SIZE = 20;
 
 const toolGroups = [
-  {name:"Standard & Quick Access", icon:"▣", tools:[["📄","New Project","quick-new"],["📂","Open / Import","quick-open"],["💾","Save Project","quick-save"],["↶","Undo","quick-undo"],["↷","Redo","quick-redo"],["⚙","Properties","quick-properties"]]},
+  {name:"Standard & Quick Access", icon:"▣", tools:[["📄","New Project","quick-new"],["📂","Open / Import","quick-open"],["💾","Save Project","quick-save"],["↶","Undo","quick-undo"],["↷","Redo","quick-redo"],["✋","Pan View","pan"],["⚙","Properties","quick-properties"]]},
   {name:"Draw", icon:"✎", tools:[["↖","Select","select"],["╱","Line","line"],["⌁","Curve","curve"],["▭","Rectangle","rectangle"],["↔","Double Line","double-line"],["○","Circle","circle"],["⬡","Polygon","advanced-polygon"],["⌒","Arc","advanced-arc"],["▰","Wall","wall"],["▢","Room","room"],["🚪","Door","door"],["▥","Window","window"],["▤","Stairs","stairs"],["▦","Column","column"]]},
   {name:"Modify", icon:"✥", tools:[["✥","Move","move"],["↻","Rotate","rotate"],["▣","Copy","copy"],["↔","Resize","resize"],["⇋","Mirror","mirror"],["⌫","Delete","delete"]]},
   {name:"Advanced Modify", icon:"⌁", tools:[["⌁","Trim","geometry-trim"],["↗","Extend","geometry-extend"],["⇄","Offset","geometry-offset"],["⌒","Fillet","geometry-fillet"],["◢","Chamfer","geometry-chamfer"]]},
@@ -2362,6 +2365,25 @@ function createDrawingElement(start, end, tool) {
 function handleCanvasPointerDown(event) {
   if (currentStudio !== "architecture") return;
 
+  /* A second finger switches from drawing to viewport navigation. */
+  if (event.pointerType === "touch") {
+    moncadTouchPointers.set(event.pointerId, { x:event.clientX, y:event.clientY });
+    if (moncadTouchPointers.size >= 2) {
+      var touchPoints = Array.from(moncadTouchPointers.values());
+      var touchA = touchPoints[0], touchB = touchPoints[1];
+      var touchMidX = (touchA.x + touchB.x) / 2, touchMidY = (touchA.y + touchB.y) / 2;
+      var touchDistance = Math.hypot(touchB.x - touchA.x, touchB.y - touchA.y);
+      moncadTouchGesture = { midX:touchMidX, midY:touchMidY, distance:Math.max(1,touchDistance) };
+      drawingStart = null; previewPoint = null; dragState = null; panState = null;
+      moncadAlignmentGuides = [];
+      event.preventDefault();
+      if (canvas.setPointerCapture) { try { canvas.setPointerCapture(event.pointerId); } catch (ignore) {} }
+      setStatus("Two-finger navigation — drag to pan, pinch to zoom");
+      renderCanvas();
+      return;
+    }
+  }
+
   /* Pan with the Pan tool, middle/right mouse button, or Space + drag.
      Panning changes only the viewport; drawing geometry stays untouched. */
   if (currentTool === "pan" || event.button === 1 || event.button === 2 ||
@@ -2795,6 +2817,29 @@ function moncadGetDragAlignmentCorrection(items, dx, dy) {
 function handleCanvasPointerMove(event) {
   if (currentStudio !== "architecture") return;
 
+  if (event.pointerType === "touch" && moncadTouchPointers.has(event.pointerId)) {
+    moncadTouchPointers.set(event.pointerId, { x:event.clientX, y:event.clientY });
+    if (moncadTouchGesture && moncadTouchPointers.size >= 2) {
+      var points = Array.from(moncadTouchPointers.values());
+      var a = points[0], b = points[1];
+      var midX = (a.x + b.x) / 2, midY = (a.y + b.y) / 2;
+      var distance = Math.max(1, Math.hypot(b.x - a.x, b.y - a.y));
+      var rect = canvas.getBoundingClientRect();
+      var oldX = moncadTouchGesture.midX - rect.left, oldY = moncadTouchGesture.midY - rect.top;
+      var newX = midX - rect.left, newY = midY - rect.top;
+      var worldX = (oldX - viewOffsetX) / viewScale, worldY = (oldY - viewOffsetY) / viewScale;
+      var nextScale = Math.max(0.2, Math.min(5, viewScale * (distance / moncadTouchGesture.distance)));
+      viewScale = nextScale;
+      viewOffsetX = newX - worldX * viewScale; viewOffsetY = newY - worldY * viewScale;
+      moncadTouchGesture = { midX:midX, midY:midY, distance:distance };
+      event.preventDefault();
+      var status = document.getElementById("toolStatus");
+      if (status) status.textContent = "View: " + Math.round(viewScale * 100) + "% · Two-finger navigation";
+      renderCanvas(); return;
+    }
+  }
+  if (moncadTouchGesture) { event.preventDefault(); return; }
+
   if (panState) {
     viewOffsetX += event.clientX - panState.lastX;
     viewOffsetY += event.clientY - panState.lastY;
@@ -2967,6 +3012,17 @@ function handleCanvasPointerMove(event) {
 }
 
 function handleCanvasPointerUp(event) {
+  if (event.pointerType === "touch" && moncadTouchPointers.has(event.pointerId)) {
+    moncadTouchPointers.delete(event.pointerId);
+    if (moncadTouchGesture) {
+      if (moncadTouchPointers.size < 2) {
+        moncadTouchGesture = null; moncadTouchPointers.clear();
+        drawingStart = null; previewPoint = null; dragState = null;
+        setStatus("Canvas navigation finished");
+      }
+      event.preventDefault(); return;
+    }
+  }
   if (panState) {
     panState = null;
     canvas.style.cursor = currentTool === "pan" ? "grab" : "";
@@ -3072,6 +3128,8 @@ canvas.addEventListener("pointerdown", handleCanvasPointerDown);
 canvas.addEventListener("pointermove", handleCanvasPointerMove);
 canvas.addEventListener("pointerup", handleCanvasPointerUp);
 canvas.addEventListener("pointercancel", function() {
+  moncadTouchPointers.clear();
+  moncadTouchGesture = null;
   moncadAlignmentGuides = [];
   dragState = null;
   panState = null;
