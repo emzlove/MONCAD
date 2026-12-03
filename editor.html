@@ -2441,8 +2441,7 @@ function handleCanvasPointerDown(event) {
     recordProjectHistory();
     var highIndex=Math.max(joinIndexA,joinIndexB),lowIndex=Math.min(joinIndexA,joinIndexB);
     elements.splice(highIndex,1);elements.splice(lowIndex,1,joinResult.replacement);
-    moncadRebindDimensions(joinFirst.id,joinResult.replacement,false);
-    moncadRebindDimensions(joinHit.id,null,true);
+    moncadReassociateJoinedDimensions([joinFirst.id,joinHit.id],joinResult.replacement);
     selectedElements=[joinResult.replacement];selectedElement=joinResult.replacement;
     moncadPart11State.joinFirstEntity=null;moncadPart11State.geometryModifyStage="firstEntity";
     updateInspector();renderCanvas();
@@ -2473,8 +2472,8 @@ function handleCanvasPointerDown(event) {
       if(breakIndex<0){moncadSetAdvancedStatus("Selected segment is no longer in the drawing. Please select it again.");return;}
       recordProjectHistory();
       elements.splice(breakIndex,1);
-      moncadRebindDimensions(breakSource.id,null,true);
       breakResult.replacements.forEach(function(piece){elements.push(piece);});
+      moncadReassociateBrokenDimensions(breakSource.id,breakResult.replacements);
       selectedElements=breakResult.replacements.slice();
       selectedElement=selectedElements.length?selectedElements[0]:null;
       moncadPart11State.breakSource=null;moncadPart11State.breakFirstPoint=null;moncadPart11State.geometryModifyStage="selectEntity";
@@ -4848,8 +4847,17 @@ function refreshDimensionsForSource(source) {
     if (!Number.isFinite(x2)||!Number.isFinite(y2)) return 0;
     var a=moncadTransformSourcePoint(source,{x:x1,y:y1});
     var b=moncadTransformSourcePoint(source,{x:x2,y:y2});
-    linked[0].x1=a.x;linked[0].y1=a.y;linked[0].x2=b.x;linked[0].y2=b.y;
-    linked[0].label=formatMeasurement(Math.hypot(b.x-a.x,b.y-a.y));return 1;
+    var dx=b.x-a.x,dy=b.y-a.y,updatedCount=0;
+    linked.forEach(function(dimension){
+      var t1=Number.isFinite(Number(dimension._moncadSourceT1))?Number(dimension._moncadSourceT1):0;
+      var t2=Number.isFinite(Number(dimension._moncadSourceT2))?Number(dimension._moncadSourceT2):1;
+      var start={x:a.x+t1*dx,y:a.y+t1*dy};
+      var end={x:a.x+t2*dx,y:a.y+t2*dy};
+      dimension.x1=start.x;dimension.y1=start.y;dimension.x2=end.x;dimension.y2=end.y;
+      dimension.label=formatMeasurement(Math.hypot(end.x-start.x,end.y-start.y));
+      updatedCount++;
+    });
+    return updatedCount;
   }
   var sourceVertices = Array.isArray(source.points) && source.points.length
     ? source.points : (Array.isArray(source.vertices) ? source.vertices : null);
@@ -4890,17 +4898,82 @@ function refreshDimensionsForSource(source) {
 }
 
 
-/* Keep dimension associations explicit when geometry entities are replaced or split. */
-function moncadRebindDimensions(oldSourceIds, replacementSource, detach) {
+/* Dimension association helpers for JOIN and BREAK. Dimensions retain the
+   measured sub-range of a line instead of being stretched to the whole replacement. */
+function moncadProjectPointToSegment(point, segment) {
+  if(!point||!segment)return null;
+  var dx=segment.x2-segment.x1,dy=segment.y2-segment.y1,len2=dx*dx+dy*dy;
+  if(len2<1e-12)return null;
+  var t=((Number(point.x)-segment.x1)*dx+(Number(point.y)-segment.y1)*dy)/len2;
+  var px=segment.x1+t*dx,py=segment.y1+t*dy;
+  var distance=Math.hypot(Number(point.x)-px,Number(point.y)-py);
+  return {t:t,distance:distance};
+}
+function moncadDimensionFitsSegment(dimension, source) {
+  var segment=moncadGetEditableSegment(source);
+  if(!segment)return null;
+  var p1=moncadProjectPointToSegment({x:dimension.x1,y:dimension.y1},segment);
+  var p2=moncadProjectPointToSegment({x:dimension.x2,y:dimension.y2},segment);
+  var tolerance=Math.max(1e-5,Math.hypot(segment.x2-segment.x1,segment.y2-segment.y1)*1e-7);
+  if(!p1||!p2||p1.distance>tolerance||p2.distance>tolerance||
+     p1.t < -1e-7||p1.t > 1+1e-7||p2.t < -1e-7||p2.t > 1+1e-7||
+     Math.abs(p1.t-p2.t)<1e-8)return null;
+  return {t1:Math.max(0,Math.min(1,p1.t)),t2:Math.max(0,Math.min(1,p2.t))};
+}
+function moncadReassociateJoinedDimensions(oldSourceIds, replacementSource) {
   var ids=(Array.isArray(oldSourceIds)?oldSourceIds:[oldSourceIds]).filter(Boolean);
-  if(!ids.length)return 0;
+  if(!ids.length||!replacementSource||!replacementSource.id)return 0;
   var changed=0;
   elements.forEach(function(dimension){
     if(!dimension||dimension.type!=="dimension"||ids.indexOf(dimension.sourceId)<0)return;
-    if(detach){delete dimension.sourceId;dimension.associationStatus="detached-after-geometry-split";changed++;return;}
-    if(replacementSource&&replacementSource.id){dimension.sourceId=replacementSource.id;dimension.associationStatus="associative";changed++;}
+    var range=moncadDimensionFitsSegment(dimension,replacementSource);
+    if(!range){
+      delete dimension.sourceId;
+      delete dimension._moncadSourceT1;delete dimension._moncadSourceT2;
+      dimension.associationStatus="detached-after-join-review";
+      dimension.needsReview=true;
+      dimension.reviewLabel=dimension.label||"";
+      dimension.label="REVIEW";
+      changed++;
+      return;
+    }
+    dimension.sourceId=replacementSource.id;
+    dimension._moncadSourceT1=range.t1;dimension._moncadSourceT2=range.t2;
+    dimension.associationStatus="associative";
+    delete dimension.needsReview;delete dimension.reviewLabel;
+    changed++;
   });
-  if(!detach&&replacementSource&&changed&&typeof refreshDimensionsForSource==="function")refreshDimensionsForSource(replacementSource);
+  if(changed&&typeof refreshDimensionsForSource==="function")refreshDimensionsForSource(replacementSource);
+  return changed;
+}
+function moncadReassociateBrokenDimensions(oldSourceId, replacementSources) {
+  if(!oldSourceId||!Array.isArray(replacementSources))return 0;
+  var changed=0;
+  elements.forEach(function(dimension){
+    if(!dimension||dimension.type!=="dimension"||dimension.sourceId!==oldSourceId)return;
+    var match=null,range=null;
+    for(var i=0;i<replacementSources.length;i++){
+      var candidate=moncadDimensionFitsSegment(dimension,replacementSources[i]);
+      if(candidate){match=replacementSources[i];range=candidate;break;}
+    }
+    if(match){
+      dimension.sourceId=match.id;
+      dimension._moncadSourceT1=range.t1;dimension._moncadSourceT2=range.t2;
+      dimension.associationStatus="associative";
+      delete dimension.needsReview;delete dimension.reviewLabel;
+    }else{
+      delete dimension.sourceId;
+      delete dimension._moncadSourceT1;delete dimension._moncadSourceT2;
+      dimension.associationStatus="detached-after-break-review";
+      dimension.needsReview=true;
+      dimension.reviewLabel=dimension.label||"";
+      dimension.label="REVIEW";
+    }
+    changed++;
+  });
+  replacementSources.forEach(function(source){
+    if(typeof refreshDimensionsForSource==="function")refreshDimensionsForSource(source);
+  });
   return changed;
 }
 function addAutomaticDimensions() {
