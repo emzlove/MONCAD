@@ -2812,6 +2812,15 @@ function handleCanvasPointerMove(event) {
               attachedElement.x2 += dx; attachedElement.y2 += dy;
             }
           });
+          /* Rebuild the room's shared wall topology during the drag. This
+             recalculates hosted door/window positions from wallAlongRatio,
+             preserving their attachment instead of leaving them behind. */
+          if (typeof ensureRoomWallTopology === "function") {
+            ensureRoomWallTopology(item);
+          }
+          if (typeof refreshRoomDimensionsForSource === "function") {
+            refreshRoomDimensionsForSource(item);
+          }
         }
       });
 
@@ -2910,6 +2919,7 @@ function handleCanvasPointerUp(event) {
       return;
     }
     movedSources.forEach(function(source) { refreshDimensionsForSource(source); });
+    if (didMove && typeof updateEstimate === "function") updateEstimate();
     renderCanvas();
     updateInspector();
     if (didMove) setStatus(selectedElements.length > 1
