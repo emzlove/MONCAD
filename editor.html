@@ -26115,5 +26115,46 @@ document.getElementById("moncadAddSheet").onclick=newSheet;document.getElementBy
 window.moncadMultiSheetAPI={getSheets:function(){return copy(sheets);},load:load,capture:captureCurrent,update:updateCurrent,add:newSheet};
 })();
 </script>
+
+<script>
+(function(){
+"use strict";
+if(window.moncadStairComponent)return;
+function byId(id){return document.getElementById(id);}
+var panel=byId("rightpanel");if(!panel||!Array.isArray(window.elements))return;
+var section=document.createElement("section");section.id="moncadStairComponent";section.className="panel-section";
+section.innerHTML="<h3>STAIR GENERATOR</h3><p class='small'>Generate a dimensioned 2D stair plan across the floor-to-floor rise. X/Y are measured from the drawing canvas origin.</p>"+
+"<label>Stair width (m)</label><input id='mcStairWidth' type='number' min='0.7' max='3' step='0.05' value='1' style='width:100%;margin:4px 0 8px'>"+
+"<label>Tread depth (m)</label><input id='mcStairTread' type='number' min='0.22' max='0.35' step='0.01' value='0.28' style='width:100%;margin:4px 0 8px'>"+
+"<label>Position X (m)</label><input id='mcStairX' type='number' min='0' step='0.1' value='2' style='width:100%;margin:4px 0 8px'>"+
+"<label>Position Y (m)</label><input id='mcStairY' type='number' min='0' step='0.1' value='2' style='width:100%;margin:4px 0 8px'>"+
+"<label>Flight direction</label><select id='mcStairDirection' style='width:100%;margin:4px 0 8px'><option value='right'>Run to the right</option><option value='left'>Run to the left</option><option value='down'>Run downward</option><option value='up'>Run upward</option></select>"+
+"<button type='button' class='fullbtn primary' id='mcStairCreate'>＋ Generate stair on both floor plans</button><div class='small' id='mcStairStatus' aria-live='polite'>Waiting for stair dimensions.</div>"+
+"<p class='small'>Preliminary only: no slab cutting, clash detection, reinforcement design, landing/return-flight generation, or code certification.</p>";
+var anchor=byId("moncadFloorPanel");if(anchor&&anchor.parentNode)anchor.parentNode.insertBefore(section,anchor.nextSibling);else panel.appendChild(section);
+function addLine(group,floor,x1,y1,x2,y2,color,role){elements.push({id:"stair-"+Date.now()+"-"+Math.random().toString(36).slice(2,9),type:"line",x:x1,y:y1,x2:x2,y2:y2,width:x2-x1,height:y2-y1,rotation:0,name:"Stair "+role,color:color,lineWidth:2,layer:"Stairs",floorId:floor,moncadStairGroupId:group,moncadStairRole:role});}
+function create(){
+var width=Number(byId("mcStairWidth").value),tread=Number(byId("mcStairTread").value),x=Number(byId("mcStairX").value),y=Number(byId("mcStairY").value),direction=byId("mcStairDirection").value;
+var floors=window.moncadBuilding&&moncadBuilding.floors,lower=floors&&floors.find(function(f){return f.id==="floor-1";}),upper=floors&&floors.find(function(f){return f.id==="floor-2";});
+if(!lower||!upper){byId("mcStairStatus").textContent="Ground Floor and First Floor records are required.";return;}
+var rise=Number(upper.elevation)-Number(lower.elevation);
+if(!Number.isFinite(rise)||rise<2||rise>5){byId("mcStairStatus").textContent="Floor-to-floor rise must be 2.0–5.0 m. Check First Floor elevation.";return;}
+if(!Number.isFinite(width)||width<0.7||width>3||!Number.isFinite(tread)||tread<0.22||tread>0.35||!Number.isFinite(x)||!Number.isFinite(y)||x<0||y<0){byId("mcStairStatus").textContent="Check width, tread depth and non-negative X/Y values.";return;}
+var risers=Math.ceil(rise/0.175),riserHeight=rise/risers,run=(risers-1)*tread;
+if(run>12){byId("mcStairStatus").textContent="Run exceeds 12 m. A landing and return-flight design is needed.";return;}
+var S=45,px=x*S,py=y*S,pw=width*S,pr=run*S,group="stair-group-"+Date.now(),horizontal=direction==="right"||direction==="left",sign=direction==="left"||direction==="up"?-1:1;
+var ax=px,ay=py,bx=px+(horizontal?sign*pr:0),by=py+(horizontal?0:sign*pr),nx=horizontal?0:pw,ny=horizontal?pw:0,color="#d6b56d";
+addLine(group,"floor-1",ax,ay,bx,by,color,"flight-edge");addLine(group,"floor-1",ax+nx,ay+ny,bx+nx,by+ny,color,"flight-edge");
+for(var n=1;n<risers;n++){var t=n/risers,tx=ax+(bx-ax)*t,ty=ay+(by-ay)*t;addLine(group,"floor-1",tx,ty,tx+nx,ty+ny,"#9eb5d0","tread");}
+addLine(group,"floor-1",bx,by,bx+nx,by+ny,color,"top-riser");addLine(group,"floor-1",ax,ay,ax+nx,ay+ny,color,"bottom-riser");
+/* Upper outline is a proposal marker, not a boolean slab cut. */
+addLine(group,"floor-2",ax,ay,bx,by,"#e6a36b","opening-outline");addLine(group,"floor-2",bx,by,bx+nx,by+ny,"#e6a36b","opening-outline");addLine(group,"floor-2",bx+nx,by+ny,ax+nx,ay+ny,"#e6a36b","opening-outline");addLine(group,"floor-2",ax+nx,ay+ny,ax,ay,"#e6a36b","opening-outline");
+window.moncadStairComponent.last={id:group,width:width,treadDepth:tread,floorToFloorRise:rise,riserCount:risers,riserHeight:riserHeight,going:run,direction:direction,x:x,y:y,lowerFloorId:"floor-1",upperFloorId:"floor-2",status:"preliminary-2d"};
+if(typeof renderCanvas==="function")renderCanvas();if(typeof updateEstimate==="function")updateEstimate();if(typeof setStatus==="function")setStatus("Preliminary stair plan added to both floor views.");
+byId("mcStairStatus").textContent="Created "+risers+" risers at "+(riserHeight*1000).toFixed(0)+" mm each; "+(risers-1)+" treads; straight run "+run.toFixed(2)+" m. First-floor outline is symbolic.";
+}
+byId("mcStairCreate").addEventListener("click",create);window.moncadStairComponent={create:create,getLast:function(){return window.moncadStairComponent.last||null;}};
+})();
+</script>
 </body>
 </html>
