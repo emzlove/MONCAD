@@ -8498,6 +8498,8 @@ function moncadInfiniteLineFiniteSegmentIntersection(target,boundary) {
 
 /* TRIM removes the clicked side. EXTEND lengthens the selected endpoint to a boundary. */
 function moncadApplyLineBoundaryOperation(operation,boundaryItem,targetItem,clickPoint) {
+  if(typeof moncadIsRoomHostedWall==="function" && moncadIsRoomHostedWall(targetItem))
+    return {changed:false,message:"TRIM / EXTEND cannot edit a room-connected wall independently. Modify the parent room instead; no geometry was changed."};
   var boundary=moncadGetEditableSegment(boundaryItem), target=moncadGetEditableSegment(targetItem);
   if(!boundary||!target) return {changed:false,message:"The selected segment has invalid or zero-length geometry."};
   var dx=target.x2-target.x1, dy=target.y2-target.y1, lengthSquared=dx*dx+dy*dy;
@@ -8578,6 +8580,8 @@ function moncadCreateTrimSplitSegments(targetItem,firstHit,secondHit) {
    click the target. TRIM uses the nearest boundary on the clicked-away side;
    EXTEND uses the nearest boundary beyond the chosen endpoint. */
 function moncadApplyLineBoundaryOperations(operation,boundaryItems,targetItem,clickPoint) {
+  if(typeof moncadIsRoomHostedWall==="function" && moncadIsRoomHostedWall(targetItem))
+    return {changed:false,message:"TRIM / EXTEND cannot edit a room-connected wall independently. Modify the parent room instead; no geometry was changed."};
   var target=moncadGetEditableSegment(targetItem);
   if(!target||!Array.isArray(boundaryItems)||!boundaryItems.length)
     return {changed:false,message:"Select at least one valid boundary and one straight target segment."};
@@ -8933,6 +8937,14 @@ function moncadRunGeometryTests() {
     moncadIsRoomHostedWall(hostedWall));
   check("TRIM / EXTEND allows independent wall segments",
     !moncadIsRoomHostedWall(freeWall));
+  var hostedTrimAttempt=moncadApplyLineBoundaryOperation("trim",
+    {type:"line",x:5,y:-5,x2:5,y2:5},hostedWall,{x:8,y:0});
+  check("TRIM helper blocks direct edits to room-hosted walls",
+    !hostedTrimAttempt.changed&&hostedTrimAttempt.message.indexOf("parent room")>=0&&near(hostedWall.x2,10));
+  var hostedExtendAttempt=moncadApplyLineBoundaryOperations("extend",
+    [{type:"line",x:15,y:-5,x2:15,y2:5}],hostedWall,{x:9,y:0});
+  check("EXTEND helper blocks direct edits to room-hosted walls",
+    !hostedExtendAttempt.changed&&hostedExtendAttempt.message.indexOf("parent room")>=0&&near(hostedWall.x2,10));
 
   var crossing = moncadFiniteSegmentIntersection(
     {x1:0,y1:0,x2:10,y2:0},
