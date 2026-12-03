@@ -2512,7 +2512,7 @@ function handleCanvasPointerDown(event) {
       var stretchResult=moncadStretchLineEntities(elements,moncadPart11State.stretchFirstCorner,moncadPart11State.stretchSecondCorner,moncadPart11State.stretchBasePoint,point);
       if(!stretchResult.changed){moncadSetAdvancedStatus(stretchResult.message||"STRETCH did not modify any geometry.");return;}
       recordProjectHistory();
-      stretchResult.replacements.forEach(function(entry){var idx=elements.indexOf(entry.original);if(idx>=0){elements[idx]=entry.replacement;moncadRebindDimensions(entry.original.id,entry.replacement,false);}});
+      stretchResult.replacements.forEach(function(entry){var idx=elements.indexOf(entry.original);if(idx>=0){moncadReassociateTransformedDimensions(entry.original,entry.replacement);elements[idx]=entry.replacement;}});
       selectedElements=stretchResult.replacements.map(function(entry){return entry.replacement;});
       selectedElement=selectedElements.length?selectedElements[selectedElements.length-1]:null;
       moncadPart11State.stretchFirstCorner=null;moncadPart11State.stretchSecondCorner=null;moncadPart11State.stretchBasePoint=null;moncadPart11State.geometryModifyStage="windowFirst";
@@ -26776,5 +26776,56 @@ byId("mcStairDelete").addEventListener("click",deleteStair);
 window.moncadStairComponent={create:create,editSelected:editSelected,deleteSelected:deleteStair,getLast:function(){return window.moncadStairComponent.last||null;},validate:function(input){return calculate(input);},cancelEdit:function(){setEditing(null,null);}};
 })();
 </script>
+
+<!-- MONCAD TRANSFORMED DIMENSION ASSOCIATION -->
+<script id="moncad-transformed-dimension-association-v1">
+/* Preserve associative dimensions when STRETCH replaces a source segment.
+   The old source is passed before it is removed from the drawing, so each
+   dimension's measured parameter range can be carried onto the new geometry. */
+function moncadReassociateTransformedDimensions(oldSource, replacementSource) {
+  if (!oldSource || !replacementSource || !oldSource.id || !replacementSource.id ||
+      typeof moncadGetEditableSegment !== "function") return 0;
+  var oldSegment = moncadGetEditableSegment(oldSource);
+  var newSegment = moncadGetEditableSegment(replacementSource);
+  if (!oldSegment || !newSegment) return 0;
+  var odx=oldSegment.x2-oldSegment.x1, ody=oldSegment.y2-oldSegment.y1;
+  var oldLen2=odx*odx+ody*ody;
+  if(oldLen2<1e-12)return 0;
+  var changed=0;
+  elements.forEach(function(dimension) {
+    if(!dimension || dimension.type!=="dimension" || dimension.sourceId!==oldSource.id)return;
+    var t1=Number(dimension._moncadSourceT1),t2=Number(dimension._moncadSourceT2);
+    if(!Number.isFinite(t1)||!Number.isFinite(t2)) {
+      function project(p) {
+        return ((Number(p.x)-oldSegment.x1)*odx+(Number(p.y)-oldSegment.y1)*ody)/oldLen2;
+      }
+      t1=project({x:dimension.x1,y:dimension.y1});
+      t2=project({x:dimension.x2,y:dimension.y2});
+    }
+    var valid=Number.isFinite(t1)&&Number.isFinite(t2)&&
+      t1>=-1e-7&&t1<=1+1e-7&&t2>=-1e-7&&t2<=1+1e-7&&Math.abs(t1-t2)>1e-8;
+    if(!valid) {
+      delete dimension.sourceId;
+      delete dimension._moncadSourceT1;
+      delete dimension._moncadSourceT2;
+      dimension.associationStatus="detached-after-stretch-review";
+      dimension.needsReview=true;
+      dimension.reviewLabel=dimension.label||"";
+      dimension.label="REVIEW";
+    } else {
+      dimension.sourceId=replacementSource.id;
+      dimension._moncadSourceT1=Math.max(0,Math.min(1,t1));
+      dimension._moncadSourceT2=Math.max(0,Math.min(1,t2));
+      dimension.associationStatus="associative";
+      delete dimension.needsReview;
+      delete dimension.reviewLabel;
+    }
+    changed++;
+  });
+  if(changed&&typeof refreshDimensionsForSource==="function")refreshDimensionsForSource(replacementSource);
+  return changed;
+}
+</script>
+
 </body>
 </html>
