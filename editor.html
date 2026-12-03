@@ -2676,9 +2676,16 @@ function handleCanvasPointerDown(event) {
       var geometryIndex=elements.indexOf(geometryHit);
       if(geometryIndex<0){moncadSetAdvancedStatus("The target is no longer in the drawing.");return;}
       recordProjectHistory();
-      elements.splice(geometryIndex,1,geometryResult.replacement);
-      moncadRebindDimensions(geometryHit.id,geometryResult.replacement,false);
-      selectedElement=geometryResult.replacement;selectedElements=[selectedElement];
+      if(Array.isArray(geometryResult.replacements)&&geometryResult.replacements.length){
+        elements.splice.apply(elements,[geometryIndex,1].concat(geometryResult.replacements));
+        moncadRebindDimensions(geometryHit.id,null,true);
+        selectedElements=geometryResult.replacements.slice();
+        selectedElement=selectedElements[0]||null;
+      }else{
+        elements.splice(geometryIndex,1,geometryResult.replacement);
+        moncadRebindDimensions(geometryHit.id,geometryResult.replacement,false);
+        selectedElement=geometryResult.replacement;selectedElements=[geometryResult.replacement];
+      }
       moncadPart11State.pendingGeometryBoundary=null;
       moncadPart11State.pendingGeometryBoundaries=[];
       moncadPart11State.geometryAddingBoundary=false;
@@ -2686,7 +2693,9 @@ function handleCanvasPointerDown(event) {
       if(addBoundaryButton){addBoundaryButton.setAttribute("aria-pressed","false");addBoundaryButton.textContent="Add Another Boundary (Touch)";}
       moncadPart11State.geometryModifyStage="boundary";
       updateInspector();renderCanvas();
-      moncadSetAdvancedStatus(geometryTool.toUpperCase()+" completed using the nearest valid boundary from "+geometryBoundaries.length+" selected boundary segment(s). Select another boundary to continue.");
+      moncadSetAdvancedStatus(geometryResult.split
+        ?"TRIM removed the middle section between two arc intersections and kept "+geometryResult.replacements.length+" separate line segments. Existing dimensions were detached because one dimension cannot safely describe both pieces. Select another boundary or cancel."
+        :geometryTool.toUpperCase()+" completed using the nearest valid boundary from "+geometryBoundaries.length+" selected boundary segment(s). Select another boundary to continue.");
     }else{
       moncadSetAdvancedStatus(geometryResult&&geometryResult.message?geometryResult.message:"No valid intersection found. Geometry was not changed.");
     }
@@ -8457,6 +8466,27 @@ function moncadApplyLineBoundaryOperation(operation,boundaryItem,targetItem,clic
 
  
 
+/* Build two surviving line pieces when a circular boundary removes a middle span. */
+function moncadCreateTrimSplitSegments(targetItem,firstHit,secondHit) {
+  var target=moncadGetEditableSegment(targetItem);
+  if(!target||!firstHit||!secondHit)return {changed:false,message:"A valid pair of arc intersections is required."};
+  var low=firstHit.t<=secondHit.t?firstHit:secondHit,high=firstHit.t<=secondHit.t?secondHit:firstHit;
+  if(low.t<=1e-7||high.t>=1-1e-7||high.t-low.t<=1e-7)return {changed:false,message:"The arc intersections do not leave two valid outside segments."};
+  function piece(start,end,label){
+    var out=Object.assign({},targetItem);
+    out.id=String(targetItem.id||"trim-target")+"-trim-"+label+"-"+Date.now()+"-"+Math.floor(Math.random()*1000000);
+    out.name=(targetItem.name||"Line")+" ("+label+" after TRIM)";
+    out.x=start.x;out.y=start.y;
+    if(Number.isFinite(Number(out.x2))||Number.isFinite(Number(out.y2))){out.x2=end.x;out.y2=end.y;}
+    else{out.width=end.x-start.x;out.height=end.y-start.y;}
+    return out;
+  }
+  return {changed:true,split:true,replacements:[
+    piece({x:target.x1,y:target.y1},{x:low.x,y:low.y},"start"),
+    piece({x:high.x,y:high.y},{x:target.x2,y:target.y2},"end")
+  ]};
+}
+
 /* Multi-boundary TRIM / EXTEND. Select one or more boundary segments, then
    click the target. TRIM uses the nearest boundary on the clicked-away side;
    EXTEND uses the nearest boundary beyond the chosen endpoint. */
@@ -8466,7 +8496,7 @@ function moncadApplyLineBoundaryOperations(operation,boundaryItems,targetItem,cl
     return {changed:false,message:"Select at least one valid boundary and one straight target segment."};
   var dx=target.x2-target.x1,dy=target.y2-target.y1,len2=dx*dx+dy*dy;
   var clickT=((clickPoint.x-target.x1)*dx+(clickPoint.y-target.y1)*dy)/len2;
-  var candidates=[],ambiguousArcTrim=false;
+  var candidates=[],ambiguousArcTrim=false,arcSplitCandidates=[];
   boundaryItems.forEach(function(item){
     if(!item||item===targetItem)return;
     if(item.type==="arc"){
@@ -8475,7 +8505,12 @@ function moncadApplyLineBoundaryOperations(operation,boundaryItems,targetItem,cl
         if(arcHits.length>1){
           var arcLow=Math.min.apply(null,arcHits.map(function(hit){return hit.t;}));
           var arcHigh=Math.max.apply(null,arcHits.map(function(hit){return hit.t;}));
-          if(clickT>arcLow+1e-5&&clickT<arcHigh-1e-5)ambiguousArcTrim=true;
+          if(clickT>arcLow+1e-5&&clickT<arcHigh-1e-5){
+            var lowHit=arcHits.find(function(hit){return Math.abs(hit.t-arcLow)<1e-7;});
+            var highHit=arcHits.find(function(hit){return Math.abs(hit.t-arcHigh)<1e-7;});
+            if(lowHit&&highHit)arcSplitCandidates.push({low:lowHit,high:highHit});
+            ambiguousArcTrim=true;
+          }
         }
         arcHits.forEach(function(hit){
           if(hit.t<=1e-7||hit.t>=1-1e-7)return;
@@ -8508,8 +8543,10 @@ function moncadApplyLineBoundaryOperations(operation,boundaryItems,targetItem,cl
       }
     });
   });
+  if(ambiguousArcTrim&&arcSplitCandidates.length===1&&candidates.length===0)
+    return moncadCreateTrimSplitSegments(targetItem,arcSplitCandidates[0].low,arcSplitCandidates[0].high);
   if(ambiguousArcTrim)
-    return {changed:false,message:"The click is between two intersections of the same arc. Removing that middle portion would split the line into two objects; split-aware TRIM is not enabled yet, so the drawing was left unchanged."};
+    return {changed:false,message:"More than one boundary would require a split. Select one curved boundary at a time so the removed section is unambiguous."};
   if(!candidates.length)
     return {changed:false,message:operation==="extend"
       ?"None of the selected boundaries intersects the required target side of the straight target."
