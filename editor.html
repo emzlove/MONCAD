@@ -11447,6 +11447,68 @@ function moncadRenderBuildingView() {
     }
   });
 
+  if (moncadActiveBuildingView === "section") {
+    var sectionOpenings = [];
+    floors.forEach(function(floor) {
+      (floor.openings || []).forEach(function(opening) {
+        if (opening && opening.type === "stairwell" && opening.stairProfile) {
+          sectionOpenings.push({floor:floor,opening:opening,profile:opening.stairProfile});
+        }
+      });
+    });
+    var profileRecord = sectionOpenings.length ? sectionOpenings[sectionOpenings.length-1] : null;
+    var detailTop = Math.max(bottom - buildingHeight + 24, height - 150);
+    var detailLeft = 24;
+    var detailWidth = Math.max(220, width - 48);
+    var detailHeight = 92;
+    context.save();
+    context.fillStyle = "#eef0ec";
+    context.strokeStyle = "#a8b1ba";
+    context.lineWidth = 1;
+    context.fillRect(detailLeft, detailTop, detailWidth, detailHeight);
+    context.strokeRect(detailLeft, detailTop, detailWidth, detailHeight);
+    context.fillStyle = "#24364b";
+    context.font = "bold 11px Arial";
+    context.fillText("STAIR SECTION — SCHEMATIC", detailLeft + 10, detailTop + 16);
+    if (profileRecord) {
+      var p = profileRecord.profile;
+      var rise = Number(p.floorToFloorRise) || 0;
+      var count = Math.max(1, Number(p.riserCount) || 1);
+      var tread = Number(p.treadDepth) || 0.28;
+      var treadCount = Math.max(0, Number(p.treadCount) || count-1);
+      var availableW = detailWidth - 36;
+      var availableH = detailHeight - 39;
+      var stepW = Math.min(availableW / Math.max(1,treadCount), 12);
+      var stepH = Math.min(availableH / count, 3.4);
+      var totalW = stepW * treadCount;
+      var startX = detailLeft + (detailWidth-totalW)/2;
+      var baseY = detailTop + detailHeight - 12;
+      context.strokeStyle = "#24364b";
+      context.lineWidth = 1.7;
+      context.beginPath();
+      context.moveTo(startX,baseY);
+      for(var st=0;st<count;st++){
+        context.lineTo(startX+st*stepW,baseY-(st+1)*stepH);
+        if(st<treadCount)context.lineTo(startX+(st+1)*stepW,baseY-(st+1)*stepH);
+      }
+      context.stroke();
+      context.fillStyle = "#24364b";
+      context.font = "10px Arial";
+      context.fillText(
+        p.layout.toUpperCase()+" · "+count+" RISERS · "+(Number(p.riserHeight)*1000).toFixed(0)+" mm RISE · "+rise.toFixed(2)+" m FLOOR-TO-FLOOR · "+(Number(p.stairWidth)||0).toFixed(2)+" m WIDE",
+        detailLeft + 10, detailTop + 30
+      );
+      context.fillStyle = "#8a4b32";
+      context.font = "9px Arial";
+      context.fillText("Schematic profile only — not a construction section or verified headroom measurement", detailLeft + 10, detailTop + detailHeight - 3);
+    } else {
+      context.fillStyle = "#6b7280";
+      context.font = "11px Arial";
+      context.fillText("No generated stairwell profile is linked to this building section yet.", detailLeft + 10, detailTop + 48);
+    }
+    context.restore();
+  }
+
   context.fillStyle = "#24364b";
   context.font = "13px Arial";
 
@@ -26339,6 +26401,20 @@ lowerFloorId:lower.id,
 shape:"rectangular-clear-opening",
 boundsCanvas:{left:result.bounds.left,top:result.bounds.top,right:result.bounds.right,bottom:result.bounds.bottom},
 boundsMetres:{x:(result.bounds.left-originX)/PX_PER_METRE,y:(result.bounds.top-originY)/PX_PER_METRE,width:(result.bounds.right-result.bounds.left)/PX_PER_METRE,depth:(result.bounds.bottom-result.bounds.top)/PX_PER_METRE},
+stairProfile:{
+layout:result.layout,
+floorToFloorRise:result.rise,
+riserCount:result.riserCount,
+riserHeight:result.riserHeight,
+treadCount:result.treadCount,
+treadDepth:result.treadDepth,
+firstFlightRisers:result.firstFlightRisers,
+secondFlightRisers:result.secondFlightRisers,
+flightGoing:result.going,
+stairWidth:result.width,
+landingDepth:result.landingDepth,
+direction:result.direction
+},
 coordinateSystem:"building-internal-origin-metres",
 floorElevation:Number(upper.elevation),
 geometryStatus:"2d-parametric-opening-record",
