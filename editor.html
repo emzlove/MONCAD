@@ -3908,7 +3908,11 @@ function cloneProjectState() {
     elements: elements,
     building: typeof moncadBuilding !== "undefined" ? moncadBuilding : null,
     roomCounter: roomCounter,
-    selectedId: selectedElement ? selectedElement.id : null
+    selectedId: selectedElement ? selectedElement.id : null,
+    selectedIds: Array.isArray(selectedElements)
+      ? selectedElements.filter(function(item) { return item && item.id; })
+          .map(function(item) { return item.id; })
+      : (selectedElement && selectedElement.id ? [selectedElement.id] : [])
   });
 }
 
@@ -3951,12 +3955,18 @@ function restoreProjectState(snapshot) {
     if (typeof moncadRefreshFloorPanel === "function") moncadRefreshFloorPanel();
   }
 
+  var restoredSelectionIds = Array.isArray(state.selectedIds)
+    ? state.selectedIds
+    : (state.selectedId ? [state.selectedId] : []);
+  selectedElements = restoredSelectionIds.map(function(id) {
+    return elements.find(function(item) { return item && item.id === id; }) || null;
+  }).filter(Boolean);
   selectedElement = state.selectedId
-    ? elements.find(function(item) {
-        return item.id === state.selectedId;
-      }) || null
-    : null;
-  selectedElements = selectedElement ? [selectedElement] : [];
+    ? elements.find(function(item) { return item && item.id === state.selectedId; }) || null
+    : (selectedElements[0] || null);
+  if (selectedElement && selectedElements.indexOf(selectedElement) < 0) {
+    selectedElements.unshift(selectedElement);
+  }
 
   updateInspector();
   updateEstimate();
