@@ -26171,7 +26171,7 @@ footprintPoints.push(a,b,c,d);
 if(layout==="straight"){
 flight(p0,0,firstTreads,run1*PX_PER_METRE,"flight-1");
 var landingOrigin=point(p0,run1*PX_PER_METRE,0);
-rectangle(landingOrigin,land,width,"landing","floor-1","#d6b56d");occupiedRects.push(rectOf([landingOrigin,point(landingOrigin,land,0),point(landingOrigin,land,width),point(landingOrigin,0,width)]));
+rectangle(landingOrigin,land,w,"landing","floor-1","#d6b56d");occupiedRects.push(rectOf([landingOrigin,point(landingOrigin,land,0),point(landingOrigin,land,w),point(landingOrigin,0,w)]));
 var total=run1*PX_PER_METRE+land,fp=[p0,point(p0,total,0),point(p0,total,w),point(p0,0,w)];
 footprintPoints=footprintPoints.concat(fp);
 }else{
