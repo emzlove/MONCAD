@@ -26164,23 +26164,23 @@ function flight(origin,laneOffset,treadCount,flightRun,role){
 var a=point(origin,0,laneOffset),b=point(origin,flightRun,laneOffset),c=point(origin,flightRun,laneOffset+w),d=point(origin,0,laneOffset+w);
 occupiedRects.push(rectOf([a,b,c,d]));
 line(a,b,role+"-edge","floor-1");line(d,c,role+"-edge","floor-1");
-for(var n=1;n<=treadCount;n++){var at=point(origin,n*tread,laneOffset),bt=point(origin,n*tread,laneOffset+w);line(at,bt,role+"-tread","floor-1","#9eb5d0");}
+for(var n=1;n<=treadCount;n++){var at=point(origin,n*tread*PX_PER_METRE,laneOffset),bt=point(origin,n*tread*PX_PER_METRE,laneOffset+w);line(at,bt,role+"-tread","floor-1","#9eb5d0");}
 line(a,d,role+"-start","floor-1");line(b,c,role+"-end","floor-1");
 footprintPoints.push(a,b,c,d);
 }
 if(layout==="straight"){
-flight(p0,0,firstTreads,run1,"flight-1");
-var landingOrigin=point(p0,run1,0);
+flight(p0,0,firstTreads,run1*PX_PER_METRE,"flight-1");
+var landingOrigin=point(p0,run1*PX_PER_METRE,0);
 rectangle(landingOrigin,land,width,"landing","floor-1","#d6b56d");occupiedRects.push(rectOf([landingOrigin,point(landingOrigin,land,0),point(landingOrigin,land,width),point(landingOrigin,0,width)]));
-var total=run1+land,fp=[p0,point(p0,total,0),point(p0,total,w),point(p0,0,w)];
+var total=run1*PX_PER_METRE+land,fp=[p0,point(p0,total,0),point(p0,total,w),point(p0,0,w)];
 footprintPoints=footprintPoints.concat(fp);
 }else{
-flight(p0,0,firstTreads,run1,"flight-1");
-var secondOrigin=point(p0,run-run2,w+gap);
-flight(secondOrigin,0,secondTreads,run2,"flight-2");
-var landingOrigin=point(p0,run,0);
+flight(p0,0,firstTreads,run1*PX_PER_METRE,"flight-1");
+var secondOrigin=point(p0,(run-run2)*PX_PER_METRE,w+gap);
+flight(secondOrigin,0,secondTreads,run2*PX_PER_METRE,"flight-2");
+var landingOrigin=point(p0,run*PX_PER_METRE,0);
 rectangle(landingOrigin,land,2*w+gap,"landing","floor-1","#d6b56d");occupiedRects.push(rectOf([landingOrigin,point(landingOrigin,land,0),point(landingOrigin,land,2*w+gap),point(landingOrigin,0,2*w+gap)]));
-var fp=[p0,point(p0,run+land,0),point(p0,run+land,2*w+gap),point(p0,0,2*w+gap)];
+var fp=[p0,point(p0,(run*PX_PER_METRE)+land,0),point(p0,(run*PX_PER_METRE)+land,2*w+gap),point(p0,0,2*w+gap)];
 footprintPoints=footprintPoints.concat(fp);
 }
 var bounds=rectOf(footprintPoints);
