@@ -26121,7 +26121,7 @@ window.moncadMultiSheetAPI={getSheets:function(){return copy(sheets);},load:load
 "use strict";
 if(window.moncadStairComponent)return;
 function byId(id){return document.getElementById(id);}
-var panel=byId("rightpanel");if(!panel||!Array.isArray(window.elements))return;
+var panel=byId("rightpanel");if(!panel)return;
 var section=document.createElement("section");section.id="moncadStairComponent";section.className="panel-section";
 section.innerHTML="<h3>STAIR GENERATOR</h3><p class='small'>Generate a dimensioned 2D stair plan across the floor-to-floor rise. X/Y are measured from the drawing canvas origin.</p>"+
 "<label>Stair width (m)</label><input id='mcStairWidth' type='number' min='0.7' max='3' step='0.05' value='1' style='width:100%;margin:4px 0 8px'>"+
