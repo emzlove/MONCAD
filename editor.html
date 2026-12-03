@@ -3784,6 +3784,7 @@ setStatus("MONCAD Architecture Studio ready");
 function cloneProjectState() {
   return JSON.stringify({
     elements: elements,
+    building: typeof moncadBuilding !== "undefined" ? moncadBuilding : null,
     roomCounter: roomCounter,
     selectedId: selectedElement ? selectedElement.id : null
   });
@@ -3823,6 +3824,10 @@ function restoreProjectState(snapshot) {
   });
 
   roomCounter = state.roomCounter || 0;
+  if (state.building && typeof moncadBuilding !== "undefined") {
+    moncadBuilding = state.building;
+    if (typeof moncadRefreshFloorPanel === "function") moncadRefreshFloorPanel();
+  }
 
   selectedElement = state.selectedId
     ? elements.find(function(item) {
@@ -4109,7 +4114,10 @@ function getProjectData() {
     savedAt: new Date().toISOString(),
     studio: currentStudio,
     roomCounter: roomCounter,
-    elements: elements
+    elements: elements,
+    building: typeof moncadBuilding !== "undefined"
+      ? JSON.parse(JSON.stringify(moncadBuilding))
+      : null
   };
 }
 
@@ -4217,6 +4225,13 @@ function importProjectData(data) {
   });
 
   roomCounter = Number(data.roomCounter) || 0;
+  if (data.building && Array.isArray(data.building.floors)) {
+    moncadBuilding = data.building;
+    moncadBuilding.floors.forEach(function(floor) {
+      if (!Array.isArray(floor.openings)) floor.openings = [];
+    });
+    if (typeof moncadRefreshFloorPanel === "function") moncadRefreshFloorPanel();
+  }
   selectedElement = null;
 
   updateInspector();
@@ -9142,6 +9157,9 @@ function moncadCreateProjectSnapshot() {
     updatedAt: new Date().toISOString(),
     roomCounter: roomCounter,
     elements: JSON.parse(JSON.stringify(elements)),
+    building: typeof moncadBuilding !== "undefined"
+      ? JSON.parse(JSON.stringify(moncadBuilding))
+      : null,
     layers: typeof moncadLayers !== "undefined"
       ? JSON.parse(JSON.stringify(monCADSafeArray(monCADLayers)))
       : [],
@@ -9320,6 +9338,13 @@ function moncadLoadProjectData(project) {
 
   elements = JSON.parse(JSON.stringify(project.elements));
   roomCounter = Number(project.roomCounter) || 0;
+  if (project.building && Array.isArray(project.building.floors)) {
+    moncadBuilding = JSON.parse(JSON.stringify(project.building));
+    moncadBuilding.floors.forEach(function(floor) {
+      if (!Array.isArray(floor.openings)) floor.openings = [];
+    });
+    if (typeof moncadRefreshFloorPanel === "function") moncadRefreshFloorPanel();
+  }
 
   moncadProjectManager.currentProjectId = project.id;
   moncadProjectManager.currentProjectName = project.name || "Untitled Project";
@@ -10825,14 +10850,16 @@ var moncadBuilding = {
       name: "Ground Floor",
       elevation: 0,
       height: 3,
-      elements: []
+      elements: [],
+      openings: []
     },
     {
       id: "floor-2",
       name: "First Floor",
       elevation: 3,
       height: 3,
-      elements: []
+      elements: [],
+      openings: []
     }
   ]
 };
@@ -26210,7 +26237,28 @@ if([x,y,w,h].every(Number.isFinite)&&w>0&&h>0){var b={left:x,top:y,right:x+w,bot
 });
 return{ok:errors.length===0,errors:errors,warnings:warnings};
 }
-window.moncadStairGeometry={calculate:calculate,validatePlacement:validatePlacement};
+function validateUpperOpening(result,upperFloor){
+var errors=[],r=result.bounds;
+if(!upperFloor)return{ok:false,errors:["The upper floor record is missing."]};
+var upperIds=new Set((upperFloor.openings||[]).map(function(o){return o.stairGroupId;}));
+elements.forEach(function(e){
+if(!e||e.floorId!==upperFloor.id||e.moncadStairGroupId||e.moncadGeneratedShell)return;
+if(e.type==="room"&&Array.isArray(e.wallSegments)){
+e.wallSegments.forEach(function(w){
+if(w&&[w.x1,w.y1,w.x2,w.y2].every(function(v){return Number.isFinite(Number(v));})&&segmentHitsRect(Number(w.x1),Number(w.y1),Number(w.x2),Number(w.y2),r))errors.push("The proposed stairwell opening intersects an upper-floor room wall.");
+});
+return;
+}
+if((e.type==="wall"||(e.type==="line"&&/wall|structur|beam|column/i.test(String(e.layer||""))))&&[e.x,e.y,e.x2,e.y2].every(function(v){return Number.isFinite(Number(v));})){
+if(segmentHitsRect(Number(e.x),Number(e.y),Number(e.x2),Number(e.y2),r))errors.push("The proposed stairwell opening intersects an upper-floor wall or structural line.");
+return;
+}
+var x=Number(e.x),y=Number(e.y),w=Number(e.width),h=Number(e.height);
+if([x,y,w,h].every(Number.isFinite)&&w>0&&h>0&&overlaps(r,{left:x,top:y,right:x+w,bottom:y+h},2))errors.push("The proposed stairwell opening overlaps an upper-floor object: "+(e.name||e.type||"object")+".");
+});
+return{ok:errors.length===0,errors:errors};
+}
+window.moncadStairGeometry={calculate:calculate,validatePlacement:validatePlacement,validateUpperOpening:validateUpperOpening};
 var section=document.createElement("section");section.id="moncadStairComponent";section.className="panel-section";
 section.innerHTML="<h3>STAIR GENERATOR</h3><p class='small'>Parametric 2D stair with preliminary footprint and placement checks. Coordinates are measured from the building’s internal top-left boundary when available.</p>"+
 "<label>Stair layout</label><select id='mcStairLayout' style='width:100%;margin:4px 0 8px'><option value='straight'>Straight flight + top landing</option><option value='uturn'>U-turn / return flights + landing</option></select>"+
@@ -26230,14 +26278,35 @@ var rise=Number(upper.elevation)-Number(lower.elevation);
 var result=calculate({rise:rise,width:Number(byId("mcStairWidth").value),tread:Number(byId("mcStairTread").value),landingDepth:Number(byId("mcStairLanding").value),x:Number(byId("mcStairX").value),y:Number(byId("mcStairY").value),layout:byId("mcStairLayout").value,direction:byId("mcStairDirection").value});
 if(!result.ok){status.textContent=result.errors.join(" ");return;}
 var placement=validatePlacement(result);if(!placement.ok){status.textContent=placement.errors.join(" ");return;}
+var upperCheck=validateUpperOpening(result,upper);if(!upperCheck.ok){status.textContent=upperCheck.errors.join(" ");return;}
 if(typeof recordProjectHistory==="function")recordProjectHistory();
 var group="stair-group-"+Date.now()+"-"+Math.random().toString(36).slice(2,7);
 result.shapes.forEach(function(s){elements.push({id:"stair-"+Date.now()+"-"+Math.random().toString(36).slice(2,8),type:"line",x:s.x,y:s.y,x2:s.x2,y2:s.y2,width:s.x2-s.x,height:s.y2-s.y,rotation:0,name:"Stair "+s.role,color:s.color,lineWidth:2,layer:"Stairs",floorId:s.floor,moncadStairGroupId:group,moncadStairRole:s.role});});
-window.moncadStairComponent.last={id:group,layout:result.layout,width:result.width,treadDepth:result.treadDepth,landingDepth:result.landingDepth,floorToFloorRise:result.rise,riserCount:result.riserCount,riserHeight:result.riserHeight,firstFlightRisers:result.firstFlightRisers,secondFlightRisers:result.secondFlightRisers,treadCount:result.treadCount,going:result.going,direction:result.direction,x:result.x,y:result.y,lowerFloorId:"floor-1",upperFloorId:"floor-2",status:"preliminary-2d-placement-checked",warnings:result.warnings.concat(placement.warnings)};
+var shell=findShell(),originX=shell?Number(shell.x||0)+Math.max(0,Number(shell.wallThickness)||0)*PX_PER_METRE/2:0,originY=shell?Number(shell.y||0)+Math.max(0,Number(shell.wallThickness)||0)*PX_PER_METRE/2:0;
+if(!Array.isArray(upper.openings))upper.openings=[];
+upper.openings=upper.openings.filter(function(o){return o.stairGroupId!==group;});
+upper.openings.push({
+id:"stairwell-opening-"+group,
+type:"stairwell",
+name:"Stairwell opening for "+group,
+stairGroupId:group,
+source:"parametric-stair-generator",
+floorId:upper.id,
+lowerFloorId:lower.id,
+shape:"rectangular-clear-opening",
+boundsCanvas:{left:result.bounds.left,top:result.bounds.top,right:result.bounds.right,bottom:result.bounds.bottom},
+boundsMetres:{x:(result.bounds.left-originX)/PX_PER_METRE,y:(result.bounds.top-originY)/PX_PER_METRE,width:(result.bounds.right-result.bounds.left)/PX_PER_METRE,depth:(result.bounds.bottom-result.bounds.top)/PX_PER_METRE},
+coordinateSystem:"building-internal-origin-metres",
+floorElevation:Number(upper.elevation),
+geometryStatus:"2d-parametric-opening-record",
+slabCutStatus:"not-generated-no-solid-slab-engine",
+createdAt:new Date().toISOString()
+});
+window.moncadStairComponent.last={id:group,layout:result.layout,width:result.width,treadDepth:result.treadDepth,landingDepth:result.landingDepth,floorToFloorRise:result.rise,riserCount:result.riserCount,riserHeight:result.riserHeight,firstFlightRisers:result.firstFlightRisers,secondFlightRisers:result.secondFlightRisers,treadCount:result.treadCount,going:result.going,direction:result.direction,x:result.x,y:result.y,lowerFloorId:"floor-1",upperFloorId:"floor-2",openingId:"stairwell-opening-"+group,openingBoundsMetres:{x:(result.bounds.left-originX)/PX_PER_METRE,y:(result.bounds.top-originY)/PX_PER_METRE,width:(result.bounds.right-result.bounds.left)/PX_PER_METRE,depth:(result.bounds.bottom-result.bounds.top)/PX_PER_METRE},status:"2d-opening-model-created-structural-3d-cut-pending",warnings:result.warnings.concat(placement.warnings)};
 if(window.moncadBuilding)window.moncadBuilding.activeFloorId="floor-1";
 if(typeof moncadRefreshFloorPanel==="function")moncadRefreshFloorPanel();
 if(typeof renderCanvas==="function")renderCanvas();if(typeof updateEstimate==="function")updateEstimate();if(typeof setStatus==="function")setStatus("Preliminary stair and landing geometry generated after placement checks.");
-status.textContent="Created "+result.layout+" stair: "+result.riserCount+" risers at "+(result.riserHeight*1000).toFixed(0)+" mm; "+result.treadCount+" treads; landing "+result.landingDepth.toFixed(2)+" m. "+(result.warnings.length?result.warnings.join(" "):"No detected boundary or object clash.");
+status.textContent="Created "+result.layout+" stair and saved its matching second-floor opening record ("+((result.bounds.right-result.bounds.left)/PX_PER_METRE).toFixed(2)+" × "+((result.bounds.bottom-result.bounds.top)/PX_PER_METRE).toFixed(2)+" m). 2D model only: the actual 3D slab cut is still pending a solid-geometry engine. "+(result.warnings.length?result.warnings.join(" "):"No detected lower-floor or upper-floor clash.");
 }
 byId("mcStairCreate").addEventListener("click",create);
 window.moncadStairComponent={create:create,getLast:function(){return window.moncadStairComponent.last||null;},validate:function(input){return calculate(input);}};
