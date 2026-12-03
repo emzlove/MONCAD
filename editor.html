@@ -9291,6 +9291,12 @@ function moncadMoveSelected() {
   item.y = (Number(item.y) || 0) + offset;
   if (Array.isArray(item.points)) item.points.forEach(function(point) { point.x += offset; point.y += offset; });
   if (item.startPoint && item.endPoint && item.controlPoint) [item.startPoint,item.endPoint,item.controlPoint].forEach(function(point){point.x+=offset;point.y+=offset;});
+  if (item.type === "room") {
+    if (typeof ensureRoomWallTopology === "function") ensureRoomWallTopology(item);
+    if (typeof refreshRoomDimensionsForSource === "function") refreshRoomDimensionsForSource(item);
+  } else if (typeof refreshDimensionsForSource === "function") {
+    refreshDimensionsForSource(item);
+  }
   moncadSetAdvancedStatus("Object moved 20 drawing units diagonally.");
 }
 
@@ -9329,6 +9335,15 @@ function moncadRotateSelected() {
 
   item.rotation = (Number(item.rotation) || 0) + degrees;
 
+  /* Rotation changes the world-space geometry of a room and its linked
+     dimensions/openings. Rebuild hosted topology and refresh associations
+     immediately so the drawing remains consistent before the next redraw. */
+  if (item.type === "room") {
+    if (typeof ensureRoomWallTopology === "function") ensureRoomWallTopology(item);
+    if (typeof refreshRoomDimensionsForSource === "function") refreshRoomDimensionsForSource(item);
+  } else if (typeof refreshDimensionsForSource === "function") {
+    refreshDimensionsForSource(item);
+  }
   moncadSetAdvancedStatus("Rotation applied: " + degrees + " degrees.");
 }
 
