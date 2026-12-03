@@ -8508,7 +8508,7 @@ function moncadApplyLineBoundaryOperations(operation,boundaryItems,targetItem,cl
           if(clickT>arcLow+1e-5&&clickT<arcHigh-1e-5){
             var lowHit=arcHits.find(function(hit){return Math.abs(hit.t-arcLow)<1e-7;});
             var highHit=arcHits.find(function(hit){return Math.abs(hit.t-arcHigh)<1e-7;});
-            if(lowHit&&highHit)arcSplitCandidates.push({low:lowHit,high:highHit});
+            if(lowHit&&highHit)arcSplitCandidates.push({item:item,low:lowHit,high:highHit});
             ambiguousArcTrim=true;
           }
         }
