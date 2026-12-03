@@ -2502,7 +2502,7 @@ function handleCanvasPointerDown(event) {
       selectedElement=selectedElements.length?selectedElements[selectedElements.length-1]:null;
       moncadPart11State.stretchFirstCorner=null;moncadPart11State.stretchSecondCorner=null;moncadPart11State.stretchBasePoint=null;moncadPart11State.geometryModifyStage="windowFirst";
       updateInspector();renderCanvas();
-      moncadSetAdvancedStatus("STRETCH moved "+stretchResult.replacements.length+" line/wall object(s) by ΔX "+stretchResult.dx.toFixed(3)+", ΔY "+stretchResult.dy.toFixed(3)+".");
+      moncadSetAdvancedStatus("STRETCH moved "+stretchResult.replacements.length+" independent line/wall object(s) by ΔX "+stretchResult.dx.toFixed(3)+", ΔY "+stretchResult.dy.toFixed(3)+"."+(stretchResult.skippedRoomWalls? " Skipped "+stretchResult.skippedRoomWalls+" room-connected wall(s); resize their parent room instead.":""));
       return;
     }
     moncadPart11State.geometryModifyStage="windowFirst";
@@ -8856,8 +8856,14 @@ function moncadStretchLineEntities(items, firstCorner, secondCorner, basePoint, 
     }
     return t0<=t1+epsilon;
   }
-  var replacements=[];
+  var replacements=[], skippedRoomWalls=0;
   items.forEach(function(item){
+    /* Room perimeter walls are derived from their parent room. Moving one
+       endpoint as a free segment would break room topology and hosted openings. */
+    if(typeof moncadIsRoomHostedWall==="function" && moncadIsRoomHostedWall(item)){
+      skippedRoomWalls++;
+      return;
+    }
     var seg=moncadGetEditableSegment(item);
     if(!seg)return;
     var startInside=inside({x:seg.x1,y:seg.y1}),endInside=inside({x:seg.x2,y:seg.y2});
@@ -8874,8 +8880,13 @@ function moncadStretchLineEntities(items, firstCorner, secondCorner, basePoint, 
     if(!Number.isFinite(Number(clone.x2))){clone.width=seg.x2+(endInside?dx:0)-clone.x;clone.height=seg.y2+(endInside?dy:0)-clone.y;}
     replacements.push({original:item,replacement:clone,startMoved:startInside,endMoved:endInside});
   });
-  if(!replacements.length)return {changed:false,message:"No line or wall endpoints were inside the selected STRETCH window. Geometry was not changed.",replacements:[],crossing:crossing};
-  return {changed:true,replacements:replacements,crossing:crossing,dx:dx,dy:dy};
+  if(!replacements.length){
+    var message=skippedRoomWalls
+      ? "Room-connected walls cannot be stretched independently. Resize the parent room using its connected wall handle; no geometry was changed."
+      : "No line or wall endpoints were inside the selected STRETCH window. Geometry was not changed.";
+    return {changed:false,message:message,replacements:[],crossing:crossing,skippedRoomWalls:skippedRoomWalls};
+  }
+  return {changed:true,replacements:replacements,crossing:crossing,dx:dx,dy:dy,skippedRoomWalls:skippedRoomWalls};
 }
 
 /* LENGTHEN changes one selected endpoint by a signed amount along the segment axis.
@@ -9119,6 +9130,12 @@ function moncadRunGeometryTests() {
   check("STRETCH left-to-right window moves fully enclosed line only",!!stretchWindow.changed&&stretchWindow.replacements.length===1);
   var stretchWall=moncadStretchLineEntities([{type:"wall",x:0,y:5,x2:5,y2:5}],{x:8,y:0},{x:4,y:10},{x:0,y:0},{x:0,y:2});
   check("STRETCH supports wall endpoint geometry",!!stretchWall.changed&&near(stretchWall.replacements[0].replacement.y,5)&&near(stretchWall.replacements[0].replacement.y2,7));
+  var stretchHostedRoom={id:"stretch-host-room",type:"room"};
+  var stretchHostedWall={id:"stretch-host-wall",type:"wall",roomId:stretchHostedRoom.id,parentRoom:stretchHostedRoom,x:0,y:5,x2:5,y2:5};
+  var stretchHosted=moncadStretchLineEntities([stretchHostedWall],{x:8,y:0},{x:4,y:10},{x:0,y:0},{x:0,y:2});
+  check("STRETCH safely rejects a room-hosted wall",!stretchHosted.changed&&stretchHosted.skippedRoomWalls===1&&stretchHostedWall.y===5);
+  var stretchMixed=moncadStretchLineEntities([stretchHostedWall,{type:"wall",x:0,y:5,x2:5,y2:5}],{x:8,y:0},{x:4,y:10},{x:0,y:0},{x:0,y:2});
+  check("STRETCH edits free walls while skipping room-hosted walls",!!stretchMixed.changed&&stretchMixed.replacements.length===1&&stretchMixed.skippedRoomWalls===1);
   var stretchZero=moncadStretchLineEntities([makeLine(3,3,7,7)],{x:0,y:0},{x:10,y:10},{x:0,y:0},{x:0,y:0});
   check("STRETCH rejects zero displacement",!stretchZero.changed);
   var stretchRect=moncadStretchLineEntities([makeLine(3,3,7,7)],{x:5,y:5},{x:5,y:10},{x:0,y:0},{x:1,y:1});
