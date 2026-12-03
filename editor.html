@@ -2764,6 +2764,9 @@ function moncadGetDragAlignmentCorrection(items, dx, dy) {
   var bestX=null,bestY=null;
   elements.forEach(function(target){
     if (!target || selected.indexOf(target)>=0) return;
+    /* Hosted room-wall segments are managed by their parent room and their
+       bounds helper also updates the inspector; they are not free align targets. */
+    if (target.type==="wall" && target.roomId && target.parentRoom) return;
     if (target.type==="dimension" && target.roomId &&
         selected.some(function(item){return item.type==="room"&&item.id===target.roomId;})) return;
     var b=getAlignmentBounds(target);
