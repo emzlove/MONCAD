@@ -440,6 +440,7 @@ let viewScale = 1;
 let viewOffsetX = 0;
 let viewOffsetY = 0;
 let panState = null;
+let moncadSpacePanActive = false;
 let drawingStart = null;
 let previewPoint = null;
 let dragState = null;
@@ -2358,9 +2359,11 @@ function createDrawingElement(start, end, tool) {
 function handleCanvasPointerDown(event) {
   if (currentStudio !== "architecture") return;
 
-  /* Pan with the Pan tool or the middle mouse button. Use screen pixels
-     so the viewport moves without changing drawing geometry. */
-  if (currentTool === "pan" || event.button === 1) {
+  /* Pan with the Pan tool, middle/right mouse button, or Space + drag.
+     Panning changes only the viewport; drawing geometry stays untouched. */
+  if (currentTool === "pan" || event.button === 1 || event.button === 2 ||
+      (moncadSpacePanActive && event.button === 0)) {
+    if (event.button === 2) event.preventDefault();
     event.preventDefault();
     panState = { pointerId: event.pointerId, lastX: event.clientX, lastY: event.clientY };
     if (canvas.setPointerCapture) canvas.setPointerCapture(event.pointerId);
@@ -2939,6 +2942,28 @@ canvas.addEventListener("wheel", function(event) {
   renderCanvas();
 }, { passive: false });
 
+/* CAD navigation shortcuts: hold Space and drag, or right-drag, to pan.
+   Ignore Space when the user is typing in a form field. */
+window.addEventListener("keydown", function(event) {
+  var target = event.target;
+  var tag = target && target.tagName ? target.tagName.toLowerCase() : "";
+  var typing = tag === "input" || tag === "textarea" || tag === "select" ||
+    (target && target.isContentEditable);
+  if (event.code === "Space" && !typing && currentStudio === "architecture") {
+    event.preventDefault();
+    moncadSpacePanActive = true;
+    if (!panState && currentTool !== "pan") canvas.style.cursor = "grab";
+  }
+});
+window.addEventListener("keyup", function(event) {
+  if (event.code === "Space") {
+    moncadSpacePanActive = false;
+    if (!panState && currentTool !== "pan") canvas.style.cursor = "";
+  }
+});
+canvas.addEventListener("contextmenu", function(event) {
+  event.preventDefault();
+});
 canvas.addEventListener("pointerdown", handleCanvasPointerDown);
 canvas.addEventListener("pointermove", handleCanvasPointerMove);
 canvas.addEventListener("pointerup", handleCanvasPointerUp);
