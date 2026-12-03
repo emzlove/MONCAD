@@ -8928,6 +8928,23 @@ function moncadRunGeometryTests() {
     makeLine(0,-1,8,-1),{x:7,y:-1});
   check("EXTEND rejects an arc outside its actual sweep",!arcNoExtend.changed);
 
+  var splitTrimTarget=makeLine(0,0,10,0);
+  splitTrimTarget.id="split-trim-test";splitTrimTarget.name="Split test line";
+  var splitTrimArc={type:"arc",center:{x:5,y:0},radius:2,startAngle:0,endAngle:Math.PI,anticlockwise:false};
+  var splitTrim=moncadApplyLineBoundaryOperations("trim",[splitTrimArc],splitTrimTarget,{x:5,y:0});
+  check("TRIM between two arc intersections returns two surviving segments",
+    !!splitTrim.changed&&splitTrim.split&&splitTrim.replacements.length===2&&
+    near(splitTrim.replacements[0].x,0)&&near(splitTrim.replacements[0].x2,3)&&
+    near(splitTrim.replacements[1].x,7)&&near(splitTrim.replacements[1].x2,10));
+  var oneSideArcTrim=moncadApplyLineBoundaryOperations("trim",[splitTrimArc],splitTrimTarget,{x:1,y:0});
+  check("TRIM outside the two arc intersections keeps one side only",
+    !!oneSideArcTrim.changed&&!oneSideArcTrim.split&&
+    near(oneSideArcTrim.replacement.x,3)&&near(oneSideArcTrim.replacement.x2,10));
+  var ambiguousSplit=moncadApplyLineBoundaryOperations("trim",
+    [splitTrimArc,{type:"arc",center:{x:5,y:0},radius:3,startAngle:0,endAngle:Math.PI,anticlockwise:false}],
+    splitTrimTarget,{x:5,y:0});
+  check("TRIM rejects competing split boundaries without changing geometry",!ambiguousSplit.changed);
+
   var offsetRight = moncadCreateParallelOffset(makeLine(0,0,10,0),{x:5,y:4},2);
   check("OFFSET horizontal line to left side", !!offsetRight.changed &&
     near(offsetRight.replacement.y,2) && near(offsetRight.replacement.y2,2));
