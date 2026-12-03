@@ -2774,6 +2774,10 @@ function handleCanvasPointerMove(event) {
       return;
     }
     if (dx || dy) {
+      if (!dragState.historyRecorded) {
+        if (typeof recordProjectHistory === "function") recordProjectHistory();
+        dragState.historyRecorded = true;
+      }
       dragState.elements.forEach(function(item) {
         /* Dragging one dimension adjusts its offset, keeping its measured
            geometry attached to the original object. If its room is also in
@@ -2823,8 +2827,8 @@ function handleCanvasPointerMove(event) {
               var shell=elements.find(function(e){return e&&e.moncadGeneratedShell&&(!e.floorId||e.floorId==="floor-1");});
               var ox=shell?(Number(shell.x)||0)+Math.max(0,Number(shell.wallThickness)||0)*SCALE/2:0;
               var oy=shell?(Number(shell.y)||0)+Math.max(0,Number(shell.wallThickness)||0)*SCALE/2:0;
-              opening.stairParameters.x=(opening.boundsCanvas.left-ox)/SCALE;
-              opening.stairParameters.y=(opening.boundsCanvas.top-oy)/SCALE;
+              opening.stairParameters.x=(Number(opening.stairParameters.x)||0)+dx/SCALE;
+              opening.stairParameters.y=(Number(opening.stairParameters.y)||0)+dy/SCALE;
             }
           });
         });
