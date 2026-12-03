@@ -8543,7 +8543,7 @@ function moncadApplyLineBoundaryOperations(operation,boundaryItems,targetItem,cl
       }
     });
   });
-  if(ambiguousArcTrim&&arcSplitCandidates.length===1&&candidates.length===0)
+  if(ambiguousArcTrim&&arcSplitCandidates.length===1&&candidates.every(function(candidate){return candidate.item===arcSplitCandidates[0].item;}))
     return moncadCreateTrimSplitSegments(targetItem,arcSplitCandidates[0].low,arcSplitCandidates[0].high);
   if(ambiguousArcTrim)
     return {changed:false,message:"More than one boundary would require a split. Select one curved boundary at a time so the removed section is unambiguous."};
