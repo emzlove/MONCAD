@@ -26155,7 +26155,7 @@ var firstTreads=Math.max(0,firstRisers-1),secondTreads=layout==="uturn"?Math.max
 var run1=firstTreads*tread,run2=secondTreads*tread,run=Math.max(run1,run2);
 if(layout==="straight"&&run>12)errors.push("Straight flight run exceeds 12 m; choose a U-turn layout.");
 var u={x:direction==="right"?1:direction==="left"?-1:0,y:direction==="down"?1:direction==="up"?-1:0},v={x:-u.y,y:u.x};
-var p0={x:x*PX_PER_METRE,y:y*PX_PER_METRE},w=width*PX_PER_METRE,gap=0.10*PX_PER_METRE,land=landing*PX_PER_METRE;
+var placementShell=findShell(),shellInset=placementShell?Math.max(0,Number(placementShell.wallThickness)||0)*PX_PER_METRE/2:0;var p0={x:(placementShell?Number(placementShell.x)||0:0)+shellInset+x*PX_PER_METRE,y:(placementShell?Number(placementShell.y)||0:0)+shellInset+y*PX_PER_METRE},w=width*PX_PER_METRE,gap=0.10*PX_PER_METRE,land=landing*PX_PER_METRE;
 function point(origin,along,across){return{x:origin.x+u.x*along+v.x*across,y:origin.y+u.y*along+v.y*across};}
 var shapes=[],footprintPoints=[],occupiedRects=[];
 function line(a,b,role,floor,color){shapes.push({floor:floor,x:a.x,y:a.y,x2:b.x,y2:b.y,role:role,color:color||"#d6b56d"});footprintPoints.push(a,b);}
