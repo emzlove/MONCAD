@@ -2656,7 +2656,7 @@ function handleCanvasPointerDown(event) {
         moncadSetAdvancedStatus("Boundary 1 selected. Shift-click additional boundary segments, then click the target. Select the target without Shift.");
         return;
       }
-      if(event.shiftKey){
+      if(event.shiftKey || moncadPart11State.geometryAddingBoundary){
         if(moncadPart11State.pendingGeometryBoundaries.indexOf(geometryHit)>=0){
           moncadSetAdvancedStatus("That boundary is already selected. Shift-click another boundary or click the target without Shift.");
           return;
@@ -2681,6 +2681,9 @@ function handleCanvasPointerDown(event) {
       selectedElement=geometryResult.replacement;selectedElements=[selectedElement];
       moncadPart11State.pendingGeometryBoundary=null;
       moncadPart11State.pendingGeometryBoundaries=[];
+      moncadPart11State.geometryAddingBoundary=false;
+      var addBoundaryButton=document.getElementById("moncadAddGeometryBoundary");
+      if(addBoundaryButton){addBoundaryButton.setAttribute("aria-pressed","false");addBoundaryButton.textContent="Add Another Boundary (Touch)";}
       moncadPart11State.geometryModifyStage="boundary";
       updateInspector();renderCanvas();
       moncadSetAdvancedStatus(geometryTool.toUpperCase()+" completed using the nearest valid boundary from "+geometryBoundaries.length+" selected boundary segment(s). Select another boundary to continue.");
@@ -7905,6 +7908,9 @@ function moncadBuildAdvancedToolsPanel() {
     "<button type='button' id='moncadFinishPolygon' class='fullbtn'>" +
       "Finish Polygon</button>" +
 
+    "<button type='button' id='moncadAddGeometryBoundary' class='fullbtn' aria-pressed='false'>" +
+      "Add Another Boundary (Touch)</button>" +
+
     "<button type='button' id='moncadCancelAdvanced' class='fullbtn'>" +
       "Cancel Current Tool</button>" +
 
@@ -7929,6 +7935,27 @@ function moncadBuildAdvancedToolsPanel() {
 
   document.getElementById("moncadFinishPolygon")
     .addEventListener("click", moncadFinishPolygon);
+
+  document.getElementById("moncadAddGeometryBoundary")
+    .addEventListener("click", function() {
+      if (moncadPart11State.activeModifyTool !== "trim" &&
+          moncadPart11State.activeModifyTool !== "extend") {
+        moncadSetAdvancedStatus("Choose TRIM or EXTEND before adding boundary segments.");
+        return;
+      }
+      if (moncadPart11State.geometryModifyStage !== "target") {
+        moncadSetAdvancedStatus("Select the first boundary segment before adding more boundaries.");
+        return;
+      }
+      moncadPart11State.geometryAddingBoundary = !moncadPart11State.geometryAddingBoundary;
+      this.setAttribute("aria-pressed", moncadPart11State.geometryAddingBoundary ? "true" : "false");
+      this.textContent = moncadPart11State.geometryAddingBoundary
+        ? "Finish Boundary Selection — Tap Target Next"
+        : "Add Another Boundary (Touch)";
+      moncadSetAdvancedStatus(moncadPart11State.geometryAddingBoundary
+        ? "Boundary-add mode is on. Tap each additional boundary segment, then tap this button again before selecting the target."
+        : "Boundary selection finished. Tap the target line or wall.");
+    });
 
   document.getElementById("moncadCancelAdvanced")
     .addEventListener("click", moncadCancelAdvancedTool);
@@ -7962,8 +7989,15 @@ function moncadActivateAdvancedTool(tool) {
   } else if (tool === "trim" || tool === "extend") {
     moncadPart11State.geometryModifyStage = "boundary";
     moncadPart11State.pendingGeometryBoundary = null;
+    moncadPart11State.pendingGeometryBoundaries = [];
+    moncadPart11State.geometryAddingBoundary = false;
+    var boundaryModeButton = document.getElementById("moncadAddGeometryBoundary");
+    if (boundaryModeButton) {
+      boundaryModeButton.setAttribute("aria-pressed", "false");
+      boundaryModeButton.textContent = "Add Another Boundary (Touch)";
+    }
     moncadSetAdvancedStatus(
-      tool.toUpperCase() + ": click a boundary line first, then click the target line."
+      tool.toUpperCase() + ": tap the first boundary. On touch screens, use Add Another Boundary to select more, then finish boundary selection and tap the target. Shift-click also adds boundaries."
     );
   } else if (tool === "offset") {
     moncadPart11State.geometryModifyStage = "source";
@@ -9214,6 +9248,9 @@ function moncadCancelAdvancedTool(updateStatus) {
   moncadPart11State.geometryModifyStage = null;
   moncadPart11State.pendingGeometryBoundary = null;
   moncadPart11State.pendingGeometryBoundaries = [];
+  moncadPart11State.geometryAddingBoundary = false;
+  var addBoundaryButton=document.getElementById("moncadAddGeometryBoundary");
+  if(addBoundaryButton){addBoundaryButton.setAttribute("aria-pressed","false");addBoundaryButton.textContent="Add Another Boundary (Touch)";}
 
   var select = document.getElementById("moncadAdvancedTool");
   if (select) select.value = "select";
