@@ -26157,11 +26157,12 @@ if(layout==="straight"&&run>12)errors.push("Straight flight run exceeds 12 m; ch
 var u={x:direction==="right"?1:direction==="left"?-1:0,y:direction==="down"?1:direction==="up"?-1:0},v={x:-u.y,y:u.x};
 var p0={x:x*PX_PER_METRE,y:y*PX_PER_METRE},w=width*PX_PER_METRE,gap=0.10*PX_PER_METRE,land=landing*PX_PER_METRE;
 function point(origin,along,across){return{x:origin.x+u.x*along+v.x*across,y:origin.y+u.y*along+v.y*across};}
-var shapes=[],footprintPoints=[];
+var shapes=[],footprintPoints=[],occupiedRects=[];
 function line(a,b,role,floor,color){shapes.push({floor:floor,x:a.x,y:a.y,x2:b.x,y2:b.y,role:role,color:color||"#d6b56d"});footprintPoints.push(a,b);}
 function rectangle(origin,length,widthM,role,floor,color){var a=origin,b=point(origin,length,0),c=point(origin,length,widthM),d=point(origin,0,widthM);line(a,b,role,floor,color);line(b,c,role,floor,color);line(c,d,role,floor,color);line(d,a,role,floor,color);}
 function flight(origin,laneOffset,treadCount,flightRun,role){
 var a=point(origin,0,laneOffset),b=point(origin,flightRun,laneOffset),c=point(origin,flightRun,laneOffset+w),d=point(origin,0,laneOffset+w);
+occupiedRects.push(rectOf([a,b,c,d]));
 line(a,b,role+"-edge","floor-1");line(d,c,role+"-edge","floor-1");
 for(var n=1;n<=treadCount;n++){var at=point(origin,n*tread,laneOffset),bt=point(origin,n*tread,laneOffset+w);line(at,bt,role+"-tread","floor-1","#9eb5d0");}
 line(a,d,role+"-start","floor-1");line(b,c,role+"-end","floor-1");
@@ -26170,22 +26171,22 @@ footprintPoints.push(a,b,c,d);
 if(layout==="straight"){
 flight(p0,0,firstTreads,run1,"flight-1");
 var landingOrigin=point(p0,run1,0);
-rectangle(landingOrigin,land,width,"landing","floor-1","#d6b56d");
+rectangle(landingOrigin,land,width,"landing","floor-1","#d6b56d");occupiedRects.push(rectOf([landingOrigin,point(landingOrigin,land,0),point(landingOrigin,land,width),point(landingOrigin,0,width)]));
 var total=run1+land,fp=[p0,point(p0,total,0),point(p0,total,w),point(p0,0,w)];
 footprintPoints=footprintPoints.concat(fp);
 }else{
 flight(p0,0,firstTreads,run1,"flight-1");
-var secondOrigin=point(p0,0,w+gap);
+var secondOrigin=point(p0,run-run2,w+gap);
 flight(secondOrigin,0,secondTreads,run2,"flight-2");
 var landingOrigin=point(p0,run,0);
-rectangle(landingOrigin,land,2*w+gap,"landing","floor-1","#d6b56d");
+rectangle(landingOrigin,land,2*w+gap,"landing","floor-1","#d6b56d");occupiedRects.push(rectOf([landingOrigin,point(landingOrigin,land,0),point(landingOrigin,land,2*w+gap),point(landingOrigin,0,2*w+gap)]));
 var fp=[p0,point(p0,run+land,0),point(p0,run+land,2*w+gap),point(p0,0,2*w+gap)];
 footprintPoints=footprintPoints.concat(fp);
 }
 var bounds=rectOf(footprintPoints);
 var corners=[{x:bounds.left,y:bounds.top},{x:bounds.right,y:bounds.top},{x:bounds.right,y:bounds.bottom},{x:bounds.left,y:bounds.bottom}];
 for(var k=0;k<4;k++)line(corners[k],corners[(k+1)%4],"opening-outline","floor-2","#e6a36b");
-return{ok:errors.length===0,errors:errors,warnings:warnings,rise:rise,width:width,treadDepth:tread,landingDepth:landing,riserCount:risers,riserHeight:riserHeight,firstFlightRisers:firstRisers,secondFlightRisers:secondRisers,treadCount:firstTreads+secondTreads,going:run1+run2,layout:layout,direction:direction,x:x,y:y,bounds:bounds,shapes:shapes,footprintPoints:footprintPoints};
+return{ok:errors.length===0,errors:errors,warnings:warnings,rise:rise,width:width,treadDepth:tread,landingDepth:landing,riserCount:risers,riserHeight:riserHeight,firstFlightRisers:firstRisers,secondFlightRisers:secondRisers,treadCount:firstTreads+secondTreads,going:run1+run2,layout:layout,direction:direction,x:x,y:y,bounds:bounds,shapes:shapes,footprintPoints:footprintPoints,occupiedRects:occupiedRects};
 }
 function findShell(){
 return elements.find(function(e){return e&&e.moncadGeneratedShell&&(!e.floorId||e.floorId==="floor-1");})||null;
@@ -26197,12 +26198,12 @@ var inner={left:shell.x+halfWall,top:shell.y+halfWall,right:shell.x+shell.width-
 if(r.left<inner.left||r.top<inner.top||r.right>inner.right||r.bottom>inner.bottom)errors.push("Stair and landing extend outside the building’s internal boundary.");
 }else warnings.push("No generated building boundary was found. Confirm the stair fits inside the floor plan manually.");
 var candidateFloor="floor-1";
-function checkSegment(x1,y1,x2,y2,label){if(segmentHitsRect(x1,y1,x2,y2,r))errors.push("Possible clash with "+label+". Move the stair or revise the surrounding layout.");}
+function checkSegment(x1,y1,x2,y2,label){if(result.occupiedRects.some(function(rect){return segmentHitsRect(x1,y1,x2,y2,rect);}))errors.push("Possible clash with "+label+". Move the stair or revise the surrounding layout.");}
 elements.forEach(function(e){
 if(!e||e.floorId&&e.floorId!==candidateFloor||e.moncadStairGroupId)return;
 if(e.moncadGeneratedShell)return;
 if(e.type==="room"&&Array.isArray(e.wallSegments)){e.wallSegments.forEach(function(w){if(w&&[w.x1,w.y1,w.x2,w.y2].every(function(v){return Number.isFinite(Number(v));}))checkSegment(Number(w.x1),Number(w.y1),Number(w.x2),Number(w.y2),"a room wall");});return;}
-if((e.type==="wall"||e.type==="line")&&[e.x,e.y,e.x2,e.y2].every(function(v){return Number.isFinite(Number(v));})){checkSegment(Number(e.x),Number(e.y),Number(e.x2),Number(e.y2),e.name||"an existing wall or line");return;}
+if((e.type==="wall"||(e.type==="line"&&/wall|structur|column/i.test(String(e.layer||""))))&&[e.x,e.y,e.x2,e.y2].every(function(v){return Number.isFinite(Number(v));})){checkSegment(Number(e.x),Number(e.y),Number(e.x2),Number(e.y2),e.name||"an existing wall or structural line");return;}
 if(e.type==="room")return;
 var x=Number(e.x),y=Number(e.y),w=Number(e.width),h=Number(e.height);
 if([x,y,w,h].every(Number.isFinite)&&w>0&&h>0){var b={left:x,top:y,right:x+w,bottom:y+h};if(overlaps(r,b,2))errors.push("Possible clash with "+(e.name||e.type||"an existing object")+". Move the stair or revise the surrounding layout.");}
