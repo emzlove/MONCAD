@@ -8470,18 +8470,25 @@ function moncadApplyLineBoundaryOperations(operation,boundaryItems,targetItem,cl
   boundaryItems.forEach(function(item){
     if(!item||item===targetItem)return;
     if(item.type==="arc"){
-      if(operation!=="trim")return;
-      var arcHits=moncadLineArcIntersections(targetItem,item,true);
-      if(arcHits.length>1){
-        var arcLow=Math.min.apply(null,arcHits.map(function(hit){return hit.t;}));
-        var arcHigh=Math.max.apply(null,arcHits.map(function(hit){return hit.t;}));
-        if(clickT>arcLow+1e-5&&clickT<arcHigh-1e-5)ambiguousArcTrim=true;
+      var arcHits=moncadLineArcIntersections(targetItem,item,operation==="trim");
+      if(operation==="trim"){
+        if(arcHits.length>1){
+          var arcLow=Math.min.apply(null,arcHits.map(function(hit){return hit.t;}));
+          var arcHigh=Math.max.apply(null,arcHits.map(function(hit){return hit.t;}));
+          if(clickT>arcLow+1e-5&&clickT<arcHigh-1e-5)ambiguousArcTrim=true;
+        }
+        arcHits.forEach(function(hit){
+          if(hit.t<=1e-7||hit.t>=1-1e-7)return;
+          if(clickT>hit.t+1e-5)candidates.push({item:item,t:hit.t,score:clickT-hit.t,side:"start",hit:hit});
+          else if(clickT<hit.t-1e-5)candidates.push({item:item,t:hit.t,score:hit.t-clickT,side:"end",hit:hit});
+        });
+      }else if(operation==="extend"){
+        var arcNearStart=Math.hypot(clickPoint.x-target.x1,clickPoint.y-target.y1)<=Math.hypot(clickPoint.x-target.x2,clickPoint.y-target.y2);
+        arcHits.forEach(function(hit){
+          if(arcNearStart&&hit.t < -1e-7)candidates.push({item:item,t:hit.t,score:-hit.t,side:"start",hit:hit});
+          if(!arcNearStart&&hit.t > 1+1e-7)candidates.push({item:item,t:hit.t,score:hit.t-1,side:"end",hit:hit});
+        });
       }
-      arcHits.forEach(function(hit){
-        if(hit.t<=1e-7||hit.t>=1-1e-7)return;
-        if(clickT>hit.t+1e-5)candidates.push({item:item,t:hit.t,score:clickT-hit.t,side:"start",hit:hit});
-        else if(clickT<hit.t-1e-5)candidates.push({item:item,t:hit.t,score:hit.t-clickT,side:"end",hit:hit});
-      });
       return;
     }
     var boundary=moncadGetEditableSegment(item);
@@ -8509,16 +8516,27 @@ function moncadApplyLineBoundaryOperations(operation,boundaryItems,targetItem,cl
       :"None of the selected boundaries intersects the clicked-away side of the straight target."};
   candidates.sort(function(a,b){return a.score-b.score;});
   var chosen=candidates[0],result;
-  if(chosen.item.type==="arc"&&operation==="trim"){
+  if(chosen.item.type==="arc"&&(operation==="trim"||operation==="extend")){
     var trimmed=Object.assign({},targetItem),hit=chosen.hit;
-    if(chosen.side==="start"){
-      trimmed.x=target.x1;trimmed.y=target.y1;
-      if(Number.isFinite(Number(trimmed.x2))){trimmed.x2=hit.x;trimmed.y2=hit.y;}
-      else {trimmed.width=hit.x-target.x1;trimmed.height=hit.y-target.y1;}
-    }else{
+    if(operation==="trim"){
+      if(chosen.side==="start"){
+        trimmed.x=target.x1;trimmed.y=target.y1;
+        if(Number.isFinite(Number(trimmed.x2))){trimmed.x2=hit.x;trimmed.y2=hit.y;}
+        else {trimmed.width=hit.x-target.x1;trimmed.height=hit.y-target.y1;}
+      }else{
+        trimmed.x=hit.x;trimmed.y=hit.y;
+        if(Number.isFinite(Number(trimmed.x2))){trimmed.x2=target.x2;trimmed.y2=target.y2;}
+        else {trimmed.width=target.x2-hit.x;trimmed.height=target.y2-hit.y;}
+      }
+    }else if(chosen.side==="start"){
       trimmed.x=hit.x;trimmed.y=hit.y;
-      if(Number.isFinite(Number(trimmed.x2))){trimmed.x2=target.x2;trimmed.y2=target.y2;}
-      else {trimmed.width=target.x2-hit.x;trimmed.height=target.y2-hit.y;}
+      if(!Number.isFinite(Number(trimmed.x2))&&!Number.isFinite(Number(trimmed.y2))){
+        trimmed.width=target.x2-hit.x;trimmed.height=target.y2-hit.y;
+      }
+    }else if(Number.isFinite(Number(trimmed.x2))||Number.isFinite(Number(trimmed.y2))){
+      trimmed.x2=hit.x;trimmed.y2=hit.y;
+    }else{
+      trimmed.width=hit.x-target.x1;trimmed.height=hit.y-target.y1;
     }
     result={changed:true,replacement:trimmed};
   }else{
@@ -8857,6 +8875,21 @@ function moncadRunGeometryTests() {
   var multiNoHit=moncadApplyLineBoundaryOperations("trim",
     [makeLine(12,-5,12,5)],makeLine(0,0,10,0),{x:9,y:0});
   check("Multi-boundary TRIM rejects no finite intersection",!multiNoHit.changed);
+
+  var upperArc={type:"arc",center:{x:12,y:0},radius:2,startAngle:0,endAngle:Math.PI,anticlockwise:false};
+  var arcExtendEnd=moncadApplyLineBoundaryOperations("extend",[upperArc],
+    makeLine(0,1,8,1),{x:7,y:1});
+  check("EXTEND reaches a circular arc beyond the end",
+    !!arcExtendEnd.changed&&near(arcExtendEnd.replacement.x,0)&&
+    near(arcExtendEnd.replacement.x2,12-Math.sqrt(3))&&near(arcExtendEnd.replacement.y2,1));
+  var arcExtendStart=moncadApplyLineBoundaryOperations("extend",[upperArc],
+    makeLine(16,1,20,1),{x:19,y:1});
+  check("EXTEND reaches a circular arc beyond the start",
+    !!arcExtendStart.changed&&near(arcExtendStart.replacement.x,12+Math.sqrt(3))&&
+    near(arcExtendStart.replacement.x2,20));
+  var arcNoExtend=moncadApplyLineBoundaryOperations("extend",[upperArc],
+    makeLine(0,-1,8,-1),{x:7,y:-1});
+  check("EXTEND rejects an arc outside its actual sweep",!arcNoExtend.changed);
 
   var offsetRight = moncadCreateParallelOffset(makeLine(0,0,10,0),{x:5,y:4},2);
   check("OFFSET horizontal line to left side", !!offsetRight.changed &&
