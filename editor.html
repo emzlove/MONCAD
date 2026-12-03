@@ -2677,6 +2677,8 @@ function handleCanvasPointerDown(event) {
       var existingIndex = selectedElements.indexOf(hit);
       if (existingIndex >= 0) selectedElements.splice(existingIndex, 1);
       else selectedElements.push(hit);
+    } else if (hit && hit.moncadStairGroupId) {
+      selectedElements = elements.filter(function(item){return item&&item.moncadStairGroupId===hit.moncadStairGroupId;});
     } else if (hit && selectedElements.indexOf(hit) >= 0) {
       /* Preserve an existing multi-object group selection when dragging any member. */
     } else if (hit) {
@@ -2809,6 +2811,24 @@ function handleCanvasPointerMove(event) {
         }
       });
 
+      var movedStairGroups={};
+      dragState.elements.forEach(function(item){if(item&&item.moncadStairGroupId)movedStairGroups[item.moncadStairGroupId]=true;});
+      Object.keys(movedStairGroups).forEach(function(groupId){
+        (window.moncadBuilding&&moncadBuilding.floors||[]).forEach(function(floor){
+          (floor.openings||[]).forEach(function(opening){
+            if(opening.stairGroupId!==groupId)return;
+            if(opening.boundsCanvas){opening.boundsCanvas.left+=dx;opening.boundsCanvas.right+=dx;opening.boundsCanvas.top+=dy;opening.boundsCanvas.bottom+=dy;}
+            if(opening.boundsMetres){opening.boundsMetres.x+=dx/SCALE;opening.boundsMetres.y+=dy/SCALE;}
+            if(opening.stairParameters){
+              var shell=elements.find(function(e){return e&&e.moncadGeneratedShell&&(!e.floorId||e.floorId==="floor-1");});
+              var ox=shell?(Number(shell.x)||0)+Math.max(0,Number(shell.wallThickness)||0)*SCALE/2:0;
+              var oy=shell?(Number(shell.y)||0)+Math.max(0,Number(shell.wallThickness)||0)*SCALE/2:0;
+              opening.stairParameters.x=(opening.boundsCanvas.left-ox)/SCALE;
+              opening.stairParameters.y=(opening.boundsCanvas.top-oy)/SCALE;
+            }
+          });
+        });
+      });
       dragState.lastX = point.x;
       dragState.lastY = point.y;
       dragState.moved = true;
@@ -26373,62 +26393,74 @@ section.innerHTML="<h3>STAIR GENERATOR</h3><p class='small'>Parametric 2D stair 
 "<label>Position X (m)</label><input id='mcStairX' type='number' min='0' step='0.1' value='2' style='width:100%;margin:4px 0 8px'>"+
 "<label>Position Y (m)</label><input id='mcStairY' type='number' min='0' step='0.1' value='2' style='width:100%;margin:4px 0 8px'>"+
 "<label>Flight direction</label><select id='mcStairDirection' style='width:100%;margin:4px 0 8px'><option value='right'>Run to the right</option><option value='left'>Run to the left</option><option value='down'>Run downward</option><option value='up'>Run upward</option></select>"+
-"<button type='button' class='fullbtn primary' id='mcStairCreate'>＋ Validate and generate stair</button><div class='small' id='mcStairStatus' aria-live='polite'>Waiting for stair dimensions.</div>"+
+"<div style='display:flex;gap:6px;flex-wrap:wrap'><button type='button' class='fullbtn primary' id='mcStairCreate' style='flex:1'>＋ Create Stair</button><button type='button' class='fullbtn' id='mcStairEdit' style='flex:1'>Edit Selected</button></div><div style='display:flex;gap:6px;margin-top:5px'><button type='button' class='fullbtn' id='mcStairCancel' style='flex:1'>Cancel Edit</button><button type='button' class='fullbtn' id='mcStairDelete' style='flex:1'>Delete Stair</button></div><div class='small' id='mcStairStatus' aria-live='polite'>Waiting for stair dimensions.</div>"+
 "<p class='small'>Placement checks are preliminary. They do not replace structural design, local code review, headroom checks, slab cutting, or professional approval.</p>";
 var anchor=byId("moncadFloorPanel");if(anchor&&anchor.parentNode)anchor.parentNode.insertBefore(section,anchor.nextSibling);else panel.appendChild(section);
+var editingGroup=null;
+function getFloors(){var floors=window.moncadBuilding&&moncadBuilding.floors;return{lower:floors&&floors.find(function(f){return f.id==="floor-1";}),upper:floors&&floors.find(function(f){return f.id==="floor-2";})};}
+function setEditing(group,opening){
+ editingGroup=group||null;var p=opening&&opening.stairParameters;
+ if(p){byId("mcStairLayout").value=p.layout||"straight";byId("mcStairWidth").value=p.width;byId("mcStairTread").value=p.treadDepth;byId("mcStairLanding").value=p.landingDepth;byId("mcStairX").value=p.x;byId("mcStairY").value=p.y;byId("mcStairDirection").value=p.direction||"right";}
+ byId("mcStairCreate").textContent=editingGroup?"Update Stair Drawing":"＋ Create Stair";
+ byId("mcStairStatus").textContent=editingGroup?"Editing "+editingGroup+". Change details, then choose Update Stair Drawing.":"Edit mode cancelled. Existing drawing remains unchanged.";
+}
+function findTargetStair(){
+ var selected=Array.isArray(selectedElements)?selectedElements.slice():[];if(selectedElement)selected.push(selectedElement);
+ var hit=selected.find(function(e){return e&&e.moncadStairGroupId;});var group=hit&&hit.moncadStairGroupId;
+ var floors=window.moncadBuilding&&moncadBuilding.floors||[],openings=[];
+ floors.forEach(function(f){(f.openings||[]).forEach(function(o){if(o&&o.type==="stairwell"&&o.stairGroupId)openings.push(o);});});
+ var opening=group?openings.find(function(o){return o.stairGroupId===group;}):openings[openings.length-1];
+ if(!group&&opening)group=opening.stairGroupId;
+ return group?{group:group,opening:opening||openings.find(function(o){return o.stairGroupId===group;})}:null;
+}
+function editSelected(){
+ var target=findTargetStair();
+ if(!target||!target.opening||!target.opening.stairParameters){byId("mcStairStatus").textContent="Select a stair line first. Older stairs without saved parameters cannot yet be edited parametrically.";return;}
+ setEditing(target.group,target.opening);
+}
 function create(){
-var floors=window.moncadBuilding&&moncadBuilding.floors,lower=floors&&floors.find(function(f){return f.id==="floor-1";}),upper=floors&&floors.find(function(f){return f.id==="floor-2";});
-var status=byId("mcStairStatus");if(!lower||!upper){status.textContent="Ground Floor and First Floor records are required.";return;}
-var rise=Number(upper.elevation)-Number(lower.elevation);
-var result=calculate({rise:rise,width:Number(byId("mcStairWidth").value),tread:Number(byId("mcStairTread").value),landingDepth:Number(byId("mcStairLanding").value),x:Number(byId("mcStairX").value),y:Number(byId("mcStairY").value),layout:byId("mcStairLayout").value,direction:byId("mcStairDirection").value});
-if(!result.ok){status.textContent=result.errors.join(" ");return;}
-var placement=validatePlacement(result);if(!placement.ok){status.textContent=placement.errors.join(" ");return;}
-var upperCheck=validateUpperOpening(result,upper);if(!upperCheck.ok){status.textContent=upperCheck.errors.join(" ");return;}
-if(typeof recordProjectHistory==="function")recordProjectHistory();
-var group="stair-group-"+Date.now()+"-"+Math.random().toString(36).slice(2,7);
-result.shapes.forEach(function(s){elements.push({id:"stair-"+Date.now()+"-"+Math.random().toString(36).slice(2,8),type:"line",x:s.x,y:s.y,x2:s.x2,y2:s.y2,width:s.x2-s.x,height:s.y2-s.y,rotation:0,name:"Stair "+s.role,color:s.color,lineWidth:2,layer:"Stairs",floorId:s.floor,moncadStairGroupId:group,moncadStairRole:s.role});});
-var shell=findShell(),originX=shell?Number(shell.x||0)+Math.max(0,Number(shell.wallThickness)||0)*PX_PER_METRE/2:0,originY=shell?Number(shell.y||0)+Math.max(0,Number(shell.wallThickness)||0)*PX_PER_METRE/2:0;
-if(!Array.isArray(upper.openings))upper.openings=[];
-upper.openings=upper.openings.filter(function(o){return o.stairGroupId!==group;});
-upper.openings.push({
-id:"stairwell-opening-"+group,
-type:"stairwell",
-name:"Stairwell opening for "+group,
-stairGroupId:group,
-source:"parametric-stair-generator",
-floorId:upper.id,
-lowerFloorId:lower.id,
-shape:"rectangular-clear-opening",
-boundsCanvas:{left:result.bounds.left,top:result.bounds.top,right:result.bounds.right,bottom:result.bounds.bottom},
-boundsMetres:{x:(result.bounds.left-originX)/PX_PER_METRE,y:(result.bounds.top-originY)/PX_PER_METRE,width:(result.bounds.right-result.bounds.left)/PX_PER_METRE,depth:(result.bounds.bottom-result.bounds.top)/PX_PER_METRE},
-stairProfile:{
-layout:result.layout,
-floorToFloorRise:result.rise,
-riserCount:result.riserCount,
-riserHeight:result.riserHeight,
-treadCount:result.treadCount,
-treadDepth:result.treadDepth,
-firstFlightRisers:result.firstFlightRisers,
-secondFlightRisers:result.secondFlightRisers,
-flightGoing:result.going,
-stairWidth:result.width,
-landingDepth:result.landingDepth,
-direction:result.direction
-},
-coordinateSystem:"building-internal-origin-metres",
-floorElevation:Number(upper.elevation),
-geometryStatus:"2d-parametric-opening-record",
-slabCutStatus:"not-generated-no-solid-slab-engine",
-createdAt:new Date().toISOString()
-});
-window.moncadStairComponent.last={id:group,layout:result.layout,width:result.width,treadDepth:result.treadDepth,landingDepth:result.landingDepth,floorToFloorRise:result.rise,riserCount:result.riserCount,riserHeight:result.riserHeight,firstFlightRisers:result.firstFlightRisers,secondFlightRisers:result.secondFlightRisers,treadCount:result.treadCount,going:result.going,direction:result.direction,x:result.x,y:result.y,lowerFloorId:"floor-1",upperFloorId:"floor-2",openingId:"stairwell-opening-"+group,openingBoundsMetres:{x:(result.bounds.left-originX)/PX_PER_METRE,y:(result.bounds.top-originY)/PX_PER_METRE,width:(result.bounds.right-result.bounds.left)/PX_PER_METRE,depth:(result.bounds.bottom-result.bounds.top)/PX_PER_METRE},status:"2d-opening-model-created-structural-3d-cut-pending",warnings:result.warnings.concat(placement.warnings)};
-if(window.moncadBuilding)window.moncadBuilding.activeFloorId="floor-1";
-if(typeof moncadRefreshFloorPanel==="function")moncadRefreshFloorPanel();
-if(typeof renderCanvas==="function")renderCanvas();if(typeof updateEstimate==="function")updateEstimate();if(typeof setStatus==="function")setStatus("Preliminary stair and landing geometry generated after placement checks.");
-status.textContent="Created "+result.layout+" stair and saved its matching second-floor opening record ("+((result.bounds.right-result.bounds.left)/PX_PER_METRE).toFixed(2)+" × "+((result.bounds.bottom-result.bounds.top)/PX_PER_METRE).toFixed(2)+" m). 2D model only: the actual 3D slab cut is still pending a solid-geometry engine. "+(result.warnings.length?result.warnings.join(" "):"No detected lower-floor or upper-floor clash.");
+ var floors=getFloors(),lower=floors.lower,upper=floors.upper,status=byId("mcStairStatus");
+ if(!lower||!upper){status.textContent="Ground Floor and First Floor records are required.";return;}
+ var rise=Number(upper.elevation)-Number(lower.elevation);
+ var params={layout:byId("mcStairLayout").value,width:Number(byId("mcStairWidth").value),treadDepth:Number(byId("mcStairTread").value),landingDepth:Number(byId("mcStairLanding").value),x:Number(byId("mcStairX").value),y:Number(byId("mcStairY").value),direction:byId("mcStairDirection").value};
+ var result=calculate({rise:rise,width:params.width,tread:params.treadDepth,landingDepth:params.landingDepth,x:params.x,y:params.y,layout:params.layout,direction:params.direction});
+ if(!result.ok){status.textContent=result.errors.join(" ");return;}
+ var oldElements=elements,placement,upperCheck;
+ if(editingGroup)elements=oldElements.filter(function(e){return !e||e.moncadStairGroupId!==editingGroup;});
+ try{placement=validatePlacement(result);upperCheck=validateUpperOpening(result,upper);}finally{elements=oldElements;}
+ if(!placement.ok){status.textContent=placement.errors.join(" ");return;}
+ if(!upperCheck.ok){status.textContent=upperCheck.errors.join(" ");return;}
+ if(typeof recordProjectHistory==="function")recordProjectHistory();
+ var group=editingGroup||("stair-group-"+Date.now()+"-"+Math.random().toString(36).slice(2,7));
+ elements=elements.filter(function(e){return !e||e.moncadStairGroupId!==group;});
+ result.shapes.forEach(function(sh){elements.push({id:"stair-"+Date.now()+"-"+Math.random().toString(36).slice(2,8),type:"line",x:sh.x,y:sh.y,x2:sh.x2,y2:sh.y2,width:sh.x2-sh.x,height:sh.y2-sh.y,rotation:0,name:"Stair "+sh.role,color:sh.color,lineWidth:2,layer:"Stairs",floorId:sh.floor,moncadStairGroupId:group,moncadStairRole:sh.role});});
+ var shell=findShell(),originX=shell?Number(shell.x||0)+Math.max(0,Number(shell.wallThickness)||0)*PX_PER_METRE/2:0,originY=shell?Number(shell.y||0)+Math.max(0,Number(shell.wallThickness)||0)*PX_PER_METRE/2:0;
+ if(!Array.isArray(upper.openings))upper.openings=[];
+ var existingOpening=upper.openings.find(function(o){return o.stairGroupId===group;});
+ var boundsMetres={x:(result.bounds.left-originX)/PX_PER_METRE,y:(result.bounds.top-originY)/PX_PER_METRE,width:(result.bounds.right-result.bounds.left)/PX_PER_METRE,depth:(result.bounds.bottom-result.bounds.top)/PX_PER_METRE};
+ var opening={id:existingOpening?existingOpening.id:"stairwell-opening-"+group,type:"stairwell",name:"Stairwell opening for "+group,stairGroupId:group,source:"parametric-stair-generator",floorId:upper.id,lowerFloorId:lower.id,shape:"rectangular-clear-opening",boundsCanvas:{left:result.bounds.left,top:result.bounds.top,right:result.bounds.right,bottom:result.bounds.bottom},boundsMetres:boundsMetres,stairParameters:params,stairProfile:{layout:result.layout,floorToFloorRise:result.rise,riserCount:result.riserCount,riserHeight:result.riserHeight,treadCount:result.treadCount,treadDepth:result.treadDepth,firstFlightRisers:result.firstFlightRisers,secondFlightRisers:result.secondFlightRisers,flightGoing:result.going,stairWidth:result.width,landingDepth:result.landingDepth,direction:result.direction},coordinateSystem:"building-internal-origin-metres",floorElevation:Number(upper.elevation),geometryStatus:"2d-parametric-opening-record",slabCutStatus:"not-generated-no-solid-slab-engine",createdAt:existingOpening?existingOpening.createdAt:new Date().toISOString(),updatedAt:new Date().toISOString()};
+ upper.openings=upper.openings.filter(function(o){return o.stairGroupId!==group;});upper.openings.push(opening);
+ window.moncadStairComponent.last={id:group,layout:result.layout,width:result.width,treadDepth:result.treadDepth,landingDepth:result.landingDepth,floorToFloorRise:result.rise,riserCount:result.riserCount,riserHeight:result.riserHeight,firstFlightRisers:result.firstFlightRisers,secondFlightRisers:result.secondFlightRisers,treadCount:result.treadCount,going:result.going,direction:result.direction,x:result.x,y:result.y,lowerFloorId:lower.id,upperFloorId:upper.id,openingId:opening.id,openingBoundsMetres:boundsMetres,status:"2d-opening-model-created-structural-3d-cut-pending",warnings:result.warnings.concat(placement.warnings)};
+ editingGroup=null;byId("mcStairCreate").textContent="＋ Create Stair";
+ if(window.moncadBuilding)window.moncadBuilding.activeFloorId=lower.id;
+ if(typeof moncadRefreshFloorPanel==="function")moncadRefreshFloorPanel();if(typeof renderCanvas==="function")renderCanvas();if(typeof updateEstimate==="function")updateEstimate();if(typeof setStatus==="function")setStatus("Stair drawing "+(existingOpening?"updated":"created")+"; matching upper-floor opening synchronized.");
+ status.textContent=(existingOpening?"Updated":"Created")+" "+result.layout+" stair; the same component ID was retained and its second-floor opening was synchronized. "+(result.warnings.length?result.warnings.join(" "):"No detected floor-plan clash.")+" 3D slab cutting remains pending a solid-geometry engine.";
+}
+function deleteStair(){
+ var target=findTargetStair();if(!target){byId("mcStairStatus").textContent="Select a stair line before deleting.";return;}
+ if(!window.confirm("Delete this stair and its linked upper-floor opening?"))return;
+ if(typeof recordProjectHistory==="function")recordProjectHistory();
+ elements=elements.filter(function(e){return !e||e.moncadStairGroupId!==target.group;});
+ (window.moncadBuilding&&moncadBuilding.floors||[]).forEach(function(f){f.openings=(f.openings||[]).filter(function(o){return o.stairGroupId!==target.group;});});
+ selectedElements=[];selectedElement=null;editingGroup=null;
+ if(typeof renderCanvas==="function")renderCanvas();if(typeof moncadRefreshFloorPanel==="function")moncadRefreshFloorPanel();
+ byId("mcStairCreate").textContent="＋ Create Stair";byId("mcStairStatus").textContent="Stair and linked opening deleted.";
 }
 byId("mcStairCreate").addEventListener("click",create);
-window.moncadStairComponent={create:create,getLast:function(){return window.moncadStairComponent.last||null;},validate:function(input){return calculate(input);}};
+byId("mcStairEdit").addEventListener("click",editSelected);
+byId("mcStairCancel").addEventListener("click",function(){setEditing(null,null);});
+byId("mcStairDelete").addEventListener("click",deleteStair);
+window.moncadStairComponent={create:create,editSelected:editSelected,deleteSelected:deleteStair,getLast:function(){return window.moncadStairComponent.last||null;},validate:function(input){return calculate(input);},cancelEdit:function(){setEditing(null,null);}};
 })();
 </script>
 </body>
