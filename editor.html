@@ -839,14 +839,8 @@ function applySelectedModifyCommand(command) {
           point.y = resizeOriginY + (Number(point.y) - resizeOriginY) * factor;
         });
       }
-      if (item.type === "room" && item.id &&
-          typeof addDimensionsForRoom === "function") {
-        item.area = Math.abs(Number(item.width) || 0) *
-          Math.abs(Number(item.height) || 0) / (SCALE * SCALE);
-        addDimensionsForRoom(item);
-        if (typeof refreshRoomDimensionsForSource === "function") {
-          refreshRoomDimensionsForSource(item);
-        }
+      if (item.type === "room" && item.id) {
+        moncadRefreshRoomAfterGeometryChange(item);
       } else if (typeof refreshDimensionsForSource === "function") {
         refreshDimensionsForSource(item);
       }
@@ -2288,18 +2282,9 @@ function updateInspector() {
           segment.wallHeight = roomWallHeight;
           segment.wallThickness = roomWallThickness;
         });
-        ensureRoomWallTopology(item);
-        if (item.dimensionsVisible) {
-          /* Rebuild the four linked dimensions from the room's new geometry. */
-          addDimensionsForRoom(item);
-        } else if (dx || dy) {
-          elements.forEach(function(attached) {
-            if (attached.type === "dimension" && attached.roomId === item.id) {
-              attached.x1 += dx; attached.y1 += dy;
-              attached.x2 += dx; attached.y2 += dy;
-            }
-          });
-        }
+        /* Refresh the existing associative dimensions in place. Recreating
+           them here would discard custom offsets and dimension metadata. */
+        moncadRefreshRoomAfterGeometryChange(item);
       }
 
       if (item.type !== "room" && typeof refreshDimensionsForSource === "function") {
@@ -3136,6 +3121,7 @@ function applyRoomWallDisplacement(room, side, worldDx, worldDy, beforeApply) {
   }
   if(typeof beforeApply==="function")beforeApply();
   room.x=nextX;room.y=nextY;room.width=nextWidth;room.height=nextHeight;
+  room.area=Math.abs(nextWidth*nextHeight)/(SCALE*SCALE);
   ensureRoomWallTopology(room);
   refreshRoomDimensionsForSource(room);
   return {changed:true,localDelta:local};
@@ -4835,6 +4821,24 @@ function refreshRoomDimensionsForSource(room) {
     d.label=formatMeasurement(Math.hypot(b.x-a.x,b.y-a.y));
   });
   return Math.min(linked.length,4);
+}
+
+/* Keep room topology, hosted openings, area and existing dimensions in sync
+   after an inspector edit or scale operation without deleting custom dimensions. */
+function moncadRefreshRoomAfterGeometryChange(room) {
+  if (!room || room.type !== "room" || !room.id) return false;
+  room.area = Math.abs(Number(room.width) || 0) *
+    Math.abs(Number(room.height) || 0) / (SCALE * SCALE);
+  if (typeof ensureRoomWallTopology === "function") ensureRoomWallTopology(room);
+  var linked = elements.filter(function(d) {
+    return d && d.type === "dimension" && d.roomId === room.id;
+  });
+  if (room.dimensionsVisible && !linked.length && typeof addDimensionsForRoom === "function") {
+    addDimensionsForRoom(room);
+  } else if (typeof refreshRoomDimensionsForSource === "function") {
+    refreshRoomDimensionsForSource(room);
+  }
+  return true;
 }
 
 function refreshDimensionsForSource(source) {
