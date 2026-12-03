@@ -8512,7 +8512,7 @@ function moncadApplyLineBoundaryOperations(operation,boundaryItems,targetItem,cl
     return {changed:false,message:"The click is between two intersections of the same arc. Removing that middle portion would split the line into two objects; split-aware TRIM is not enabled yet, so the drawing was left unchanged."};
   if(!candidates.length)
     return {changed:false,message:operation==="extend"
-      ?"None of the selected straight boundaries intersects the required target side. ARC boundaries are currently supported for TRIM only."
+      ?"None of the selected boundaries intersects the required target side of the straight target."
       :"None of the selected boundaries intersects the clicked-away side of the straight target."};
   candidates.sort(function(a,b){return a.score-b.score;});
   var chosen=candidates[0],result;
@@ -8883,7 +8883,7 @@ function moncadRunGeometryTests() {
     !!arcExtendEnd.changed&&near(arcExtendEnd.replacement.x,0)&&
     near(arcExtendEnd.replacement.x2,12-Math.sqrt(3))&&near(arcExtendEnd.replacement.y2,1));
   var arcExtendStart=moncadApplyLineBoundaryOperations("extend",[upperArc],
-    makeLine(16,1,20,1),{x:19,y:1});
+    makeLine(16,1,20,1),{x:16.5,y:1});
   check("EXTEND reaches a circular arc beyond the start",
     !!arcExtendStart.changed&&near(arcExtendStart.replacement.x,12+Math.sqrt(3))&&
     near(arcExtendStart.replacement.x2,20));
