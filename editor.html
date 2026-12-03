@@ -26206,7 +26206,7 @@ if(e.type==="room"&&Array.isArray(e.wallSegments)){e.wallSegments.forEach(functi
 if((e.type==="wall"||(e.type==="line"&&/wall|structur|column/i.test(String(e.layer||""))))&&[e.x,e.y,e.x2,e.y2].every(function(v){return Number.isFinite(Number(v));})){checkSegment(Number(e.x),Number(e.y),Number(e.x2),Number(e.y2),e.name||"an existing wall or structural line");return;}
 if(e.type==="room")return;
 var x=Number(e.x),y=Number(e.y),w=Number(e.width),h=Number(e.height);
-if([x,y,w,h].every(Number.isFinite)&&w>0&&h>0){var b={left:x,top:y,right:x+w,bottom:y+h};if(overlaps(r,b,2))errors.push("Possible clash with "+(e.name||e.type||"an existing object")+". Move the stair or revise the surrounding layout.");}
+if([x,y,w,h].every(Number.isFinite)&&w>0&&h>0){var b={left:x,top:y,right:x+w,bottom:y+h};if(result.occupiedRects.some(function(rect){return overlaps(rect,b,2);}))errors.push("Possible clash with "+(e.name||e.type||"an existing object")+". Move the stair or revise the surrounding layout.");}
 });
 return{ok:errors.length===0,errors:errors,warnings:warnings};
 }
