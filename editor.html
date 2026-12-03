@@ -1417,6 +1417,24 @@ function renderCanvas() {
     ctx.fillText(snapLabel,labelX+5*snapScale,labelY);
     ctx.restore();
   }
+  if (moncadAlignmentGuides && moncadAlignmentGuides.length) {
+    ctx.save();
+    ctx.strokeStyle = "#55d6be";
+    ctx.lineWidth = 1.25/Math.max(viewScale,0.01);
+    ctx.setLineDash([7/Math.max(viewScale,0.01),5/Math.max(viewScale,0.01)]);
+    moncadAlignmentGuides.forEach(function(guide){
+      ctx.beginPath();
+      if(guide.axis==="x"){
+        ctx.moveTo(guide.value,-viewOffsetY/viewScale);
+        ctx.lineTo(guide.value,(rect.height-viewOffsetY)/viewScale);
+      }else{
+        ctx.moveTo(-viewOffsetX/viewScale,guide.value);
+        ctx.lineTo((rect.width-viewOffsetX)/viewScale,guide.value);
+      }
+      ctx.stroke();
+    });
+    ctx.restore();
+  }
   ctx.restore();
 }
 
@@ -2727,6 +2745,50 @@ function handleCanvasPointerDown(event) {
   }
 }
 
+var moncadAlignmentGuides = [];
+
+function moncadGetDragAlignmentCorrection(items, dx, dy) {
+  if (!Array.isArray(items) || !items.length) return {dx:dx,dy:dy,guides:[]};
+  var selected = items.slice();
+  var movingBounds = selected.map(function(item){return getAlignmentBounds(item);}).filter(Boolean);
+  if (!movingBounds.length) return {dx:dx,dy:dy,guides:[]};
+  var moving = {
+    left:Math.min.apply(null,movingBounds.map(function(b){return b.left;}))+dx,
+    right:Math.max.apply(null,movingBounds.map(function(b){return b.right;}))+dx,
+    top:Math.min.apply(null,movingBounds.map(function(b){return b.top;}))+dy,
+    bottom:Math.max.apply(null,movingBounds.map(function(b){return b.bottom;}))+dy
+  };
+  var xMarks=[moving.left,(moving.left+moving.right)/2,moving.right];
+  var yMarks=[moving.top,(moving.top+moving.bottom)/2,moving.bottom];
+  var tolerance=8/Math.max(viewScale,0.01);
+  var bestX=null,bestY=null;
+  elements.forEach(function(target){
+    if (!target || selected.indexOf(target)>=0) return;
+    if (target.type==="dimension" && target.roomId &&
+        selected.some(function(item){return item.type==="room"&&item.id===target.roomId;})) return;
+    var b=getAlignmentBounds(target);
+    if(!b)return;
+    var targetX=[b.left,(b.left+b.right)/2,b.right];
+    var targetY=[b.top,(b.top+b.bottom)/2,b.bottom];
+    xMarks.forEach(function(mark){
+      targetX.forEach(function(value){
+        var correction=value-mark;
+        if(Math.abs(correction)<=tolerance&&(!bestX||Math.abs(correction)<Math.abs(bestX.correction))) bestX={correction:correction,value:value};
+      });
+    });
+    yMarks.forEach(function(mark){
+      targetY.forEach(function(value){
+        var correction=value-mark;
+        if(Math.abs(correction)<=tolerance&&(!bestY||Math.abs(correction)<Math.abs(bestY.correction))) bestY={correction:correction,value:value};
+      });
+    });
+  });
+  var guides=[];
+  if(bestX){dx+=bestX.correction;guides.push({axis:"x",value:bestX.value});}
+  if(bestY){dy+=bestY.correction;guides.push({axis:"y",value:bestY.value});}
+  return {dx:dx,dy:dy,guides:guides};
+}
+
 function handleCanvasPointerMove(event) {
   if (currentStudio !== "architecture") return;
 
@@ -2774,6 +2836,10 @@ function handleCanvasPointerMove(event) {
       return;
     }
     if (dx || dy) {
+      var alignment = moncadGetDragAlignmentCorrection(dragState.elements,dx,dy);
+      dx = alignment.dx;
+      dy = alignment.dy;
+      moncadAlignmentGuides = alignment.guides;
       if (!dragState.historyRecorded) {
         if (typeof recordProjectHistory === "function") recordProjectHistory();
         dragState.historyRecorded = true;
@@ -2906,6 +2972,7 @@ function handleCanvasPointerUp(event) {
   }
   if (dragState) {
     var didMove = dragState.moved;
+    moncadAlignmentGuides = [];
     var wasWallEdit = !!dragState.wallSegment;
     var movedRoom = dragState.parentRoom || null;
     var movedSources = didMove ? dragState.elements.filter(function(item) { return item && item.type !== "dimension" && item.type !== "room" && item.id && elements.indexOf(item) >= 0; }) : [];
@@ -3002,6 +3069,8 @@ canvas.addEventListener("pointerdown", handleCanvasPointerDown);
 canvas.addEventListener("pointermove", handleCanvasPointerMove);
 canvas.addEventListener("pointerup", handleCanvasPointerUp);
 canvas.addEventListener("pointercancel", function() {
+  moncadAlignmentGuides = [];
+  dragState = null;
   panState = null;
   canvas.style.cursor = currentTool === "pan" ? "grab" : "";
   drawingStart = null;
