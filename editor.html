@@ -2643,6 +2643,10 @@ function handleCanvasPointerDown(event) {
         : "The current TRIM / EXTEND target must be a straight line or wall. Circular-arc targets are not enabled yet.");
       return;
     }
+    if (moncadIsRoomHostedWall(geometryHit)) {
+      moncadSetAdvancedStatus("This wall is controlled by its parent room. TRIM / EXTEND on connected room walls is not supported yet; use a free-standing line or wall. The room geometry was left unchanged.");
+      return;
+    }
     if (moncadPart11State.geometryModifyStage !== "target") {
       if(!Array.isArray(moncadPart11State.pendingGeometryBoundaries))moncadPart11State.pendingGeometryBoundaries=[];
       if(!moncadPart11State.pendingGeometryBoundaries.length){
@@ -8317,6 +8321,13 @@ function moncadArcArcIntersections(firstItem,secondItem) {
 
 /* ---------- LINE / WALL INTERSECTION GEOMETRY ---------- */
 
+/* Room-owned wall segments are derived from their parent room's parametric
+   rectangle. They must not be edited as free segments by TRIM / EXTEND. */
+function moncadIsRoomHostedWall(item) {
+  return !!(item && item.type === "wall" && item.roomId && item.parentRoom &&
+    item.parentRoom.type === "room" && item.parentRoom.id === item.roomId);
+}
+
 function moncadGetEditableSegment(item) {
   if (!item || !["line", "wall"].includes(item.type)) return null;
   var x1 = Number(item.x), y1 = Number(item.y);
@@ -8726,6 +8737,15 @@ function moncadRunGeometryTests() {
   var check = function(name, condition, detail) {
     cases.push({name:name,passed:!!condition,detail:detail || ""});
   };
+
+  var hostedRoom = {id:"trim-extend-room-test",type:"room"};
+  var hostedWall = {id:"trim-extend-room-test-wall",type:"wall",
+    roomId:hostedRoom.id,parentRoom:hostedRoom,x:0,y:0,x2:10,y2:0};
+  var freeWall = {type:"wall",x:0,y:0,x2:10,y2:0};
+  check("TRIM / EXTEND identifies parent-room walls as constrained",
+    moncadIsRoomHostedWall(hostedWall));
+  check("TRIM / EXTEND allows independent wall segments",
+    !moncadIsRoomHostedWall(freeWall));
 
   var crossing = moncadFiniteSegmentIntersection(
     {x1:0,y1:0,x2:10,y2:0},
