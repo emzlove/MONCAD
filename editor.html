@@ -11130,6 +11130,45 @@ function moncadDeleteFloor() {
 
 var moncadPart15OriginalRenderCanvas = renderCanvas;
 
+function moncadDrawFloorOpeningOverlays(floor) {
+  if (!floor || !Array.isArray(floor.openings) || !ctx) return;
+  floor.openings.forEach(function(opening) {
+    var b = opening && opening.boundsCanvas;
+    if (!b || ![b.left,b.top,b.right,b.bottom].every(function(v){return Number.isFinite(Number(v));})) return;
+    var width = Number(b.right)-Number(b.left), height = Number(b.bottom)-Number(b.top);
+    if (width <= 0 || height <= 0) return;
+    ctx.save();
+    ctx.translate(viewOffsetX, viewOffsetY);
+    ctx.scale(viewScale, viewScale);
+    ctx.save();
+    ctx.fillStyle = "rgba(5, 12, 20, 0.72)";
+    ctx.strokeStyle = "#d6b56d";
+    ctx.lineWidth = 2 / Math.max(viewScale, 0.01);
+    ctx.setLineDash([8 / Math.max(viewScale,0.01), 5 / Math.max(viewScale,0.01)]);
+    ctx.fillRect(b.left, b.top, width, height);
+    ctx.strokeRect(b.left, b.top, width, height);
+    ctx.setLineDash([]);
+    ctx.beginPath();
+    ctx.moveTo(b.left, b.top);
+    ctx.lineTo(b.right, b.bottom);
+    ctx.moveTo(b.right, b.top);
+    ctx.lineTo(b.left, b.bottom);
+    ctx.stroke();
+    var label = "STAIRWELL OPENING · " +
+      ((opening.boundsMetres && Number(opening.boundsMetres.width)) || width).toFixed(2) +
+      " × " +
+      ((opening.boundsMetres && Number(opening.boundsMetres.depth)) || height).toFixed(2) + " m";
+    var fontSize = 11 / Math.max(viewScale,0.01);
+    ctx.font = "bold " + fontSize + "px sans-serif";
+    ctx.textAlign = "center";
+    ctx.textBaseline = "middle";
+    ctx.fillStyle = "#f3d58e";
+    ctx.fillText(label, b.left + width/2, b.top + height/2, Math.max(0,width-8));
+    ctx.restore();
+    ctx.restore();
+  });
+}
+
 renderCanvas = function() {
   var activeFloor = moncadGetActiveFloor();
 
@@ -11149,6 +11188,10 @@ renderCanvas = function() {
   } finally {
     elements = originalElements;
   }
+
+  /* The opening is a plan-view void marker on the upper floor.
+     It is not a claim that a structural slab solid has been cut. */
+  moncadDrawFloorOpeningOverlays(activeFloor);
 };
 
 /* ---------- FLOOR ASSIGNMENT FOR NEW OBJECTS ---------- */
