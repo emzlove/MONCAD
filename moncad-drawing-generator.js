@@ -133,8 +133,14 @@
     const p=generate(model);
     const expected=["floor-plan","roof-plan","front-elevation","rear-elevation","left-elevation","right-elevation","section-aa","foundation-plan","electrical-layout","plumbing-layout","site-plan"];
     const pass=p.sheets.length===expected.length&&expected.every((id,i)=>p.sheets[i].id===id)&&p.sheets.filter(s=>s.svg).length===7&&p.sheets.filter(s=>!s.svg).length===4;
+    const facadeModel={projectName:"Facade Test",dimensions:{length:10,width:10,wallHeight:2.8,externalWallThickness:.15},floors:[{rooms:[{name:"Front Room",x:0,y:0,length:4,width:4,openings:[{type:"window",style:"sliding",side:"north",width:1.2,height:1.0,sillHeight:.9}]},{name:"Rear Room",x:0,y:6.7,length:4,width:3.3,openings:[{type:"door",style:"single",side:"south",width:.9,height:2.1,sillHeight:0}]}]}]};
+    const facade=generate(facadeModel);
+    const rearSvg=facade.sheets.find(s=>s.id==="rear-elevation").svg;
+    const frontSvg=facade.sheets.find(s=>s.id==="front-elevation").svg;
+    const openingProjection=!!rearSvg&&!!frontSvg&&rearSvg.includes('fill="#d9edf5"')&&frontSvg.includes('fill="#dce5ed"');
     let invalid=false;try{generate({});}catch(e){invalid=true;}
-    return {passed:Number(pass)+Number(invalid),failed:2-(Number(pass)+Number(invalid)),tests:[{name:"Creates seven geometry-based architectural SVG sheets and four guarded pending sheets",passed:pass},{name:"Rejects incomplete project models",passed:invalid}]};
+    const tests=[{name:"Creates seven geometry-based architectural SVG sheets and four guarded pending sheets",passed:pass},{name:"Projects exterior door and window geometry into corresponding elevations",passed:openingProjection},{name:"Rejects incomplete project models",passed:invalid}];
+    return {passed:tests.filter(t=>t.passed).length,failed:tests.filter(t=>!t.passed).length,tests:tests};
   }
   window.MoncadDrawingGenerator={generate:generate,runSelfTests:runSelfTests};
   function installUI(){
