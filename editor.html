@@ -28132,5 +28132,57 @@ var moncadArchitectureZone = "floorplan";
 })();
 </script>
 
+
+<script>
+/* MONCAD ROBUST VIEWPORT PAN PATCH
+   Capture pan gestures before drawing/selection handlers so navigation
+   never changes model geometry. */
+(function installMoncadRobustViewportPan(){
+  if (!canvas || canvas.dataset.moncadRobustPan === "1") return;
+  canvas.dataset.moncadRobustPan = "1";
+  canvas.style.touchAction = "none";
+
+  function isPanGesture(event) {
+    return currentStudio === "architecture" &&
+      (currentTool === "pan" || event.button === 1 || event.button === 2 ||
+       (moncadSpacePanActive && event.button === 0));
+  }
+  function beginPan(event) {
+    if (!isPanGesture(event)) return;
+    event.preventDefault();
+    event.stopPropagation();
+    if (typeof event.stopImmediatePropagation === "function") event.stopImmediatePropagation();
+    panState = { pointerId:event.pointerId, lastX:event.clientX, lastY:event.clientY };
+    try { if (canvas.setPointerCapture) canvas.setPointerCapture(event.pointerId); } catch (ignore) {}
+    canvas.style.cursor = "grabbing";
+    setStatus("Pan view — drag to move around the drawing; geometry is unchanged");
+  }
+  function movePan(event) {
+    if (!panState || panState.pointerId !== event.pointerId) return;
+    event.preventDefault();
+    event.stopPropagation();
+    if (typeof event.stopImmediatePropagation === "function") event.stopImmediatePropagation();
+    viewOffsetX += event.clientX - panState.lastX;
+    viewOffsetY += event.clientY - panState.lastY;
+    panState.lastX = event.clientX;
+    panState.lastY = event.clientY;
+    renderCanvas();
+  }
+  function finishPan(event) {
+    if (!panState || (event.pointerId != null && panState.pointerId !== event.pointerId)) return;
+    event.preventDefault();
+    event.stopPropagation();
+    if (typeof event.stopImmediatePropagation === "function") event.stopImmediatePropagation();
+    panState = null;
+    canvas.style.cursor = currentTool === "pan" ? "grab" : "";
+    setStatus("View repositioned — drawing geometry unchanged");
+  }
+  canvas.addEventListener("pointerdown", beginPan, true);
+  canvas.addEventListener("pointermove", movePan, true);
+  canvas.addEventListener("pointerup", finishPan, true);
+  canvas.addEventListener("pointercancel", finishPan, true);
+})();
+</script>
+
 </body>
 </html>
