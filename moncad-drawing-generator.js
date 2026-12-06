@@ -184,8 +184,14 @@
     const basementPack=generate(model,intake);
     const basementSheet=basementPack.sheets.find(s=>s.id==="basement-coordination-section");
     const basementIntegration=!!basementSheet&&basementSheet.svg.includes("BASEMENT LEVEL 2")&&basementSheet.svg.includes("6.2 m")&&basementPack.foundationBasementIntakeAttached===true;
+    const previousBasementLayout=window.moncadBasementLayout;
+    window.moncadBasementLayout={attached:true,level:1,svg:'<svg><text>ZONE SCHEDULE · 10.00 m · Z1</text></svg>'};
+    const basementFloorPack=generate(model);
+    const basementFloorSheet=basementFloorPack.sheets.find(s=>s.id==="basement-floor-plan");
+    const basementFloorIntegration=!!basementFloorSheet&&basementFloorSheet.svg.includes("ZONE SCHEDULE")&&basementFloorSheet.status.includes("not for construction");
+    if(previousBasementLayout===undefined) delete window.moncadBasementLayout; else window.moncadBasementLayout=previousBasementLayout;
     let invalid=false;try{generate({});}catch(e){invalid=true;}
-    const tests=[{name:"Creates seven geometry-based architectural SVG sheets and four guarded pending sheets",passed:pass},{name:"Projects exterior door and window geometry into corresponding elevations",passed:openingProjection},{name:"Adds a clearly labelled basement coordination sheet from attached intake",passed:basementIntegration},{name:"Rejects incomplete project models",passed:invalid}];
+    const tests=[{name:"Creates seven geometry-based architectural SVG sheets and four guarded pending sheets",passed:pass},{name:"Projects exterior door and window geometry into corresponding elevations",passed:openingProjection},{name:"Adds a clearly labelled basement coordination sheet from attached intake",passed:basementIntegration},{name:"Includes the explicitly attached basement floor plan in the drawing package",passed:basementFloorIntegration},{name:"Rejects incomplete project models",passed:invalid}];
     return {passed:tests.filter(t=>t.passed).length,failed:tests.filter(t=>!t.passed).length,tests:tests};
   }
   window.MoncadDrawingGenerator={generate:generate,runSelfTests:runSelfTests};
