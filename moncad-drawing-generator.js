@@ -62,10 +62,10 @@
     const openings=[];
     v.rooms.forEach(room=>{
       const list=Array.isArray(room.openings)?room.openings:[];
-      const onFacade=sideKey==="south"?Math.abs(room.y+room.width-(d.width-margin))<0.03:
-        sideKey==="north"?Math.abs(room.y-margin)<0.03:
-        sideKey==="east"?Math.abs(room.x+room.length-(d.length-margin))<0.03:
-        Math.abs(room.x-margin)<0.03;
+      const onFacade=sideKey==="south"?Math.abs(room.y+room.width-(d.width-2*margin))<0.03:
+        sideKey==="north"?Math.abs(room.y)<0.03:
+        sideKey==="east"?Math.abs(room.x+room.length-(d.length-2*margin))<0.03:
+        Math.abs(room.x)<0.03;
       if(!onFacade)return;
       list.filter(o=>o.side===sideKey).forEach(o=>{
         const along=(horizontal?room.x+room.length/2:room.y+room.width/2)+margin;
@@ -74,12 +74,11 @@
     });
     openings.forEach(o=>{
       if(!Number.isFinite(o.center)||!Number.isFinite(o.width)||!Number.isFinite(o.height)||o.width<=0||o.height<=0)return;
-      const centerX=horizontal?x+o.center*scale:x+(o.sill*0)+w/2;
-      const centerY=horizontal?y+h-o.sill*scale-(o.type==="door"?o.height*scale/2:o.height*scale/2):y+h-(o.center)*scale;
-      const ow=o.width*scale, oh=o.height*scale;
-      const left=horizontal?centerX-ow/2:centerX-oh/2;
-      const top=horizontal?y+h-(o.sill+o.height)*scale:centerY-ow/2;
-      const ww=horizontal?ow:oh, hh=horizontal?oh:ow;
+      const centerX=x+o.center*scale;
+      const centerY=y+h-(o.sill+o.height/2)*scale;
+      const ww=o.width*scale, hh=o.height*scale;
+      const left=centerX-ww/2;
+      const top=centerY-hh/2;
       const color=o.type==="door"?"#dce5ed":"#d9edf5";
       bodyParts.push('<g><rect x="'+left+'" y="'+top+'" width="'+ww+'" height="'+hh+'" fill="'+color+'" stroke="#172944" stroke-width="1.5"/>');
       if(o.type==="window"){
