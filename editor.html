@@ -3668,7 +3668,7 @@ window.moncadRunHostedOpeningAttachmentTests=function(){
   var sides=["north","east","south","west"];
   var openings=sides.map(function(side,index){
     return {id:"attachment-"+side,type:"moncadOpening",openingType:"door",
-      roomId:room.id,wallId:room.id+"-wall-"+side,width:60,height:210,
+      roomId:room.id,wallId:room.id+"-wall-"+side,wallSide:side,width:60,height:2.1,
       wallAlongRatio:0.25+index*0.1,sillHeight:0};
   });
   var checks=[];
