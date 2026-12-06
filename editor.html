@@ -28105,7 +28105,7 @@ var moncadArchitectureZone = "floorplan";
   catalogue.filter(function(m){return !q||(m.name+" "+m.trade).toLowerCase().includes(q);}).forEach(function(m){
    var p=projectPrices[m.id]||{};
    var tr=document.createElement("tr");
-   tr.innerHTML="<td>"+esc(m.trade)+"</td><td>"+esc(m.name)+"</td><td>"+esc(m.unit)+"</td><td>Not set</td><td><input type='number' min='0' step='any' inputmode='decimal' aria-label='Project price for "+esc(m.name)+"' data-price='"+m.id+"' value='"+esc(p.price==null?"":p.price)+"' placeholder='Enter price'></td><td><input type='text' data-source='"+m.id+"' aria-label='Supplier or source for "+esc(m.name)+"' value='"+esc(p.source||"")+"' placeholder='Supplier / source'></td><td><input type='date' data-date='"+m.id+"' aria-label='Price date for "+esc(m.name)+"' value='"+esc(p.date||"')+"'></td><td><button type='button' data-restore='"+m.id+"'>Restore</button></td>";
+   tr.innerHTML="<td>"+esc(m.trade)+"</td><td>"+esc(m.name)+"</td><td>"+esc(m.unit)+"</td><td>Not set</td><td><input type='number' min='0' step='any' inputmode='decimal' aria-label='Project price for "+esc(m.name)+"' data-price='"+m.id+"' value='"+esc(p.price==null?"":p.price)+"' placeholder='Enter price'></td><td><input type='text' data-source='"+m.id+"' aria-label='Supplier or source for "+esc(m.name)+"' value='"+esc(p.source||"")+"' placeholder='Supplier / source'></td><td><input type='date' data-date='"+m.id+"' aria-label='Price date for "+esc(m.name)+"' value='"+esc(p.date||"")+"'></td><td><button type='button' data-restore='"+m.id+"'>Restore</button></td>";
    rows.appendChild(tr);
   });
   if(!rows.children.length){var tr=document.createElement("tr");tr.innerHTML="<td colspan='8'>No matching materials.</td>";rows.appendChild(tr);}
