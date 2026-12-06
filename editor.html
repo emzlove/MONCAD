@@ -3259,6 +3259,38 @@ function moncadRefreshRoomOpenings(room, suppliedSegments) {
       opening.wallAlong <= length-openingWidth/2;
     opening.hostStatus = opening.hostFit ? "attached" : "opening-exceeds-host";
     opening.wallHeightAtInsert = wallHeight;
+
+    /* Every hosted opening owns one associative plan-width dimension. It is
+       regenerated from the wall axis whenever the room or opening moves. */
+    var widthDimension=elements.find(function(dimension){
+      return dimension&&dimension.type==="dimension"&&
+        dimension.sourceId===opening.id&&dimension.dimensionKind==="opening-width";
+    });
+    if(!widthDimension){
+      widthDimension={
+        id:"dimension-opening-"+opening.id,
+        type:"dimension",
+        sourceId:opening.id,
+        dimensionKind:"opening-width",
+        x1:0,y1:0,x2:0,y2:0,
+        offsetX:0,offsetY:0,
+        label:""
+      };
+      elements.push(widthDimension);
+    }
+    var unitX=dx/length,unitY=dy/length;
+    var normalX=-unitY,normalY=unitX;
+    var offsetLength=Math.hypot(Number(widthDimension.offsetX)||0,Number(widthDimension.offsetY)||0);
+    var offsetSide=(Number(widthDimension.offsetX||0)*normalX+
+      Number(widthDimension.offsetY||0)*normalY)<0?-1:1;
+    if(offsetLength<1)offsetLength=24;
+    widthDimension.x1=centerWorld.x-unitX*openingWidth/2;
+    widthDimension.y1=centerWorld.y-unitY*openingWidth/2;
+    widthDimension.x2=centerWorld.x+unitX*openingWidth/2;
+    widthDimension.y2=centerWorld.y+unitY*openingWidth/2;
+    widthDimension.offsetX=normalX*offsetLength*offsetSide;
+    widthDimension.offsetY=normalY*offsetLength*offsetSide;
+    widthDimension.label=formatMeasurement(openingWidth);
     updated++;
   });
   return updated;
@@ -3369,6 +3401,44 @@ function ensureRoomWallTopology(room) {
   }
   return segments;
 }
+
+/* Regression tests for automatically generated door/window width dimensions. */
+window.moncadRunOpeningDimensionAssociationTests=function(){
+  var originalElements=elements;
+  var testRoom={id:"opening-dimension-test-room",type:"room",x:0,y:0,width:400,height:300,
+    wallHeight:3,wallThicknessMetres:0.15};
+  var testOpening={id:"opening-dimension-test-door",type:"moncadOpening",openingType:"door",
+    roomId:testRoom.id,wallId:testRoom.id+"-wall-north",width:80,height:210,planDepth:15,
+    wallAlongRatio:0.25,wallAlong:100,wallLengthAtInsert:400};
+  var checks=[];
+  try{
+    elements=[testRoom,testOpening];
+    ensureRoomWallTopology(testRoom);
+    var dimension=elements.find(function(item){
+      return item&&item.type==="dimension"&&item.sourceId===testOpening.id&&
+        item.dimensionKind==="opening-width";
+    });
+    checks.push(["A hosted opening receives an associative width dimension",!!dimension]);
+    checks.push(["The dimension label reflects the opening width",
+      !!dimension&&dimension.label===formatMeasurement(80)]);
+    var firstCenter=dimension?(dimension.x1+dimension.x2)/2:NaN;
+    testOpening.wallAlongRatio=0.75;
+    ensureRoomWallTopology(testRoom);
+    dimension=elements.find(function(item){
+      return item&&item.type==="dimension"&&item.sourceId===testOpening.id&&
+        item.dimensionKind==="opening-width";
+    });
+    var secondCenter=dimension?(dimension.x1+dimension.x2)/2:NaN;
+    checks.push(["Moving the opening moves its linked dimension",
+      Number.isFinite(firstCenter)&&Number.isFinite(secondCenter)&&
+      Math.abs(firstCenter-100)<1e-8&&Math.abs(secondCenter-300)<1e-8]);
+    checks.push(["The displayed dimension length remains associative",
+      !!dimension&&Math.abs(Math.hypot(dimension.x2-dimension.x1,
+        dimension.y2-dimension.y1)-80)<1e-8]);
+  }finally{elements=originalElements;}
+  return {passed:checks.filter(function(test){return test[1];}).length,
+    failed:checks.filter(function(test){return !test[1];}).length,tests:checks};
+};
 
 /* ---------- ROOM GENERATOR ---------- */
 
@@ -4992,6 +5062,11 @@ function refreshDimensionsForSource(source) {
   if (source.type === "room") return refreshRoomDimensionsForSource(source);
   var linked = elements.filter(function(d) { return d && d.type === "dimension" && d.sourceId === source.id; });
   if (!linked.length) return 0;
+  if(source.type==="moncadOpening"){
+    var openingRoom=elements.find(function(item){return item&&item.type==="room"&&item.id===source.roomId;});
+    if(openingRoom&&typeof ensureRoomWallTopology==="function")ensureRoomWallTopology(openingRoom);
+    return linked.length;
+  }
   if (source.type === "line" || source.type === "wall") {
     var x1=Number(source.x)||0,y1=Number(source.y)||0,x2=Number(source.x2),y2=Number(source.y2);
     if (!Number.isFinite(x2)||!Number.isFinite(y2)) return 0;
@@ -12407,6 +12482,7 @@ function moncadInsertOpening() {
   };
 
   elements.push(component);
+  ensureRoomWallTopology(room);
   selectedElement = component;
   moncadLoadOpeningProperties(component);
   updateInspector();
@@ -12466,6 +12542,8 @@ function moncadUpdateOpening() {
   item.swing = settings.swing;
   item.openingDirection = settings.openingDirection;
   item.layer = settings.type === "door" ? "Doors" : "Windows";
+  var openingRoom=elements.find(function(entry){return entry&&entry.type==="room"&&entry.id===item.roomId;});
+  if(openingRoom)ensureRoomWallTopology(openingRoom);
 
   renderCanvas();
 
@@ -12482,8 +12560,10 @@ function moncadDeleteOpening() {
 
   recordProjectHistory();
 
+  var deletedOpeningId=selectedElement.id;
   elements = elements.filter(function(item) {
-    return item.id !== selectedElement.id;
+    return item.id !== deletedOpeningId &&
+      !(item.type==="dimension"&&item.sourceId===deletedOpeningId);
   });
 
   selectedElement = null;
