@@ -53,14 +53,49 @@
   function elevation(v, side) {
     const d=v.d, horizontal=(side==="Front"||side==="Rear"), span=horizontal?d.length:d.width;
     const scale=Math.min(650/span,360/d.wallHeight), w=span*scale, h=d.wallHeight*scale, x=(1189-w)/2, y=600-h;
-    const body='<g fill="none" stroke="#172944" stroke-width="2"><rect x="'+x+'" y="'+y+'" width="'+w+'" height="'+h+'"/>' +
+    const sideKey={Front:"south",Rear:"north",Left:"west",Right:"east"}[side];
+    const bodyParts=[];
+    bodyParts.push('<g fill="none" stroke="#172944" stroke-width="2"><rect x="'+x+'" y="'+y+'" width="'+w+'" height="'+h+'"/>' +
       '<line x1="'+(x-18)+'" y1="'+(y+h+8)+'" x2="'+(x+w+18)+'" y2="'+(y+h+8)+'" stroke-width="1"/>' +
-      '<line x1="'+(x-18)+'" y1="'+(y-12)+'" x2="'+(x+w+18)+'" y2="'+(y-12)+'" stroke="#8b9aad" stroke-dasharray="5 4" stroke-width="1"/>' +
-      '</g><g font-family="Arial" font-size="12" fill="#172944"><text x="'+(x+w/2)+'" y="'+(y-30)+'" text-anchor="middle">'+esc(side.toUpperCase())+' ELEVATION</text>' +
+      '<line x1="'+(x-18)+'" y1="'+(y-12)+'" x2="'+(x+w+18)+'" y2="'+(y-12)+'" stroke="#8b9aad" stroke-dasharray="5 4" stroke-width="1"/></g>');
+    const margin=(Number(d.externalWallThickness)||0)/2;
+    const openings=[];
+    v.rooms.forEach(room=>{
+      const list=Array.isArray(room.openings)?room.openings:[];
+      const onFacade=sideKey==="south"?Math.abs(room.y+room.width-(d.width-margin))<0.03:
+        sideKey==="north"?Math.abs(room.y-margin)<0.03:
+        sideKey==="east"?Math.abs(room.x+room.length-(d.length-margin))<0.03:
+        Math.abs(room.x-margin)<0.03;
+      if(!onFacade)return;
+      list.filter(o=>o.side===sideKey).forEach(o=>{
+        const along=(horizontal?room.x+room.length/2:room.y+room.width/2)+margin;
+        openings.push({type:o.type,style:o.style,center:along,width:Number(o.width),height:Number(o.height),sill:Number(o.sillHeight)||0});
+      });
+    });
+    openings.forEach(o=>{
+      if(!Number.isFinite(o.center)||!Number.isFinite(o.width)||!Number.isFinite(o.height)||o.width<=0||o.height<=0)return;
+      const centerX=horizontal?x+o.center*scale:x+(o.sill*0)+w/2;
+      const centerY=horizontal?y+h-o.sill*scale-(o.type==="door"?o.height*scale/2:o.height*scale/2):y+h-(o.center)*scale;
+      const ow=o.width*scale, oh=o.height*scale;
+      const left=horizontal?centerX-ow/2:centerX-oh/2;
+      const top=horizontal?y+h-(o.sill+o.height)*scale:centerY-ow/2;
+      const ww=horizontal?ow:oh, hh=horizontal?oh:ow;
+      const color=o.type==="door"?"#dce5ed":"#d9edf5";
+      bodyParts.push('<g><rect x="'+left+'" y="'+top+'" width="'+ww+'" height="'+hh+'" fill="'+color+'" stroke="#172944" stroke-width="1.5"/>');
+      if(o.type==="window"){
+        bodyParts.push('<line x1="'+(left+ww/2)+'" y1="'+top+'" x2="'+(left+ww/2)+'" y2="'+(top+hh)+'" stroke="#31577d" stroke-width="1"/>');
+        bodyParts.push('<line x1="'+left+'" y1="'+(top+hh/2)+'" x2="'+(left+ww)+'" y2="'+(top+hh/2)+'" stroke="#31577d" stroke-width="1"/>');
+      } else {
+        bodyParts.push('<line x1="'+left+'" y1="'+(top+hh)+'" x2="'+(left+ww)+'" y2="'+top+'" stroke="#31577d" stroke-width="1"/>');
+      }
+      bodyParts.push('</g>');
+    });
+    bodyParts.push('<g font-family="Arial" font-size="12" fill="#172944"><text x="'+(x+w/2)+'" y="'+(y-30)+'" text-anchor="middle">'+esc(side.toUpperCase())+' ELEVATION</text>' +
       '<text x="'+(x+w/2)+'" y="'+(y+h+34)+'" text-anchor="middle">Overall width: '+Number(span).toFixed(2)+' m</text>' +
-      '<text x="'+(x+w+30)+'" y="'+(y+h/2)+'">Height: '+Number(d.wallHeight).toFixed(2)+' m</text></g>' +
-      '<text x="260" y="700" font-family="Arial" font-size="11" fill="#9b3c2d">Facade openings, parapets and finish details are not inferred; add/confirm them in the coordinated model.</text>';
-    return svgSheet(side.toUpperCase()+" ELEVATION","Envelope projection from building footprint and entered wall height. No unverified doors/windows or facade details have been invented.",body,1189,841);
+      '<text x="'+(x+w+30)+'" y="'+(y+h/2)+'">Height: '+Number(d.wallHeight).toFixed(2)+' m</text></g>');
+    if(!openings.length)bodyParts.push('<text x="260" y="700" font-family="Arial" font-size="11" fill="#9b3c2d">No verified openings were linked to this exterior face. Check room placement and opening sides.</text>');
+    bodyParts.push('<text x="260" y="724" font-family="Arial" font-size="10" fill="#9b3c2d">Facade materials, lintels, sill details and structural verification remain pending.</text>');
+    return svgSheet(side.toUpperCase()+" ELEVATION","Exterior openings are projected from the room schedule where the room is adjacent to the corresponding building face.",bodyParts.join(""),1189,841);
   }
   function roof(v) {
     const d=v.d, scale=Math.min(650/d.length,430/d.width), w=d.length*scale, h=d.width*scale, x=(1189-w)/2, y=160;
