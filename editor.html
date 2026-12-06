@@ -2376,6 +2376,31 @@ function updateInspector() {
         "<label>Coats<input id='editWallFinishCoats' type='number' min='1' max='10' step='1' value='" + (Number(item.wallFinishCoats) || 2) + "'></label>" +
         "<label>Waste allowance (%)<input id='editWallFinishWaste' type='number' min='0' max='50' step='0.5' value='" + (Number.isFinite(Number(item.wallFinishWaste)) ? Number(item.wallFinishWaste) : 10) + "'></label>" +
         "<label>Price per kg/L (optional)<input id='editWallFinishPrice' type='number' min='0' max='1000000' step='0.01' value='" + (Number.isFinite(Number(item.wallFinishPrice)) ? Number(item.wallFinishPrice) : 0) + "'></label>" +
+        "<div class='panel-section'><b>Ceiling finish</b></div>" +
+        "<label>Finish type<select id='editCeilingFinishType'>" +
+          "<option value='none'" + ((item.ceilingFinishType || "none") === "none" ? " selected" : "") + ">No finish specified</option>" +
+          "<option value='ceiling-paint'" + (item.ceilingFinishType === "ceiling-paint" ? " selected" : "") + ">Ceiling paint</option>" +
+          "<option value='decorative-plaster'" + (item.ceilingFinishType === "decorative-plaster" ? " selected" : "") + ">Decorative plaster</option>" +
+          "<option value='microcement'" + (item.ceilingFinishType === "microcement" ? " selected" : "") + ">Microcement</option>" +
+          "<option value='wood-panels'" + (item.ceilingFinishType === "wood-panels" ? " selected" : "") + ">Wood panels</option>" +
+          "<option value='pvc-panels'" + (item.ceilingFinishType === "pvc-panels" ? " selected" : "") + ">PVC panels</option>" +
+          "<option value='acoustic-panels'" + (item.ceilingFinishType === "acoustic-panels" ? " selected" : "") + ">Acoustic panels</option>" +
+          "<option value='custom'" + (item.ceilingFinishType === "custom" ? " selected" : "") + ">Custom finish</option>" +
+        "</select></label>" +
+        "<label>Appearance<select id='editCeilingFinishAppearance'>" +
+          "<option value='smooth'" + ((item.ceilingFinishAppearance || "smooth") === "smooth" ? " selected" : "") + ">Smooth</option>" +
+          "<option value='textured'" + (item.ceilingFinishAppearance === "textured" ? " selected" : "") + ">Textured</option>" +
+          "<option value='patterned'" + (item.ceilingFinishAppearance === "patterned" ? " selected" : "") + ">Patterned</option>" +
+          "<option value='panelled'" + (item.ceilingFinishAppearance === "panelled" ? " selected" : "") + ">Panelled</option>" +
+        "</select></label>" +
+        "<label>Manufacturer / brand<input id='editCeilingFinishBrand' type='text' maxlength='80' value='" + escapeHTML(item.ceilingFinishBrand || "") + "'></label>" +
+        "<label>Product name<input id='editCeilingFinishProduct' type='text' maxlength='100' value='" + escapeHTML(item.ceilingFinishProduct || "") + "'></label>" +
+        "<label>Finish colour<input id='editCeilingFinishColor' type='color' value='" + (/^#[0-9a-f]{6}$/i.test(item.ceilingFinishColor || "") ? item.ceilingFinishColor : "#f1eee6") + "'></label>" +
+        "<label>Coverage (m² per kg/L)<input id='editCeilingFinishCoverage' type='number' min='0.01' max='100' step='0.01' value='" + (Number(item.ceilingFinishCoverage) || 8) + "'></label>" +
+        "<label>Coats / applications<input id='editCeilingFinishCoats' type='number' min='1' max='10' step='1' value='" + (Number(item.ceilingFinishCoats) || 2) + "'></label>" +
+        "<label>Waste allowance (%)<input id='editCeilingFinishWaste' type='number' min='0' max='50' step='0.5' value='" + (Number.isFinite(Number(item.ceilingFinishWaste)) ? Number(item.ceilingFinishWaste) : 10) + "'></label>" +
+        "<label>Price per kg/L or unit (optional)<input id='editCeilingFinishPrice' type='number' min='0' max='1000000' step='0.01' value='" + (Number.isFinite(Number(item.ceilingFinishPrice)) ? Number(item.ceilingFinishPrice) : 0) + "'></label>" +
+
         "<div class='panel-section'><b>Floor Tile Layout</b></div>" +
         "<label>Tile width (m)<input id='editTileWidth' type='number' min='0.05' max='2' step='0.01' value='" +
         (Number(item.tileWidth) || 0.6) + "'></label>" +
@@ -2434,6 +2459,15 @@ function updateInspector() {
       var wallFinishCoats = item.type === "room" ? Number(document.getElementById("editWallFinishCoats").value) : null;
       var wallFinishWaste = item.type === "room" ? Number(document.getElementById("editWallFinishWaste").value) : null;
       var wallFinishPrice = item.type === "room" ? Number(document.getElementById("editWallFinishPrice").value) : null;
+      var ceilingFinishType = item.type === "room" ? document.getElementById("editCeilingFinishType").value : null;
+      var ceilingFinishAppearance = item.type === "room" ? document.getElementById("editCeilingFinishAppearance").value : null;
+      var ceilingFinishBrand = item.type === "room" ? document.getElementById("editCeilingFinishBrand").value.trim() : null;
+      var ceilingFinishProduct = item.type === "room" ? document.getElementById("editCeilingFinishProduct").value.trim() : null;
+      var ceilingFinishColor = item.type === "room" ? document.getElementById("editCeilingFinishColor").value : null;
+      var ceilingFinishCoverage = item.type === "room" ? Number(document.getElementById("editCeilingFinishCoverage").value) : null;
+      var ceilingFinishCoats = item.type === "room" ? Number(document.getElementById("editCeilingFinishCoats").value) : null;
+      var ceilingFinishWaste = item.type === "room" ? Number(document.getElementById("editCeilingFinishWaste").value) : null;
+      var ceilingFinishPrice = item.type === "room" ? Number(document.getElementById("editCeilingFinishPrice").value) : null;
       var tileWidth = item.type === "room" ? Number(document.getElementById("editTileWidth").value) : null;
       var tileHeight = item.type === "room" ? Number(document.getElementById("editTileHeight").value) : null;
       var tilePattern = item.type === "room" ? document.getElementById("editTilePattern").value : null;
@@ -2464,6 +2498,13 @@ function updateInspector() {
            !Number.isInteger(wallFinishCoats) || wallFinishCoats < 1 || wallFinishCoats > 10 ||
            !Number.isFinite(wallFinishWaste) || wallFinishWaste < 0 || wallFinishWaste > 50 ||
            !Number.isFinite(wallFinishPrice) || wallFinishPrice < 0 || wallFinishPrice > 1000000 ||
+           !["none","ceiling-paint","decorative-plaster","microcement","wood-panels","pvc-panels","acoustic-panels","custom"].includes(ceilingFinishType) ||
+           !["smooth","textured","patterned","panelled"].includes(ceilingFinishAppearance) ||
+           !Number.isFinite(ceilingFinishCoverage) || ceilingFinishCoverage < 0.01 || ceilingFinishCoverage > 100 ||
+           !Number.isInteger(ceilingFinishCoats) || ceilingFinishCoats < 1 || ceilingFinishCoats > 10 ||
+           !Number.isFinite(ceilingFinishWaste) || ceilingFinishWaste < 0 || ceilingFinishWaste > 50 ||
+           !Number.isFinite(ceilingFinishPrice) || ceilingFinishPrice < 0 || ceilingFinishPrice > 1000000 ||
+           !/^#[0-9a-f]{6}$/i.test(ceilingFinishColor) ||
            !/^#[0-9a-f]{6}$/i.test(floorFinishColor) || !/^#[0-9a-f]{6}$/i.test(wallFinishColor) ||
            !Number.isFinite(tileWidth) || tileWidth < 0.05 || tileWidth > 2 ||
            !Number.isFinite(tileHeight) || tileHeight < 0.05 || tileHeight > 2 ||
@@ -2541,6 +2582,15 @@ function updateInspector() {
         item.wallFinishCoats = wallFinishCoats;
         item.wallFinishWaste = wallFinishWaste;
         item.wallFinishPrice = wallFinishPrice;
+        item.ceilingFinishType = ceilingFinishType;
+        item.ceilingFinishAppearance = ceilingFinishAppearance;
+        item.ceilingFinishBrand = ceilingFinishBrand;
+        item.ceilingFinishProduct = ceilingFinishProduct;
+        item.ceilingFinishColor = ceilingFinishType === "none" ? null : ceilingFinishColor;
+        item.ceilingFinishCoverage = ceilingFinishCoverage;
+        item.ceilingFinishCoats = ceilingFinishCoats;
+        item.ceilingFinishWaste = ceilingFinishWaste;
+        item.ceilingFinishPrice = ceilingFinishPrice;
         item.tileWidth = tileWidth;
         item.tileHeight = tileHeight;
         item.tilePattern = tilePattern;
@@ -4205,9 +4255,9 @@ function updateEstimate() {
 
   var totalArea = 0, grossWallVolume = 0, openingVolume = 0;
   var totalGrossPlasterArea = 0, openingFaceArea = 0, openingRevealArea = 0;
-  var floorCoatingArea=0,wallCoatingArea=0,floorCoatingQuantity=0,wallCoatingQuantity=0;
-  var floorCoatingBase=0,floorCoatingWaste=0,wallCoatingBase=0,wallCoatingWaste=0;
-  var floorCoatingCost=0,wallCoatingCost=0,floorCoatingSpecs=[],wallCoatingSpecs=[];
+  var floorCoatingArea=0,wallCoatingArea=0,ceilingCoatingArea=0,floorCoatingQuantity=0,wallCoatingQuantity=0,ceilingCoatingQuantity=0;
+  var floorCoatingBase=0,floorCoatingWaste=0,wallCoatingBase=0,wallCoatingWaste=0,ceilingCoatingBase=0,ceilingCoatingWaste=0;
+  var floorCoatingCost=0,wallCoatingCost=0,ceilingCoatingCost=0,floorCoatingSpecs=[],wallCoatingSpecs=[],ceilingCoatingSpecs=[];
 
   rooms.forEach(function(room) {
     var coatingAreas=moncadGetRoomCoatingAreas(room,elements);
@@ -4225,6 +4275,14 @@ function updateEstimate() {
         wallCoatingArea+=coatingAreas.wallAreaM2; wallCoatingBase+=wq.baseQuantity; wallCoatingWaste+=wq.wasteQuantity; wallCoatingQuantity+=wq.totalQuantity;
         wallCoatingCost+=wq.totalQuantity*(Number(room.wallFinishPrice)||0);
         wallCoatingSpecs.push((room.name||"Room")+": "+coatingAreas.wallAreaM2.toFixed(2)+" m² / "+wq.totalQuantity.toFixed(2)+" kg/L");
+      }
+    } 
+    if(room.ceilingFinishType && room.ceilingFinishType!=="none") {
+      var cq=moncadCalculateCoatingRequirement(coatingAreas.floorAreaM2,room.ceilingFinishCoverage,room.ceilingFinishCoats,room.ceilingFinishWaste);
+      if(cq.valid) {
+        ceilingCoatingArea+=coatingAreas.floorAreaM2; ceilingCoatingBase+=cq.baseQuantity; ceilingCoatingWaste+=cq.wasteQuantity; ceilingCoatingQuantity+=cq.totalQuantity;
+        ceilingCoatingCost+=cq.totalQuantity*(Number(room.ceilingFinishPrice)||0);
+        ceilingCoatingSpecs.push((room.name||"Room")+": "+coatingAreas.floorAreaM2.toFixed(2)+" m² / "+cq.totalQuantity.toFixed(2)+" kg/L or units");
       }
     }
     var insideLength = Math.abs(Number(room.width) || 0) / SCALE;
@@ -4279,6 +4337,12 @@ function updateEstimate() {
     "<br><b>Wall waste allowance:</b> " + wallCoatingWaste.toFixed(2) + " kg/L" +
     "<br><b>Estimated wall material total:</b> " + wallCoatingQuantity.toFixed(2) + " kg/L" +
     (wallCoatingCost>0 ? "<br><b>Wall material cost:</b> "+wallCoatingCost.toFixed(2) : "") +
+    "<br><b>Ceiling finish area:</b> " + ceilingCoatingArea.toFixed(2) + " m²" +
+    "<br><b>Ceiling material before waste:</b> " + ceilingCoatingBase.toFixed(2) + " kg/L or units" +
+    "<br><b>Ceiling waste allowance:</b> " + ceilingCoatingWaste.toFixed(2) + " kg/L or units" +
+    "<br><b>Estimated ceiling material total:</b> " + ceilingCoatingQuantity.toFixed(2) + " kg/L or units" +
+    (ceilingCoatingCost>0 ? "<br><b>Ceiling material cost:</b> "+ceilingCoatingCost.toFixed(2) : "") +
+    (ceilingCoatingSpecs.length ? "<br><span class='small'>Ceiling by room: "+ceilingCoatingSpecs.join(" | ")+"</span>" : "") +
     (floorCoatingSpecs.length ? "<br><span class='small'>Floor by room: "+floorCoatingSpecs.join(" | ")+"</span>" : "") +
     (wallCoatingSpecs.length ? "<br><span class='small'>Wall by room: "+wallCoatingSpecs.join(" | ")+"</span>" : "") +
     "<br><span class='small'>Conceptual quantities. Opening deductions use attached opening dimensions and host-wall thickness. Corner overlaps, lintels, sills, reveals, block sizes, mortar joints and site waste require further quantity-surveying rules. Not a contractor quotation.</span>";
