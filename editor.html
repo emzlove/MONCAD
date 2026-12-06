@@ -10152,6 +10152,10 @@ function moncadBuildDrawingSVG() {
 
   output.push('<rect width="100%" height="100%" fill="white"/>');
 
+  /* Match the live canvas viewport so exported geometry and dimensions
+     retain the same pan/zoom position as the drawing workspace. */
+  output.push('<g transform="translate(' + Number(viewOffsetX || 0) + ' ' + Number(viewOffsetY || 0) + ') scale(' + Number(viewScale || 1) + ')">');
+
   elements.forEach(function(item) {
     if (!item) return;
 
@@ -10168,6 +10172,54 @@ function moncadBuildDrawingSVG() {
         '" x2="' + (x + w) + '" y2="' + (y + h) +
         '" stroke="' + color + '" stroke-width="' + strokeWidth + '"/>'
       );
+    }
+
+    /* Dimensions are separate drawing objects and must be explicitly
+       rendered in SVG; the canvas renderer alone is not used for PDF. */
+    else if (item.type === "dimension") {
+      var dx1 = Number(item.x1);
+      var dy1 = Number(item.y1);
+      var dx2 = Number(item.x2);
+      var dy2 = Number(item.y2);
+      if (![dx1, dy1, dx2, dy2].every(Number.isFinite)) return;
+
+      var dox = Number(item.offsetX) || 0;
+      var doy = Number(item.offsetY) || 0;
+      var dax = dx1 + dox;
+      var day = dy1 + doy;
+      var dbx = dx2 + dox;
+      var dby = dy2 + doy;
+      var dAngle = Math.atan2(dby - day, dbx - dax);
+      var dLength = Math.hypot(dbx - dax, dby - day);
+      var dLabel = moncadEscapeXML(item.label || formatMeasurement(dLength));
+      var dColor = moncadEscapeXML(item.color || moncadDimensionSettings.color || "#24364b");
+      var dSize = Math.max(8, Number(moncadDimensionSettings.textSize) || 12);
+      var dArrow = 6;
+      var dTextWidth = Math.max(dSize * 2, dLabel.length * dSize * 0.62);
+      var dMidX = (dax + dbx) / 2;
+      var dMidY = (day + dby) / 2 - 5;
+
+      function dimensionArrowPath(px, py, angle) {
+        var ax1 = px - dArrow * Math.cos(angle - Math.PI / 6);
+        var ay1 = py - dArrow * Math.sin(angle - Math.PI / 6);
+        var ax2 = px - dArrow * Math.cos(angle + Math.PI / 6);
+        var ay2 = py - dArrow * Math.sin(angle + Math.PI / 6);
+        return "M " + px + " " + py + " L " + ax1 + " " + ay1 +
+          " M " + px + " " + py + " L " + ax2 + " " + ay2;
+      }
+
+      output.push('<g fill="none" stroke="' + dColor + '" stroke-width="1" stroke-linecap="round">');
+      output.push('<path d="M ' + dx1 + ' ' + dy1 + ' L ' + dax + ' ' + day +
+        ' M ' + dx2 + ' ' + dy2 + ' L ' + dbx + ' ' + dby +
+        ' M ' + dax + ' ' + day + ' L ' + dbx + ' ' + dby + '"/>');
+      output.push('<path d="' + dimensionArrowPath(dax, day, dAngle + Math.PI) +
+        ' ' + dimensionArrowPath(dbx, dby, dAngle) + '"/>');
+      output.push('</g>');
+      output.push('<rect x="' + (dMidX - dTextWidth / 2 - 4) + '" y="' + (dMidY - dSize - 2) +
+        '" width="' + (dTextWidth + 8) + '" height="' + (dSize + 5) + '" fill="#ffffff"/>');
+      output.push('<text x="' + dMidX + '" y="' + (dMidY - 2) +
+        '" text-anchor="middle" font-family="Arial,sans-serif" font-size="' + dSize +
+        '" fill="' + dColor + '">' + dLabel + '</text>');
     }
 
     else if (item.type === "circle") {
@@ -10266,10 +10318,31 @@ function moncadBuildDrawingSVG() {
     }
   });
 
+  output.push("</g>");
   output.push("</svg>");
 
   return output.join("");
 }
+
+/* ---------- PDF DIMENSION EXPORT REGRESSION TESTS ---------- */
+window.moncadRunPdfDimensionExportTests = function() {
+  var testItem = {
+    type: "dimension", x1: 20, y1: 30, x2: 220, y2: 30,
+    offsetX: 0, offsetY: -24, label: "2.00 m", color: "#24364b"
+  };
+  elements.push(testItem);
+  var svg = "";
+  try { svg = moncadBuildDrawingSVG(); }
+  finally { elements.pop(); }
+  var tests = [
+    ["Dimension extension and measurement lines are included", svg.indexOf("M 20 30 L 20 6") >= 0 && svg.indexOf("L 220 6") >= 0],
+    ["Dimension arrowheads are included", svg.indexOf("M 20 6 L") >= 0 && svg.indexOf("M 220 6 L") >= 0],
+    ["Dimension label is included", svg.indexOf(">2.00 m</text>") >= 0],
+    ["Drawing viewport transform is included", svg.indexOf("translate(") >= 0 && svg.indexOf("scale(") >= 0]
+  ];
+  return {passed: tests.filter(function(t){return t[1];}).length,
+    failed: tests.filter(function(t){return !t[1];}).length, tests: tests};
+};
 
 /* ---------- DOWNLOAD HELPER ---------- */
 
