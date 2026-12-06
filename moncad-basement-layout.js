@@ -58,10 +58,25 @@
     v.zones.forEach((z,i) => {
       const x=Number(z.x), y=Number(z.y), l=Number(z.length), w=Number(z.width);
       body += '<rect x="'+x+'" y="'+y+'" width="'+l+'" height="'+w+'" fill="#e8eef5" stroke="#31577d" stroke-width=".055"/>';
-      body += '<text x="'+(x+l/2)+'" y="'+(y+w/2)+'" text-anchor="middle" font-family="Arial" font-size="'+Math.max(.12,Math.min(.22,l/Math.max(5,String(z.name||z.type).length)))+'" fill="#172944">'+esc(z.name||z.type)+'</text>';
-      body += '<text x="'+(x+l/2)+'" y="'+(y+w/2+.2)+'" text-anchor="middle" font-family="Arial" font-size=".12" fill="#52647a">'+l.toFixed(2)+' × '+w.toFixed(2)+' m</text>';
+      body += '<text x="'+(x+l/2)+'" y="'+(y+w/2-.10)+'" text-anchor="middle" font-family="Arial" font-size="'+Math.max(.12,Math.min(.22,l/Math.max(5,String(z.name||z.type).length)))+'" fill="#172944">'+esc(z.name||z.type)+'</text>';
+      body += '<text x="'+(x+l/2)+'" y="'+(y+w/2+.12)+'" text-anchor="middle" font-family="Arial" font-size=".12" fill="#52647a">Z'+(i+1)+' · '+l.toFixed(2)+' × '+w.toFixed(2)+' m</text>';
     });
-    body += '</g><text x="180" y="690" font-family="Arial" font-size="13" fill="#9b3c2d">CONCEPT COORDINATION ONLY — NOT FOR CONSTRUCTION</text>';
+    body += '</g>';
+    // Paper-space overall dimensions remain legible regardless of footprint scale.
+    const planW=v.length*scale, planH=v.width*scale, dimY=oy+planH+24, dimX=ox-26;
+    body += '<g stroke="#31577d" stroke-width="1" fill="none">';
+    body += '<line x1="'+ox+'" y1="'+(oy+planH+4)+'" x2="'+ox+'" y2="'+(dimY+5)+'"/><line x1="'+(ox+planW)+'" y1="'+(oy+planH+4)+'" x2="'+(ox+planW)+'" y2="'+(dimY+5)+'"/>';
+    body += '<line x1="'+ox+'" y1="'+dimY+'" x2="'+(ox+planW)+'" y2="'+dimY+'"/><path d="M '+ox+' '+dimY+' l 7 -3 l 0 6 z M '+(ox+planW)+' '+dimY+' l -7 -3 l 0 6 z" fill="#31577d"/>';
+    body += '<line x1="'+(ox-5)+'" y1="'+oy+'" x2="'+(dimX-5)+'" y2="'+oy+'"/><line x1="'+(ox-5)+'" y1="'+(oy+planH)+'" x2="'+(dimX-5)+'" y2="'+(oy+planH)+'"/>';
+    body += '<line x1="'+dimX+'" y1="'+oy+'" x2="'+dimX+'" y2="'+(oy+planH)+'"/><path d="M '+dimX+' '+oy+' l -3 7 l 6 0 z M '+dimX+' '+(oy+planH)+' l -3 -7 l 6 0 z" fill="#31577d"/>';
+    body += '</g><g font-family="Arial" font-size="12" fill="#172944"><text x="'+(ox+planW/2)+'" y="'+(dimY-6)+'" text-anchor="middle">'+v.length.toFixed(2)+' m</text><text x="'+(dimX-8)+'" y="'+(oy+planH/2)+'" text-anchor="middle" transform="rotate(-90 '+(dimX-8)+' '+(oy+planH/2)+')">'+v.width.toFixed(2)+' m</text></g>';
+    // Zone schedule: reference ID, type/name, origin coordinates and size.
+    body += '<g font-family="Arial" fill="#172944"><text x="955" y="150" font-size="14" font-weight="bold">ZONE SCHEDULE</text><text x="955" y="168" font-size="9" fill="#52647a">ID · NAME / TYPE · X,Y · L×W (m)</text>';
+    v.zones.slice(0,18).forEach((z,i)=>{const yy=188+i*22;body += '<text x="955" y="'+yy+'" font-size="10" font-weight="bold">Z'+(i+1)+'</text><text x="978" y="'+yy+'" font-size="9">'+esc(z.name||z.type)+'</text><text x="978" y="'+(yy+10)+'" font-size="8" fill="#52647a">('+Number(z.x).toFixed(2)+', '+Number(z.y).toFixed(2)+') · '+Number(z.length).toFixed(2)+' × '+Number(z.width).toFixed(2)+'</text>';});
+    if(v.zones.length>18) body += '<text x="955" y="'+(188+18*22)+'" font-size="9">+'+(v.zones.length-18)+' more zones in JSON export</text>';
+    if(!v.zones.length) body += '<text x="955" y="190" font-size="10" fill="#52647a">No zones defined.</text>';
+    body += '</g>';
+    body += '<text x="180" y="690" font-family="Arial" font-size="13" fill="#9b3c2d">CONCEPT COORDINATION ONLY — NOT FOR CONSTRUCTION</text>';
     body += '<text x="180" y="710" font-family="Arial" font-size="10" fill="#75451f">No structural columns, retaining walls, ramp gradients, fire strategy or services are inferred.</text>';
     body += '<text x="180" y="730" font-family="Arial" font-size="10" fill="#75451f">Verify surveyed boundaries, access, clearances, regulations and engineering design.</text>';
     if(overlaps.length) body += '<text x="180" y="750" font-family="Arial" font-size="10" fill="#b42318">WARNING: '+overlaps.length+' overlapping zone pair(s) detected — review zone geometry.</text>';
@@ -106,7 +121,7 @@
     let rejectsBadConnection=false;try{generatePlan(model,{...twoZoneLayout,connections:[{type:"Vehicle access",from:0,to:3}]});}catch(e){rejectsBadConnection=true;}
     let rejectsOutside=false;try{generatePlan(model,{...layout,zones:[{x:9,y:1,length:2,width:2}]});}catch(e){rejectsOutside=true;}
     let rejectsMissing=false;try{generatePlan(model,{level:1,length:0,width:8,zones:[]});}catch(e){rejectsMissing=true;}
-    return [{name:"Creates vector basement plan from user-entered footprint and zone geometry",passed:svg.includes("BASEMENT LEVEL 1")&&svg.includes("3.00 × 2.00 m")},{name:"Rejects zones outside the entered footprint",passed:rejectsOutside},{name:"Rejects missing or zero footprint dimensions",passed:rejectsMissing},{name:"Flags overlapping zones for user review without inventing a layout",passed:overlapSvg.includes("overlapping zone pair(s) detected")},{name:"Draws user-defined access links and rejects invalid zone references",passed:linkedSvg.includes("dashed amber lines")&&rejectsBadConnection}];
+    return [{name:"Creates vector basement plan from user-entered footprint and zone geometry",passed:svg.includes("BASEMENT LEVEL 1")&&svg.includes("3.00 × 2.00 m")},{name:"Adds overall footprint dimensions and a zone schedule with coordinate references",passed:svg.includes("ZONE SCHEDULE")&&svg.includes("10.00 m")&&svg.includes("Z1")&&svg.includes("(1.00, 1.00)")},{name:"Rejects zones outside the entered footprint",passed:rejectsOutside},{name:"Rejects missing or zero footprint dimensions",passed:rejectsMissing},{name:"Flags overlapping zones for user review without inventing a layout",passed:overlapSvg.includes("overlapping zone pair(s) detected")},{name:"Draws user-defined access links and rejects invalid zone references",passed:linkedSvg.includes("dashed amber lines")&&rejectsBadConnection}];
   }
   function install(){const zone=$("moncadZoneTools");if(!zone||$("moncadBasementLayoutButton"))return;const b=document.createElement("button");b.id="moncadBasementLayoutButton";b.type="button";b.className="fullbtn primary";b.textContent="Basement Floor Plan Geometry";const p=document.createElement("p");p.className="small";p.textContent="Create a dimensioned concept layout with user-defined basement zones.";zone.appendChild(b);zone.appendChild(p);b.addEventListener("click",open);}
   window.MoncadBasementLayout={generatePlan,validate,validateConnections,findZoneOverlaps,selfTest,open};
