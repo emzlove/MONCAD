@@ -133,7 +133,7 @@
     const p=generate(model);
     const expected=["floor-plan","roof-plan","front-elevation","rear-elevation","left-elevation","right-elevation","section-aa","foundation-plan","electrical-layout","plumbing-layout","site-plan"];
     const pass=p.sheets.length===expected.length&&expected.every((id,i)=>p.sheets[i].id===id)&&p.sheets.filter(s=>s.svg).length===7&&p.sheets.filter(s=>!s.svg).length===4;
-    const facadeModel={projectName:"Facade Test",dimensions:{length:10,width:10,wallHeight:2.8,externalWallThickness:.15},floors:[{rooms:[{name:"Front Room",x:0,y:0,length:4,width:4,openings:[{type:"window",style:"sliding",side:"north",width:1.2,height:1.0,sillHeight:.9}]},{name:"Rear Room",x:0,y:6.7,length:4,width:3.3,openings:[{type:"door",style:"single",side:"south",width:.9,height:2.1,sillHeight:0}]}]}]};
+    const facadeModel={projectName:"Facade Test",dimensions:{length:10,width:10,wallHeight:2.8,externalWallThickness:.15},floors:[{rooms:[{name:"Front Room",x:0,y:0,length:4,width:4,openings:[{type:"window",style:"sliding",side:"north",width:1.2,height:1.0,sillHeight:.9}]},{name:"Rear Room",x:0,y:6.55,length:4,width:3.3,openings:[{type:"door",style:"single",side:"south",width:.9,height:2.1,sillHeight:0}]}]}]};
     const facade=generate(facadeModel);
     const rearSvg=facade.sheets.find(s=>s.id==="rear-elevation").svg;
     const frontSvg=facade.sheets.find(s=>s.id==="front-elevation").svg;
