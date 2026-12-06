@@ -12728,45 +12728,88 @@ function moncadDrawOpening(item) {
   var isDoor = item.openingType === "door";
   var centerX = (Number(item.x)||0) + width/2;
   var centerY = (Number(item.y)||0) + depth/2;
+  var rotation = (Number(item.rotation)||0)*Math.PI/180;
+  var background = "#080e16";
+  try {
+    var computed = window.getComputedStyle(canvas);
+    if (computed && computed.backgroundColor &&
+        computed.backgroundColor !== "rgba(0, 0, 0, 0)") {
+      background = computed.backgroundColor;
+    }
+  } catch (error) {}
 
   context.save();
   context.translate(centerX, centerY);
-  context.rotate((Number(item.rotation)||0)*Math.PI/180);
-  context.strokeStyle = "#24364b";
-  context.fillStyle = "#080e16";
+  context.rotate(rotation);
   context.lineWidth = 2;
+  context.lineCap = "square";
+  context.lineJoin = "miter";
 
-  /* The filled strip masks the wall footprint, creating a plan-view opening
-     rather than placing a free-floating symbol over an unbroken wall. */
-  context.fillRect(-width/2-1,-depth/2-1,width+2,depth+2);
+  /* Mask only the wall footprint at the opening. The two long parallel
+     lines are the wall faces; short jambs close the gap at each end. */
+  context.fillStyle = background;
+  context.fillRect(-width/2-2,-depth/2-2,width+4,depth+4);
   context.strokeStyle = "#d9e3ef";
-  context.strokeRect(-width/2,-depth/2,width,depth);
+  context.beginPath();
+  context.moveTo(-width/2,-depth/2);
+  context.lineTo(width/2,-depth/2);
+  context.moveTo(-width/2,depth/2);
+  context.lineTo(width/2,depth/2);
+  context.moveTo(-width/2,-depth/2);
+  context.lineTo(-width/2,depth/2);
+  context.moveTo(width/2,-depth/2);
+  context.lineTo(width/2,depth/2);
+  context.stroke();
 
-  var variant=item.variant||"single";
-  if(variant==="sliding"){
-    context.beginPath();context.moveTo(-width/2,-depth/2);context.lineTo(width/2,depth/2);context.moveTo(-width/2,depth/2);context.lineTo(width/2,-depth/2);context.moveTo(-width/2,-depth/2-3);context.lineTo(width/2,-depth/2-3);context.moveTo(-width/2,depth/2+3);context.lineTo(width/2,depth/2+3);context.stroke();
-  } else if(isDoor&&variant==="double"){
-    var half=width/2;[-1,1].forEach(function(side){var hinge=side*width/2;context.beginPath();context.moveTo(hinge,0);context.lineTo(hinge,half);context.arc(hinge,0,half,side===1?Math.PI:0,side===1?Math.PI*1.5:Math.PI/2,false);context.stroke();});
+  var variant = item.variant || "single";
+  if (variant === "sliding") {
+    context.beginPath();
+    context.moveTo(-width/2,-depth/2-3);
+    context.lineTo(width/2,-depth/2-3);
+    context.moveTo(-width/2,depth/2+3);
+    context.lineTo(width/2,depth/2+3);
+    context.moveTo(-width/2,-depth/2);
+    context.lineTo(width/2,depth/2);
+    context.moveTo(-width/2,depth/2);
+    context.lineTo(width/2,-depth/2);
+    context.stroke();
+  } else if (isDoor && variant === "double") {
+    [-1,1].forEach(function(side) {
+      var hingeX = side * width/2;
+      var swing = side === -1 ? -1 : 1;
+      context.beginPath();
+      context.moveTo(hingeX,0);
+      context.lineTo(hingeX,swing*width/2);
+      context.arc(hingeX,0,width/2,
+        swing > 0 ? Math.PI/2 : -Math.PI/2,
+        swing > 0 ? Math.PI : 0,false);
+      context.stroke();
+    });
   } else if (isDoor) {
-    var hingeX = item.swing === "right" ? width/2 : -width/2;
-    var leafX = -hingeX;
+    /* Single-leaf plan symbol: hinge at the jamb, leaf perpendicular to
+       the wall, and a true quarter-circle swing arc. */
+    var hingeSide = item.swing === "right" ? 1 : -1;
+    var hingeX = hingeSide * width/2;
     var swingSide = item.openingDirection === "outward" ? -1 : 1;
+    var radius = width;
     context.beginPath();
     context.moveTo(hingeX,0);
-    context.lineTo(hingeX,swingSide*width);
+    context.lineTo(hingeX,swingSide*radius);
     context.stroke();
     context.beginPath();
-    context.arc(hingeX,0,width, item.swing === "right" ? Math.PI : 0,
-      item.swing === "right" ? Math.PI*1.5 : Math.PI/2, false);
+    context.arc(hingeX,0,radius,
+      swingSide > 0 ? 0 : 0,
+      swingSide > 0 ? Math.PI/2 : -Math.PI/2,
+      swingSide < 0);
     context.stroke();
   } else {
     context.beginPath();
+    context.moveTo(-width/2,0);
+    context.lineTo(width/2,0);
     context.moveTo(-width/2,-depth/2);
     context.lineTo(-width/2,depth/2);
     context.moveTo(width/2,-depth/2);
     context.lineTo(width/2,depth/2);
-    context.moveTo(-width/2,0);
-    context.lineTo(width/2,0);
     context.stroke();
   }
 
