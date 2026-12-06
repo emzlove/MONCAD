@@ -381,7 +381,7 @@ html,body{height:100%;overflow:hidden;background:var(--cad-bg);color:var(--cad-t
 <div class="canvas-wrap" id="academy"><div class="academy-layout"><div class="academy-tools"><h2>Learning Academy</h2><p class="small">Guided learning inside MONCAD.</p></div><div class="academy-main"><h2>Learning Academy</h2><div class="academy-card"><h3>Architecture workspace basics</h3><p>Start with room dimensions, draw walls, add openings and place objects. Save your project often.</p><button class="fullbtn" onclick="switchStudio('architecture')">Return to Architecture Studio</button></div><div class="academy-card"><h3>Drawing tools</h3><p>Select a tool from the top ribbon or left toolbar. Use the canvas to draw. Grid and snap help align objects.</p></div><div class="academy-card"><h3>Projects and drafts</h3><p>Save a project backup as JSON, or keep a local draft in this browser. Local drafts are not cloud backups.</p></div><div class="academy-card"><h3>About materials</h3><p>MONCAD material estimates are conceptual and must be reviewed against local construction methods and professional specifications.</p></div></div></div></div>
 </div>
 </main>
-<aside class="rightpanel" id="rightpanel"><div class="panel-head">AUTOMATIC DRAWING</div><div class="panel-section" id="moncadCreateNewDrawing"><h3>CREATE NEW DRAWING</h3><div class="field">Room name<input id="roomName" type="text" value="Living Room" maxlength="40" placeholder="e.g. Living Room"></div><div class="field">Length (m)<input id="roomLength" type="number" value="5" min="0.1" step="0.1"></div><div class="field">Width (m)<input id="roomWidth" type="number" value="4" min="0.1" step="0.1"></div><div class="field">Wall height (m)<input id="wallHeight" type="number" value="3" min="0.1" step="0.1"></div><div class="field">Wall thickness (cm)<input id="wallThickness" type="number" value="15" min="1" step="1"></div><button class="fullbtn primary" id="createRoom">Create New Drawing</button><button class="fullbtn" id="addRoom">Add Room</button></div><details class="moncad-secondary-panel"><summary>Object properties & project tools</summary><div class="panel-section"><h3>Selected object</h3><div id="inspector" class="small">Select an object to view its properties.</div><button class="fullbtn" id="deleteSelected">Delete Selected</button><button class="fullbtn" id="duplicateSelected">Duplicate Selected</button></div><div class="panel-section"><h3>Insert objects</h3><select id="objectType" style="width:100%;padding:7px"><option value="furniture">Furniture</option><option value="door">Door</option><option value="window">Window</option><option value="column">Column</option><option value="stairs">Stairs</option><option value="fixture">Fixture</option></select><select id="objectPreset" style="width:100%;padding:7px;margin-top:7px"><option>Sofa</option><option>Bed</option><option>Dining table</option><option>Kitchen cabinet</option><option>Wardrobe</option><option>Desk</option><option>Toilet</option><option>Wash basin</option><option>Window</option><option>Door</option><option>Column</option><option>Stairs</option></select><button class="fullbtn" id="openFurniture">Open Furniture Library</button><button class="fullbtn" id="insertObject">Insert selected item at center</button></div><div class="panel-section"><h3>Materials estimate</h3><div id="estimate" class="small">Create a room to calculate a basic conceptual estimate.</div><button class="fullbtn" id="calculate">Recalculate</button><button class="fullbtn primary" id="exportBOMWorkbook">Export Excel BOM Workbook</button></div><div class="panel-section"><h3>Draft & project</h3><button class="fullbtn primary" id="saveProject">Save Draft</button><button class="fullbtn" id="exportProject">Export Project JSON</button><button class="fullbtn" id="importProject">Import Project JSON</button><button class="fullbtn" id="exportImage">Export Drawing PNG</button><input id="importFile" type="file" accept=".json,application/json" class="hidden"></div></details></aside>
+<aside class="rightpanel" id="rightpanel"><div class="panel-head">AUTOMATIC DRAWING</div><div class="panel-section" id="moncadCreateNewDrawing"><h3>CREATE NEW DRAWING</h3><div class="field">Room name<input id="roomName" type="text" value="Living Room" maxlength="40" placeholder="e.g. Living Room"></div><div class="field">Length (m)<input id="roomLength" type="number" value="5" min="0.1" step="0.1"></div><div class="field">Width (m)<input id="roomWidth" type="number" value="4" min="0.1" step="0.1"></div><div class="field">Wall height (m)<input id="wallHeight" type="number" value="3" min="0.1" step="0.1"></div><div class="field">Wall thickness (cm)<input id="wallThickness" type="number" value="15" min="1" step="1"></div><button class="fullbtn primary" id="createRoom">Create New Drawing</button><button class="fullbtn" id="addRoom">Add Room</button></div><details class="moncad-secondary-panel"><summary>Object properties & project tools</summary><div class="panel-section"><h3>Selected object</h3><div id="inspector" class="small">Select an object to view its properties.</div><button class="fullbtn" id="deleteSelected">Delete Selected</button><button class="fullbtn" id="duplicateSelected">Duplicate Selected</button></div><div class="panel-section"><h3>Insert objects</h3><select id="objectType" style="width:100%;padding:7px"><option value="furniture">Furniture</option><option value="door">Door</option><option value="window">Window</option><option value="column">Column</option><option value="stairs">Stairs</option><option value="fixture">Fixture</option></select><select id="objectPreset" style="width:100%;padding:7px;margin-top:7px"><option>Sofa</option><option>Bed</option><option>Dining table</option><option>Kitchen cabinet</option><option>Wardrobe</option><option>Desk</option><option>Toilet</option><option>Wash basin</option><option>Window</option><option>Door</option><option>Column</option><option>Stairs</option></select><button class="fullbtn" id="openFurniture">Open Furniture Library</button><button class="fullbtn" id="insertObject">Insert selected item at center</button></div><div class="panel-section"><h3>Materials estimate</h3><div id="estimate" class="small">Create a room to calculate a basic conceptual estimate.</div><button class="fullbtn" id="calculate">Recalculate</button><button class="fullbtn primary" id="exportBOMWorkbook">Export Excel BOM Workbook</button><button class="fullbtn" id="openPriceLibrary">Country-Based Material Price Library</button></div><div class="panel-section"><h3>Draft & project</h3><button class="fullbtn primary" id="saveProject">Save Draft</button><button class="fullbtn" id="exportProject">Export Project JSON</button><button class="fullbtn" id="importProject">Import Project JSON</button><button class="fullbtn" id="exportImage">Export Drawing PNG</button><input id="importFile" type="file" accept=".json,application/json" class="hidden"></div></details></aside>
 </div>
 <footer class="bottom"><span id="toolStatus">Tool: Select</span><span>Coordinates:</span><span id="coords">0, 0</span><input id="command" placeholder="Command input (e.g. room, wall, undo)"/><button style="background:#263c5b;color:white;border:1px solid #465c78;padding:3px 7px" id="runCommand">Enter</button><button id="gridToggle" style="background:#263c5b;color:white;border:1px solid #465c78;padding:4px 7px">Grid ON</button><button id="snapToggle" style="background:#263c5b;color:white;border:1px solid #465c78;padding:4px 7px">Snap ON</button>
 <button id="objectSnapMenuToggle" style="background:#263c5b;color:white;border:1px solid #465c78;padding:4px 7px">OSNAP</button><span class="status">MONCAD V4 foundation · Local draft</span></footer>
@@ -28037,6 +28037,98 @@ var moncadArchitectureZone = "floorplan";
     elements.push(item);selectedElement=item;selectedElements=[];updateInspector();updateEstimate();renderCanvas();setStatus(d.name+" added to exterior site plan.");
   }));
   setZone(moncadArchitectureZone);
+})();
+</script>
+
+
+<style>
+#moncadPriceLibraryModal{position:fixed;inset:0;z-index:10050;background:rgba(7,15,27,.72);display:none;align-items:center;justify-content:center;padding:14px}
+#moncadPriceLibraryModal.open{display:flex}
+#moncadPriceLibraryModal .mpl-card{width:min(1100px,100%);max-height:92vh;overflow:auto;background:#f8fafc;color:#172337;border:1px solid #c9a45c;border-radius:12px;box-shadow:0 18px 60px #0006;padding:18px}
+#moncadPriceLibraryModal .mpl-head{display:flex;align-items:flex-start;justify-content:space-between;gap:12px;position:sticky;top:-18px;background:#f8fafc;padding:4px 0 12px;z-index:2}
+#moncadPriceLibraryModal h2{margin:0;color:#172944}
+#moncadPriceLibraryModal .mpl-muted{font-size:12px;color:#64748b;line-height:1.5}
+#moncadPriceLibraryModal .mpl-controls{display:flex;flex-wrap:wrap;gap:10px;margin:12px 0}
+#moncadPriceLibraryModal label{display:flex;flex-direction:column;gap:4px;font-size:12px;font-weight:700}
+#moncadPriceLibraryModal input,#moncadPriceLibraryModal select{padding:8px;border:1px solid #cbd5e1;border-radius:6px;min-width:120px;background:white;color:#172337}
+#moncadPriceLibraryModal .mpl-table-wrap{overflow:auto;border:1px solid #d7dee8;border-radius:8px;background:white}
+#moncadPriceLibraryModal table{border-collapse:collapse;width:100%;min-width:850px;font-size:13px}
+#moncadPriceLibraryModal th{background:#263c5b;color:white;text-align:left;padding:9px;position:sticky;top:0}
+#moncadPriceLibraryModal td{border-top:1px solid #e2e8f0;padding:7px;vertical-align:middle}
+#moncadPriceLibraryModal td input{width:115px;min-width:90px}
+#moncadPriceLibraryModal button{border:1px solid #cbd5e1;border-radius:6px;padding:8px 11px;background:white;color:#172337}
+#moncadPriceLibraryModal button.primary{background:#263c5b;color:white;border-color:#263c5b}
+#moncadPriceLibraryModal .mpl-actions{display:flex;flex-wrap:wrap;gap:8px;margin-top:14px}
+#moncadPriceLibraryModal .mpl-status{margin-top:10px;padding:9px;background:#eef2f7;border-radius:6px;font-size:12px;color:#334155}
+@media(max-width:650px){#moncadPriceLibraryModal{padding:5px}#moncadPriceLibraryModal .mpl-card{padding:12px;max-height:96vh}}
+</style>
+<div id="moncadPriceLibraryModal" aria-label="Country-based material price library" role="dialog" aria-modal="true">
+ <div class="mpl-card">
+  <div class="mpl-head"><div><h2>MONCAD Material Price Library</h2><div class="mpl-muted">Country-based reference prices with editable project prices. Your edits never overwrite the standard reference catalogue.</div></div><button type="button" id="closePriceLibrary" aria-label="Close">✕</button></div>
+  <div class="mpl-controls">
+   <label>Project country<select id="mplCountry">
+    <option value="BH">Bahrain</option><option value="PH">Philippines</option><option value="SA">Saudi Arabia</option><option value="AE">United Arab Emirates</option><option value="US">United States</option><option value="GB">United Kingdom</option><option value="IN">India</option><option value="CA">Canada</option><option value="AU">Australia</option><option value="EU">Euro area</option><option value="JP">Japan</option><option value="SG">Singapore</option>
+   </select></label>
+   <label>Project currency<select id="mplCurrency">
+    <option value="BHD">BHD – Bahraini Dinar</option><option value="PHP">PHP – Philippine Peso</option><option value="SAR">SAR – Saudi Riyal</option><option value="AED">AED – UAE Dirham</option><option value="USD">USD – US Dollar</option><option value="GBP">GBP – Pound Sterling</option><option value="INR">INR – Indian Rupee</option><option value="CAD">CAD – Canadian Dollar</option><option value="AUD">AUD – Australian Dollar</option><option value="EUR">EUR – Euro</option><option value="JPY">JPY – Japanese Yen</option><option value="SGD">SGD – Singapore Dollar</option>
+   </select></label>
+   <label>Search materials<input id="mplSearch" type="search" placeholder="Search name or trade"></label>
+  </div>
+  <div class="mpl-muted">Standard reference prices are country-specific and will be populated from verified local supplier/market data. Until a verified dataset is connected, the reference price is intentionally shown as “Not set” rather than inventing a market rate. Users can enter project prices now.</div>
+  <div class="mpl-table-wrap"><table><thead><tr><th>Trade</th><th>Material / item</th><th>Unit</th><th>Standard reference price</th><th>Project price (editable)</th><th>Supplier / source</th><th>Price date</th><th></th></tr></thead><tbody id="mplRows"></tbody></table></div>
+  <div class="mpl-actions"><button type="button" class="primary" id="mplSave">Save project prices</button><button type="button" id="mplRestoreAll">Restore standard prices</button><button type="button" id="mplExport">Export price list CSV</button></div>
+  <div class="mpl-status" id="mplStatus" role="status">Project prices are stored locally in this browser for this prototype. Cloud/company sharing is a later integration.</div>
+ </div>
+</div>
+<script>
+(function(){
+ "use strict";
+ var modal=document.getElementById("moncadPriceLibraryModal");
+ if(!modal)return;
+ var country=document.getElementById("mplCountry"),currency=document.getElementById("mplCurrency"),search=document.getElementById("mplSearch"),rows=document.getElementById("mplRows"),status=document.getElementById("mplStatus");
+ var countryCurrency={BH:"BHD",PH:"PHP",SA:"SAR",AE:"AED",US:"USD",GB:"GBP",IN:"INR",CA:"CAD",AU:"AUD",EU:"EUR",JP:"JPY",SG:"SGD"};
+ var catalogue=[
+  ["Site preparation","Excavation and fill material","m³"],["Concrete","Cement","bag"],["Concrete","Ready-mix concrete","m³"],["Concrete","Washed sand","m³"],["Concrete","Crushed aggregate","m³"],["Concrete","Gravel","m³"],
+  ["Masonry","Concrete hollow block","piece"],["Masonry","AAC block","piece"],["Masonry","Clay brick","piece"],["Reinforcement","Reinforcing steel bar","kg"],["Reinforcement","Binding / tie wire","kg"],["Reinforcement","Rebar spacer / cover block","piece"],
+  ["Formwork","Plywood formwork sheet","sheet"],["Formwork","Timber / formwork lumber","m³"],["Formwork","Common nails","kg"],["Formwork","Concrete nails","kg"],["Fixings","Wood screws","box"],["Fixings","Bolts, nuts and washers","set"],
+  ["Floor finishes","Ceramic floor tile","m²"],["Floor finishes","Porcelain tile","m²"],["Floor finishes","Tile adhesive","bag"],["Floor finishes","Tile grout","kg"],["Wall finishes","Cement plaster / mortar","bag"],["Painting","Interior paint","L"],["Painting","Exterior paint","L"],
+  ["Waterproofing","Waterproofing membrane","m²"],["Plumbing","PVC pipe","m"],["Plumbing","PPR pipe","m"],["Plumbing","Pipe fittings","piece"],["Electrical","Electrical cable","m"],["Electrical","PVC electrical conduit","m"],["Electrical","Switch / socket outlet","piece"],
+  ["HVAC","Ductwork","m²"],["Metalwork","Structural steel section","kg"],["Ceilings","Gypsum board","sheet"],["Insulation","Thermal insulation","m²"],["External works","Interlocking paver","m²"],["Consumables","Sealant","tube"],["Consumables","Abrasive cutting disc","piece"],["Consumables","Safety / protection consumables","lot"]
+ ].map(function(x,i){return {id:"mat-"+(i+1),trade:x[0],name:x[1],unit:x[2]};});
+ var projectPrices={};
+ var storageKey=function(){return "moncad-price-library-v1:"+country.value+":"+currency.value;};
+ function loadPrices(){try{projectPrices=JSON.parse(localStorage.getItem(storageKey())||"{}")||{};}catch(e){projectPrices={};}}
+ function esc(v){return String(v==null?"":v).replace(/[&<>"']/g,function(c){return {"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c];});}
+ function render(){
+  var q=search.value.trim().toLowerCase();
+  rows.innerHTML="";
+  catalogue.filter(function(m){return !q||(m.name+" "+m.trade).toLowerCase().includes(q);}).forEach(function(m){
+   var p=projectPrices[m.id]||{};
+   var tr=document.createElement("tr");
+   tr.innerHTML="<td>"+esc(m.trade)+"</td><td>"+esc(m.name)+"</td><td>"+esc(m.unit)+"</td><td>Not set</td><td><input type='number' min='0' step='any' inputmode='decimal' aria-label='Project price for "+esc(m.name)+"' data-price='"+m.id+"' value='"+esc(p.price==null?"":p.price)+"' placeholder='Enter price'></td><td><input type='text' data-source='"+m.id+"' aria-label='Supplier or source for "+esc(m.name)+"' value='"+esc(p.source||"")+"' placeholder='Supplier / source'></td><td><input type='date' data-date='"+m.id+"' aria-label='Price date for "+esc(m.name)+"' value='"+esc(p.date||"')+"'></td><td><button type='button' data-restore='"+m.id+"'>Restore</button></td>";
+   rows.appendChild(tr);
+  });
+  if(!rows.children.length){var tr=document.createElement("tr");tr.innerHTML="<td colspan='8'>No matching materials.</td>";rows.appendChild(tr);}
+ }
+ function collect(){rows.querySelectorAll("[data-price]").forEach(function(input){var id=input.getAttribute("data-price"),source=rows.querySelector("[data-source='"+id+"']"),date=rows.querySelector("[data-date='"+id+"']");var value=input.value.trim();if(value===""){delete projectPrices[id];return;}projectPrices[id]={price:Number(value),source:source?source.value.trim():"",date:date?date.value:""};});}
+ function save(){collect();try{localStorage.setItem(storageKey(),JSON.stringify(projectPrices));status.textContent="Saved "+Object.keys(projectPrices).length+" project-specific material prices for "+country.options[country.selectedIndex].text+" ("+currency.value+").";}catch(e){status.textContent="Could not save in this browser. Check browser storage settings.";}}
+ function restore(id){delete projectPrices[id];render();status.textContent="Project override cleared. No verified standard reference price is currently loaded for this item.";}
+ document.getElementById("openPriceLibrary").addEventListener("click",function(){loadPrices();render();modal.classList.add("open");});
+ document.getElementById("closePriceLibrary").addEventListener("click",function(){modal.classList.remove("open");});
+ modal.addEventListener("click",function(e){if(e.target===modal)modal.classList.remove("open");});
+ country.addEventListener("change",function(){currency.value=countryCurrency[country.value]||"USD";loadPrices();render();});
+ currency.addEventListener("change",function(){loadPrices();render();});
+ search.addEventListener("input",render);
+ document.getElementById("mplSave").addEventListener("click",save);
+ document.getElementById("mplRestoreAll").addEventListener("click",function(){if(!window.confirm("Clear all project-specific price overrides for this country and currency?"))return;projectPrices={};save();render();});
+ rows.addEventListener("click",function(e){var b=e.target.closest("[data-restore]");if(b)restore(b.getAttribute("data-restore"));});
+ document.getElementById("mplExport").addEventListener("click",function(){
+  collect();var header=["Country","Currency","Trade","Material","Unit","Standard reference price","Project price","Supplier/source","Price date"];
+  var data=[header].concat(catalogue.map(function(m){var p=projectPrices[m.id]||{};return [country.value,currency.value,m.trade,m.name,m.unit,"",p.price==null?"":p.price,p.source||"",p.date||""];}));
+  var csv=data.map(function(row){return row.map(function(v){return '"'+String(v==null?"":v).replace(/"/g,'""')+'"';}).join(",");}).join("\r\n");
+  var blob=new Blob(["\ufeff"+csv],{type:"text/csv;charset=utf-8"}),url=URL.createObjectURL(blob),a=document.createElement("a");a.href=url;a.download="MONCAD_"+country.value+"_"+currency.value+"_Material_Prices.csv";document.body.appendChild(a);a.click();a.remove();URL.revokeObjectURL(url);
+ });
+ loadPrices();
 })();
 </script>
 
