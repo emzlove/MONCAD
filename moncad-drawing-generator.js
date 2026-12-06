@@ -164,7 +164,11 @@
     if(intake && intake.project && Number(intake.project.basements)>0) {
       sheets.push({id:"basement-coordination-section",name:"Basement Coordination Section",status:"Schematic level coordination only — not to scale",svg:basementCoordinationSection(v,intake)});
     }
-    return {schemaVersion:1,projectName:model.projectName||"MONCAD Project",generatedAt:new Date().toISOString(),sourceModelStatus:model.modelStatus||"unknown",foundationBasementIntakeAttached:!!intake,sheets:sheets,validationNotes:["Generated sheets are preliminary coordination drawings, not construction approval.","Foundation and reinforcement drawings require approved structural design inputs.","Basement coordination section, when present, is a level diagram only and is not a structural section.","Electrical and plumbing layouts require routes, fixtures, loads and schedules.","Facade openings are not inferred until explicit opening coordinates are linked to the model."]};
+    const basementLayout=window.moncadBasementLayout;
+    if(basementLayout && basementLayout.attached===true && typeof basementLayout.svg==="string" && basementLayout.svg.includes("<svg")) {
+      sheets.push({id:"basement-floor-plan",name:"Basement Level "+Number(basementLayout.level)+" Floor Plan",status:"User-dimensioned concept geometry only — not for construction",svg:basementLayout.svg});
+    }
+    return {schemaVersion:1,projectName:model.projectName||"MONCAD Project",generatedAt:new Date().toISOString(),sourceModelStatus:model.modelStatus||"unknown",foundationBasementIntakeAttached:!!intake,sheets:sheets,validationNotes:["Generated sheets are preliminary coordination drawings, not construction approval.","Foundation and reinforcement drawings require approved structural design inputs.","Basement coordination section, when present, is a level diagram only and is not a structural section.""Basement floor plan, when attached, contains only user-entered concept zones and is not an engineered or code-checked layout.","Electrical and plumbing layouts require routes, fixtures, loads and schedules.","Facade openings are not inferred until explicit opening coordinates are linked to the model."]};
   }
   function runSelfTests() {
     const model={projectName:"Test",modelStatus:"approved",dimensions:{length:10,width:10,wallHeight:2.8,externalWallThickness:.15},roofType:"Flat",floors:[{rooms:[{name:"Living",x:0,y:0,length:5,width:4},{name:"Kitchen",x:5,y:0,length:3,width:3}]}]};
