@@ -2355,10 +2355,10 @@ function updateInspector() {
         "<label>Manufacturer / brand<input id='editFloorFinishBrand' type='text' maxlength='80' value='" + escapeHTML(item.floorFinishBrand || "") + "'></label>" +
         "<label>Product name<input id='editFloorFinishProduct' type='text' maxlength='100' value='" + escapeHTML(item.floorFinishProduct || "") + "'></label>" +
         "<label>Finish colour<input id='editFloorFinishColor' type='color' value='" + (/^#[0-9a-f]{6}$/i.test(item.floorFinishColor || "") ? item.floorFinishColor : "#b9b2a5") + "'></label>" +
-        "<label>Coverage (m² per kg/L)<input id='editFloorFinishCoverage' type='number' min='0.01' max='100' step='0.01' value='" + (Number(item.floorFinishCoverage) || 1.5) + "'></label>" +
+        "<label>Coverage (m² per entered unit)<input id='editFloorFinishCoverage' type='number' min='0.01' max='100' step='0.01' value='" + (Number(item.floorFinishCoverage) || 1.5) + "'></label>" +
         "<label>Coats<input id='editFloorFinishCoats' type='number' min='1' max='10' step='1' value='" + (Number(item.floorFinishCoats) || 2) + "'></label>" +
         "<label>Waste allowance (%)<input id='editFloorFinishWaste' type='number' min='0' max='50' step='0.5' value='" + (Number.isFinite(Number(item.floorFinishWaste)) ? Number(item.floorFinishWaste) : 10) + "'></label>" +
-        "<label>Price per kg/L (optional)<input id='editFloorFinishPrice' type='number' min='0' max='1000000' step='0.01' value='" + (Number.isFinite(Number(item.floorFinishPrice)) ? Number(item.floorFinishPrice) : 0) + "'></label>" +
+        "<label>Price per entered unit (optional)<input id='editFloorFinishPrice' type='number' min='0' max='1000000' step='0.01' value='" + (Number.isFinite(Number(item.floorFinishPrice)) ? Number(item.floorFinishPrice) : 0) + "'></label>" +
         "<div class='panel-section'><b>Wall coating</b></div>" +
         "<label>Finish type<select id='editWallFinishType'>" +
           "<option value='none'" + ((item.wallFinishType || "none") === "none" ? " selected" : "") + ">No coating</option>" +
@@ -2399,7 +2399,7 @@ function updateInspector() {
         "<label>Coverage (m² per kg/L)<input id='editCeilingFinishCoverage' type='number' min='0.01' max='100' step='0.01' value='" + (Number(item.ceilingFinishCoverage) || 8) + "'></label>" +
         "<label>Coats / applications<input id='editCeilingFinishCoats' type='number' min='1' max='10' step='1' value='" + (Number(item.ceilingFinishCoats) || 2) + "'></label>" +
         "<label>Waste allowance (%)<input id='editCeilingFinishWaste' type='number' min='0' max='50' step='0.5' value='" + (Number.isFinite(Number(item.ceilingFinishWaste)) ? Number(item.ceilingFinishWaste) : 10) + "'></label>" +
-        "<label>Price per kg/L or unit (optional)<input id='editCeilingFinishPrice' type='number' min='0' max='1000000' step='0.01' value='" + (Number.isFinite(Number(item.ceilingFinishPrice)) ? Number(item.ceilingFinishPrice) : 0) + "'></label>" +
+        "<label>Price per entered unit (optional)<input id='editCeilingFinishPrice' type='number' min='0' max='1000000' step='0.01' value='" + (Number.isFinite(Number(item.ceilingFinishPrice)) ? Number(item.ceilingFinishPrice) : 0) + "'></label>" +
 
         "<div class='panel-section'><b>Floor Tile Layout</b></div>" +
         "<label>Tile width (m)<input id='editTileWidth' type='number' min='0.05' max='2' step='0.01' value='" +
@@ -4419,7 +4419,7 @@ function moncadBuildBomWorkbookXml() {
       var price = Number(spec.price)||0;
       bomRows.push([
         room.name || "Room", spec.surface, spec.kind, spec.brand || "", spec.product || "",
-        {value:spec.area,formula:"=RC[0]"},
+        spec.area,
         coverage, coats,
         {value:base,formula:"=RC[-3]*RC[-2]/RC[-1]"},
         waste,
@@ -4433,7 +4433,6 @@ function moncadBuildBomWorkbookXml() {
     });
   });
 
-  var totalMaterial = bomRows.reduce(function(sum,row){return sum+(Number(row[11].value)||0);},0);
   var totalCost = bomRows.reduce(function(sum,row){return sum+(Number(row[13].value)||0);},0);
   var summaryRows = [
     ["MONCAD — BILL OF MATERIALS & QUANTITY SURVEY"],
@@ -4444,7 +4443,7 @@ function moncadBuildBomWorkbookXml() {
     ["Ceiling plan area (m²)",totals.ceilingArea],
     ["Preliminary gross wall volume (m³)",totals.wallVolume],
     ["Hosted openings counted",totals.openings],
-    ["Total coating material (mixed units; see BOM)",totalMaterial],
+    ["Material line items",bomRows.length],
     ["Total estimated material cost (project currency)",totalCost],
     ["Important","Conceptual estimate. Verify product coverage, units, technical datasheets, site conditions and take-off rules before procurement."]
   ];
