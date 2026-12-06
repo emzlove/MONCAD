@@ -2177,7 +2177,9 @@ function updateInspector() {
         ((Number(item.offsetY) || 0) / SCALE).toFixed(2) + "'></label>" +
         "<label>Dimension colour<input id='editDimensionColor' type='color' value='" +
         dimensionColor + "'></label>" +
-        "<label>Measured value<input type='text' readonly value='" +
+        "<label>Display label (leave blank for automatic measurement)<input id='editDimensionLabel' type='text' maxlength='80' value='" +
+        escapeHTML(item.labelOverride || "") + "' placeholder='e.g. Living Room Wall'></label>" +
+        "<label>Calculated measurement<input type='text' readonly value='" +
         escapeHTML(formatMeasurement(Math.hypot(
           (Number(item.x2) || 0) - (Number(item.x1) || 0),
           (Number(item.y2) || 0) - (Number(item.y1) || 0)
@@ -2192,9 +2194,10 @@ function updateInspector() {
         var offsetX = Number(document.getElementById("editDimensionOffsetX").value);
         var offsetY = Number(document.getElementById("editDimensionOffsetY").value);
         var color = document.getElementById("editDimensionColor").value;
+        var labelOverride = document.getElementById("editDimensionLabel").value.trim();
         if (!Number.isFinite(offsetX) || !Number.isFinite(offsetY) ||
             Math.abs(offsetX) > 10000 || Math.abs(offsetY) > 10000 ||
-            !/^#[0-9a-f]{6}$/i.test(color)) {
+            !/^#[0-9a-f]{6}$/i.test(color) || labelOverride.length > 80) {
           setStatus("Enter valid dimension offsets and a valid colour");
           return;
         }
@@ -2202,6 +2205,7 @@ function updateInspector() {
         item.offsetX = offsetX * SCALE;
         item.offsetY = offsetY * SCALE;
         item.color = color;
+        item.labelOverride = labelOverride;
         item.label = formatMeasurement(Math.hypot(
           (Number(item.x2) || 0) - (Number(item.x1) || 0),
           (Number(item.y2) || 0) - (Number(item.y1) || 0)
@@ -4896,7 +4900,7 @@ function drawDimensionLine(item) {
     Math.pow(bx - ax, 2) + Math.pow(by - ay, 2)
   );
 
-  var label = item.label || formatMeasurement(length);
+  var label = item.labelOverride || item.label || formatMeasurement(length);
 
   ctx.save();
   ctx.strokeStyle = item.color || moncadDimensionSettings.color;
@@ -10386,7 +10390,7 @@ function moncadBuildDrawingSVG() {
       var dby = dy2 + doy;
       var dAngle = Math.atan2(dby - day, dbx - dax);
       var dLength = Math.hypot(dbx - dax, dby - day);
-      var dLabel = moncadEscapeXML(item.label || formatMeasurement(dLength));
+      var dLabel = moncadEscapeXML(item.labelOverride || item.label || formatMeasurement(dLength));
       var dColor = moncadEscapeXML(item.color || moncadDimensionSettings.color || "#24364b");
       var dSize = Math.max(8, Number(moncadDimensionSettings.textSize) || 12);
       var dArrow = 6;
