@@ -101,8 +101,9 @@
     const layout={level:1,length:10,width:8,zones:[{type:"Storage room",name:"Store",x:1,y:1,length:3,width:2}]};
     const svg=generatePlan(model,layout);
     const overlapSvg=generatePlan(model,{...layout,zones:[{type:"Storage room",x:1,y:1,length:3,width:2},{type:"Plant / service room",x:2,y:2,length:2,width:2}]});
-    const linkedSvg=generatePlan(model,{...layout,connections:[{type:"Pedestrian access",from:0,to:0}]});
-    let rejectsBadConnection=false;try{generatePlan(model,{...layout,connections:[{type:"Vehicle access",from:0,to:3}]});}catch(e){rejectsBadConnection=true;}
+    const twoZoneLayout={...layout,zones:[{type:"Staircase zone",x:1,y:1,length:2,width:2},{type:"Circulation",x:5,y:1,length:2,width:2}]};
+    const linkedSvg=generatePlan(model,{...twoZoneLayout,connections:[{type:"Pedestrian access",from:0,to:1}]});
+    let rejectsBadConnection=false;try{generatePlan(model,{...twoZoneLayout,connections:[{type:"Vehicle access",from:0,to:3}]});}catch(e){rejectsBadConnection=true;}
     let rejectsOutside=false;try{generatePlan(model,{...layout,zones:[{x:9,y:1,length:2,width:2}]});}catch(e){rejectsOutside=true;}
     let rejectsMissing=false;try{generatePlan(model,{level:1,length:0,width:8,zones:[]});}catch(e){rejectsMissing=true;}
     return [{name:"Creates vector basement plan from user-entered footprint and zone geometry",passed:svg.includes("BASEMENT LEVEL 1")&&svg.includes("3.00 × 2.00 m")},{name:"Rejects zones outside the entered footprint",passed:rejectsOutside},{name:"Rejects missing or zero footprint dimensions",passed:rejectsMissing},{name:"Flags overlapping zones for user review without inventing a layout",passed:overlapSvg.includes("overlapping zone pair(s) detected")},{name:"Draws user-defined access links and rejects invalid zone references",passed:linkedSvg.includes("dashed amber lines")&&rejectsBadConnection}];
