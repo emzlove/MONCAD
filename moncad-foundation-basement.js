@@ -136,7 +136,12 @@
     const record=window.moncadFoundationBasementLastRecord;
     $("mfb_results").innerHTML="<h3>Project pathway checklist</h3><p><strong>"+esc(data.category)+"</strong> · "+floors+" above-ground floor(s) · "+basements+" basement level(s)</p>"+
       "<p><strong>Status: "+esc(record.status)+"</strong></p><ul>"+record.engineeringChecklist.map(x=>"<li>"+esc(x)+"</li>").join("")+"</ul>"+
-      (record.unresolvedInputs.length?"<h4>Information still required</h4><ul>"+record.unresolvedInputs.map(x=>"<li>"+esc(x)+"</li>").join("")+"</ul>":"<p>Intake fields are recorded; engineering verification is still required.</p>");
+      (record.unresolvedInputs.length?"<h4>Information still required</h4><ul>"+record.unresolvedInputs.map(x=>"<li>"+esc(x)+"</li>").join("")+"</ul>":"<p>Intake fields are recorded; engineering verification is still required.</p>")+
+      '<p><button type="button" id="mfb_attach">Attach this intake to the next drawing-package generation</button> <span id="mfb_attach_status" aria-live="polite">Not attached</span></p>';
+    $("mfb_attach").addEventListener("click",()=>{
+      window.moncadFoundationBasementDrawingIntake=record;
+      $("mfb_attach_status").textContent="Attached for the next drawing-package generation. Generate the package again to include the basement coordination section.";
+    });
   }
   function exportRecord() {
     if(!window.moncadFoundationBasementLastRecord){generate();if(!window.moncadFoundationBasementLastRecord)return;}
