@@ -1605,7 +1605,7 @@ function drawElement(element) {
         ctx.moveTo(faceA0.x,faceA0.y);ctx.lineTo(faceA1.x,faceA1.y);
         ctx.moveTo(faceB0.x,faceB0.y);ctx.lineTo(faceB1.x,faceB1.y);
       });
-      ctx.strokeStyle = element.color || "#d9e3ef";
+      ctx.strokeStyle = /^#[0-9a-f]{6}$/i.test(element.wallFinishColor || "") ? element.wallFinishColor : (element.color || "#d9e3ef");
       ctx.lineWidth = Math.max(1, Number(segment.lineWidth) || 1.5);
       ctx.lineCap = "butt";
       ctx.stroke();
@@ -2341,6 +2341,39 @@ function updateInspector() {
         (Number(item.wallHeight) || 3) + "'></label>" +
         "<label>Wall thickness (m)<input id='editRoomWallThickness' type='number' min='0.01' max='2' step='0.01' value='" +
         getRoomWallThicknessMetres(item).toFixed(3) + "'></label>" +
+        "<div class='panel-section'><b>Decorative Surface Finishes</b></div>" +
+        "<div class='panel-section'><b>Floor coating</b></div>" +
+        "<label>Finish type<select id='editFloorFinishType'>" +
+          "<option value='none'" + ((item.floorFinishType || "none") === "none" ? " selected" : "") + ">No coating</option>" +
+          "<option value='epoxy'" + (item.floorFinishType === "epoxy" ? " selected" : "") + ">Decorative epoxy</option>" +
+          "<option value='sand-texture'" + (item.floorFinishType === "sand-texture" ? " selected" : "") + ">Colored sand / textured coating</option>" +
+          "<option value='microcement'" + (item.floorFinishType === "microcement" ? " selected" : "") + ">Microcement</option>" +
+          "<option value='decorative-plaster'" + (item.floorFinishType === "decorative-plaster" ? " selected" : "") + ">Decorative plaster</option>" +
+          "<option value='special-paint'" + (item.floorFinishType === "special-paint" ? " selected" : "") + ">Specialty floor paint</option>" +
+          "<option value='custom'" + (item.floorFinishType === "custom" ? " selected" : "") + ">Custom product</option>" +
+        "</select></label>" +
+        "<label>Manufacturer / brand<input id='editFloorFinishBrand' type='text' maxlength='80' value='" + escapeHTML(item.floorFinishBrand || "") + "'></label>" +
+        "<label>Product name<input id='editFloorFinishProduct' type='text' maxlength='100' value='" + escapeHTML(item.floorFinishProduct || "") + "'></label>" +
+        "<label>Finish colour<input id='editFloorFinishColor' type='color' value='" + (/^#[0-9a-f]{6}$/i.test(item.floorFinishColor || "") ? item.floorFinishColor : "#b9b2a5") + "'></label>" +
+        "<label>Coverage (m² per kg/L)<input id='editFloorFinishCoverage' type='number' min='0.01' max='100' step='0.01' value='" + (Number(item.floorFinishCoverage) || 1.5) + "'></label>" +
+        "<label>Coats<input id='editFloorFinishCoats' type='number' min='1' max='10' step='1' value='" + (Number(item.floorFinishCoats) || 2) + "'></label>" +
+        "<label>Waste allowance (%)<input id='editFloorFinishWaste' type='number' min='0' max='50' step='0.5' value='" + (Number.isFinite(Number(item.floorFinishWaste)) ? Number(item.floorFinishWaste) : 10) + "'></label>" +
+        "<div class='panel-section'><b>Wall coating</b></div>" +
+        "<label>Finish type<select id='editWallFinishType'>" +
+          "<option value='none'" + ((item.wallFinishType || "none") === "none" ? " selected" : "") + ">No coating</option>" +
+          "<option value='epoxy'" + (item.wallFinishType === "epoxy" ? " selected" : "") + ">Decorative epoxy</option>" +
+          "<option value='sand-texture'" + (item.wallFinishType === "sand-texture" ? " selected" : "") + ">Colored sand / textured coating</option>" +
+          "<option value='microcement'" + (item.wallFinishType === "microcement" ? " selected" : "") + ">Microcement</option>" +
+          "<option value='decorative-plaster'" + (item.wallFinishType === "decorative-plaster" ? " selected" : "") + ">Decorative plaster</option>" +
+          "<option value='special-paint'" + (item.wallFinishType === "special-paint" ? " selected" : "") + ">Specialty wall paint</option>" +
+          "<option value='custom'" + (item.wallFinishType === "custom" ? " selected" : "") + ">Custom product</option>" +
+        "</select></label>" +
+        "<label>Manufacturer / brand<input id='editWallFinishBrand' type='text' maxlength='80' value='" + escapeHTML(item.wallFinishBrand || "") + "'></label>" +
+        "<label>Product name<input id='editWallFinishProduct' type='text' maxlength='100' value='" + escapeHTML(item.wallFinishProduct || "") + "'></label>" +
+        "<label>Finish colour<input id='editWallFinishColor' type='color' value='" + (/^#[0-9a-f]{6}$/i.test(item.wallFinishColor || "") ? item.wallFinishColor : "#d8c7a5") + "'></label>" +
+        "<label>Coverage (m² per kg/L)<input id='editWallFinishCoverage' type='number' min='0.01' max='100' step='0.01' value='" + (Number(item.wallFinishCoverage) || 1.5) + "'></label>" +
+        "<label>Coats<input id='editWallFinishCoats' type='number' min='1' max='10' step='1' value='" + (Number(item.wallFinishCoats) || 2) + "'></label>" +
+        "<label>Waste allowance (%)<input id='editWallFinishWaste' type='number' min='0' max='50' step='0.5' value='" + (Number.isFinite(Number(item.wallFinishWaste)) ? Number(item.wallFinishWaste) : 10) + "'></label>" +
         "<div class='panel-section'><b>Floor Tile Layout</b></div>" +
         "<label>Tile width (m)<input id='editTileWidth' type='number' min='0.05' max='2' step='0.01' value='" +
         (Number(item.tileWidth) || 0.6) + "'></label>" +
@@ -2383,6 +2416,20 @@ function updateInspector() {
       var layerName = document.getElementById("editLayer").value.trim();
       var roomWallHeight = item.type === "room" ? Number(document.getElementById("editRoomWallHeight").value) : null;
       var roomWallThickness = item.type === "room" ? Number(document.getElementById("editRoomWallThickness").value) : null;
+      var floorFinishType = item.type === "room" ? document.getElementById("editFloorFinishType").value : null;
+      var floorFinishBrand = item.type === "room" ? document.getElementById("editFloorFinishBrand").value.trim() : null;
+      var floorFinishProduct = item.type === "room" ? document.getElementById("editFloorFinishProduct").value.trim() : null;
+      var floorFinishColor = item.type === "room" ? document.getElementById("editFloorFinishColor").value : null;
+      var floorFinishCoverage = item.type === "room" ? Number(document.getElementById("editFloorFinishCoverage").value) : null;
+      var floorFinishCoats = item.type === "room" ? Number(document.getElementById("editFloorFinishCoats").value) : null;
+      var floorFinishWaste = item.type === "room" ? Number(document.getElementById("editFloorFinishWaste").value) : null;
+      var wallFinishType = item.type === "room" ? document.getElementById("editWallFinishType").value : null;
+      var wallFinishBrand = item.type === "room" ? document.getElementById("editWallFinishBrand").value.trim() : null;
+      var wallFinishProduct = item.type === "room" ? document.getElementById("editWallFinishProduct").value.trim() : null;
+      var wallFinishColor = item.type === "room" ? document.getElementById("editWallFinishColor").value : null;
+      var wallFinishCoverage = item.type === "room" ? Number(document.getElementById("editWallFinishCoverage").value) : null;
+      var wallFinishCoats = item.type === "room" ? Number(document.getElementById("editWallFinishCoats").value) : null;
+      var wallFinishWaste = item.type === "room" ? Number(document.getElementById("editWallFinishWaste").value) : null;
       var tileWidth = item.type === "room" ? Number(document.getElementById("editTileWidth").value) : null;
       var tileHeight = item.type === "room" ? Number(document.getElementById("editTileHeight").value) : null;
       var tilePattern = item.type === "room" ? document.getElementById("editTilePattern").value : null;
@@ -2403,6 +2450,15 @@ function updateInspector() {
       if (item.type === "room" &&
           (!Number.isFinite(roomWallHeight) || roomWallHeight < 0.1 || roomWallHeight > 30 ||
            !Number.isFinite(roomWallThickness) || roomWallThickness < 0.01 || roomWallThickness > 2 ||
+           !["none","epoxy","sand-texture","microcement","decorative-plaster","special-paint","custom"].includes(floorFinishType) ||
+           !["none","epoxy","sand-texture","microcement","decorative-plaster","special-paint","custom"].includes(wallFinishType) ||
+           !Number.isFinite(floorFinishCoverage) || floorFinishCoverage < 0.01 || floorFinishCoverage > 100 ||
+           !Number.isInteger(floorFinishCoats) || floorFinishCoats < 1 || floorFinishCoats > 10 ||
+           !Number.isFinite(floorFinishWaste) || floorFinishWaste < 0 || floorFinishWaste > 50 ||
+           !Number.isFinite(wallFinishCoverage) || wallFinishCoverage < 0.01 || wallFinishCoverage > 100 ||
+           !Number.isInteger(wallFinishCoats) || wallFinishCoats < 1 || wallFinishCoats > 10 ||
+           !Number.isFinite(wallFinishWaste) || wallFinishWaste < 0 || wallFinishWaste > 50 ||
+           !/^#[0-9a-f]{6}$/i.test(floorFinishColor) || !/^#[0-9a-f]{6}$/i.test(wallFinishColor) ||
            !Number.isFinite(tileWidth) || tileWidth < 0.05 || tileWidth > 2 ||
            !Number.isFinite(tileHeight) || tileHeight < 0.05 || tileHeight > 2 ||
            !Number.isFinite(tileGroutMm) || tileGroutMm < 0 || tileGroutMm > 20 ||
@@ -2463,6 +2519,20 @@ function updateInspector() {
         item.wallHeight = roomWallHeight;
         item.wallThickness = roomWallThickness;
         item.wallThicknessMetres = roomWallThickness;
+        item.floorFinishType = floorFinishType;
+        item.floorFinishBrand = floorFinishBrand;
+        item.floorFinishProduct = floorFinishProduct;
+        item.floorFinishColor = floorFinishType === "none" ? null : floorFinishColor;
+        item.floorFinishCoverage = floorFinishCoverage;
+        item.floorFinishCoats = floorFinishCoats;
+        item.floorFinishWaste = floorFinishWaste;
+        item.wallFinishType = wallFinishType;
+        item.wallFinishBrand = wallFinishBrand;
+        item.wallFinishProduct = wallFinishProduct;
+        item.wallFinishColor = wallFinishType === "none" ? null : wallFinishColor;
+        item.wallFinishCoverage = wallFinishCoverage;
+        item.wallFinishCoats = wallFinishCoats;
+        item.wallFinishWaste = wallFinishWaste;
         item.tileWidth = tileWidth;
         item.tileHeight = tileHeight;
         item.tilePattern = tilePattern;
