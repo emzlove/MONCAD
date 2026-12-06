@@ -69,7 +69,7 @@
       if(!onFacade)return;
       list.filter(o=>o.side===sideKey).forEach(o=>{
         const along=(horizontal?room.x+room.length/2:room.y+room.width/2)+margin;
-        openings.push({type:o.type,style:o.style,center:along,width:Number(o.width),height:Number(o.height),sill:Number(o.sillHeight)||0});
+        openings.push({type:o.type,style:o.style,purpose:o.purpose||"",center:along,width:Number(o.width),height:Number(o.height),sill:Number(o.sillHeight)||0});
       });
     });
     openings.forEach(o=>{
@@ -88,6 +88,10 @@
         bodyParts.push('<line x1="'+left+'" y1="'+(top+hh)+'" x2="'+(left+ww)+'" y2="'+top+'" stroke="#31577d" stroke-width="1"/>');
       }
       bodyParts.push('</g>');
+      if(o.purpose==="main-entrance"||o.purpose==="back-door"||o.purpose==="service-door"){
+        const tag=o.purpose==="main-entrance"?"MAIN ENTRANCE":o.purpose==="back-door"?"BACK DOOR / EXIT":"SERVICE ENTRANCE";
+        bodyParts.push('<text x="'+centerX+'" y="'+(top+hh+14)+'" text-anchor="middle" font-family="Arial" font-size="9" fill="#9b3c2d">'+tag+'</text>');
+      }
     });
     bodyParts.push('<g font-family="Arial" font-size="12" fill="#172944"><text x="'+(x+w/2)+'" y="'+(y-30)+'" text-anchor="middle">'+esc(side.toUpperCase())+' ELEVATION</text>' +
       '<text x="'+(x+w/2)+'" y="'+(y+h+34)+'" text-anchor="middle">Overall width: '+Number(span).toFixed(2)+' m</text>' +
