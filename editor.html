@@ -2102,6 +2102,36 @@ function distributeSelectedObjects(axis) {
 }
 
 /* ---------- OBJECT INSPECTOR ---------- */
+/* Inspector opens in preview mode. Changes apply only after Save. */
+function moncadConfigureInspectorActions(inspector, saveButtonId) {
+  var saveButton = document.getElementById(saveButtonId);
+  var propertyEditor = inspector.querySelector('.property-editor');
+  if (!saveButton || !propertyEditor) return;
+  saveButton.textContent = 'Save Changes';
+  saveButton.disabled = true;
+  propertyEditor.querySelectorAll('input,select,textarea').forEach(function(field) { field.disabled = true; });
+  var actions = document.createElement('div');
+  actions.className = 'inspector-edit-actions';
+  actions.style.display = 'flex'; actions.style.flexWrap = 'wrap'; actions.style.gap = '8px'; actions.style.marginTop = '10px';
+  var editButton = document.createElement('button');
+  editButton.type = 'button'; editButton.className = 'fullbtn primary'; editButton.textContent = 'Edit Properties';
+  var cancelButton = document.createElement('button');
+  cancelButton.type = 'button'; cancelButton.className = 'fullbtn'; cancelButton.textContent = 'Cancel'; cancelButton.hidden = true;
+  var backButton = document.createElement('button');
+  backButton.type = 'button'; backButton.className = 'fullbtn'; backButton.textContent = 'Back to Design Preview';
+  editButton.addEventListener('click', function() {
+    propertyEditor.querySelectorAll('input,select,textarea').forEach(function(field) { field.disabled = false; });
+    saveButton.disabled = false; editButton.hidden = true; backButton.hidden = true; cancelButton.hidden = false;
+    setStatus('Edit mode — change the properties, then Save or Cancel');
+  });
+  cancelButton.addEventListener('click', function() { updateInspector(); setStatus('Changes cancelled; original design preserved'); });
+  backButton.addEventListener('click', function() {
+    selectedElements = []; selectedElement = null; updateInspector(); renderCanvas();
+    setStatus('Back to design preview — your drawing is unchanged');
+  });
+  actions.appendChild(editButton); actions.appendChild(cancelButton); actions.appendChild(backButton);
+  saveButton.insertAdjacentElement('afterend', actions);
+}
 
 function updateInspector() {
   var inspector = document.getElementById("inspector");
@@ -2155,6 +2185,7 @@ function updateInspector() {
       "</div>" +
       "<button class='fullbtn primary' id='applyDimensionProperties'>Apply Dimension Changes</button>";
 
+    moncadConfigureInspectorActions(inspector, "applyDimensionProperties");
     var dimensionApplyButton = document.getElementById("applyDimensionProperties");
     if (dimensionApplyButton) {
       dimensionApplyButton.addEventListener("click", function() {
@@ -2213,6 +2244,7 @@ function updateInspector() {
     "</div>" +
     "<button class='fullbtn primary' id='applyObjectProperties'>Apply Changes</button>";
 
+  moncadConfigureInspectorActions(inspector, "applyObjectProperties");
   var applyButton = document.getElementById("applyObjectProperties");
 
   if (applyButton) {
