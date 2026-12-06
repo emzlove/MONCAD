@@ -39,7 +39,7 @@
       items.push("Assess effects on neighbouring buildings, boundaries, roads and buried services");
       items.push("Coordinate basement floor slab, raft/footings, retaining walls and movement joints");
     }
-    if (data.groundwater === "unknown" || data.groundwater === "at-or-above") {
+    if (data.groundwater === "unknown" || data.groundwater === "at-or-above" || data.groundwater === "seasonal") {
       items.push("Groundwater information is unknown or potentially high: obtain verified groundwater monitoring and specialist assessment");
     }
     if (data.report !== "available") {
