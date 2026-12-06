@@ -1836,6 +1836,21 @@ function moncadSelectionHitDistance(point,element,scale){
     var d=distanceBetweenPoints(point,{x:x+t*vx,y:y+t*vy});
     return d<=tolerance?d:null;
   }
+  if(element.type==="moncadOpening"){
+    var openingWidth=Math.max(1,Number(element.width)||0);
+    var openingDepth=Math.max(1,Number(element.planDepth)||10);
+    var openingCenterX=(Number(element.x)||0)+openingWidth/2;
+    var openingCenterY=(Number(element.y)||0)+openingDepth/2;
+    var openingAngle=-(Number(element.rotation)||0)*Math.PI/180;
+    var openingCos=Math.cos(openingAngle),openingSin=Math.sin(openingAngle);
+    var openingDX=point.x-openingCenterX,openingDY=point.y-openingCenterY;
+    var localX=openingDX*openingCos-openingDY*openingSin;
+    var localY=openingDX*openingSin+openingDY*openingCos;
+    var outsideX=Math.max(Math.abs(localX)-openingWidth/2,0);
+    var outsideY=Math.max(Math.abs(localY)-openingDepth/2,0);
+    var openingDistance=Math.hypot(outsideX,outsideY);
+    return openingDistance<=tolerance?openingDistance:null;
+  }
   if(element.type==="circle"){
     var radius=Math.abs(Number(element.radius)||Math.max(Math.abs(Number(element.width)||0),Math.abs(Number(element.height)||0))/2);
     var radial=Math.abs(distanceBetweenPoints(point,{x:x,y:y})-radius);
@@ -2892,7 +2907,26 @@ function handleCanvasPointerMove(event) {
         if (typeof recordProjectHistory === "function") recordProjectHistory();
         dragState.historyRecorded = true;
       }
+      var anyElementMoved=false;
       dragState.elements.forEach(function(item) {
+        /* If a room and one of its hosted openings are selected together,
+           the room topology moves the opening once; do not move it twice. */
+        if(item&&item.type==="moncadOpening"&&dragState.elements.some(function(selectedItem){
+          return selectedItem&&selectedItem.type==="room"&&selectedItem.id===item.roomId;
+        }))return;
+
+        if(item&&item.type==="moncadOpening"){
+          var openingWidth=Math.max(1,Number(item.width)||0);
+          var openingDepth=Math.max(1,Number(item.planDepth)||10);
+          var desiredCenter={
+            x:(Number(item.x)||0)+openingWidth/2+dx,
+            y:(Number(item.y)||0)+openingDepth/2+dy
+          };
+          var openingMove=moncadMoveHostedOpening(item,desiredCenter);
+          if(openingMove.changed)anyElementMoved=true;
+          return;
+        }
+
         /* Dragging one dimension adjusts its offset, keeping its measured
            geometry attached to the original object. If its room is also in
            the active selection, translate the dimension with that room. */
@@ -2914,11 +2948,9 @@ function handleCanvasPointerMove(event) {
           if (Array.isArray(item.points)) item.points.forEach(function(p) { p.x += dx; p.y += dy; });
           if (Array.isArray(item.vertices)) item.vertices.forEach(function(p) { p.x += dx; p.y += dy; });
         }
+        anyElementMoved=true;
         if (item.type === "room" && item.id) {
           elements.forEach(function(attachedElement) {
-            /* If a linked dimension is explicitly selected with its room,
-               it will move in its own selection pass below. Move only the
-               unselected linked dimensions here to prevent double movement. */
             if (attachedElement.type === "dimension" &&
                 attachedElement.roomId === item.id &&
                 dragState.elements.indexOf(attachedElement) === -1) {
@@ -2926,15 +2958,8 @@ function handleCanvasPointerMove(event) {
               attachedElement.x2 += dx; attachedElement.y2 += dy;
             }
           });
-          /* Rebuild the room's shared wall topology during the drag. This
-             recalculates hosted door/window positions from wallAlongRatio,
-             preserving their attachment instead of leaving them behind. */
-          if (typeof ensureRoomWallTopology === "function") {
-            ensureRoomWallTopology(item);
-          }
-          if (typeof refreshRoomDimensionsForSource === "function") {
-            refreshRoomDimensionsForSource(item);
-          }
+          if (typeof ensureRoomWallTopology === "function") ensureRoomWallTopology(item);
+          if (typeof refreshRoomDimensionsForSource === "function") refreshRoomDimensionsForSource(item);
         }
       });
 
@@ -2958,7 +2983,7 @@ function handleCanvasPointerMove(event) {
       });
       dragState.lastX = point.x;
       dragState.lastY = point.y;
-      dragState.moved = true;
+      if(anyElementMoved)dragState.moved = true;
       renderCanvas();
     }
     return;
@@ -3238,6 +3263,69 @@ function moncadRefreshRoomOpenings(room, suppliedSegments) {
   });
   return updated;
 }
+
+/* Project a dragged door/window onto its existing host wall. The returned
+   placement is validated before any model coordinates are changed. */
+function moncadCalculateHostedOpeningPlacement(item, desiredCenter, room, wall, openings) {
+  if (!item || !room || !wall || !desiredCenter) return {ok:false,reason:"missing-host"};
+  var a=moncadTransformSourcePoint(room,{x:Number(wall.x1),y:Number(wall.y1)});
+  var b=moncadTransformSourcePoint(room,{x:Number(wall.x2),y:Number(wall.y2)});
+  var dx=b.x-a.x,dy=b.y-a.y,length=Math.hypot(dx,dy);
+  if(!Number.isFinite(length)||length<=0)return {ok:false,reason:"invalid-host"};
+  var width=Math.max(0,Number(item.width)||0);
+  if(width<=0||width>length-2)return {ok:false,reason:"opening-too-wide"};
+  var projection=((desiredCenter.x-a.x)*dx+(desiredCenter.y-a.y)*dy)/length;
+  var along=Math.max(width/2,Math.min(length-width/2,projection));
+  var gap=2;
+  var conflict=(openings||[]).some(function(other){
+    if(!other||other===item||other.type!=="moncadOpening"||
+       other.roomId!==room.id||other.wallId!==wall.id)return false;
+    var otherAlong=Number.isFinite(Number(other.wallAlongRatio))
+      ? Number(other.wallAlongRatio)*length : Number(other.wallAlong)||0;
+    var required=(width+Math.max(0,Number(other.width)||0))/2+gap;
+    return Math.abs(along-otherAlong)<required-1e-8;
+  });
+  if(conflict)return {ok:false,reason:"opening-overlap"};
+  return {ok:true,along:along,ratio:along/length,length:length,
+    center:{x:a.x+(dx/length)*along,y:a.y+(dy/length)*along}};
+}
+
+function moncadMoveHostedOpening(item, desiredCenter) {
+  if(!item||item.type!=="moncadOpening"||!item.roomId||!item.wallId)
+    return {changed:false,reason:"not-hosted"};
+  var room=elements.find(function(entry){return entry&&entry.type==="room"&&entry.id===item.roomId;});
+  if(!room)return {changed:false,reason:"missing-room"};
+  var walls=ensureRoomWallTopology(room);
+  var wall=walls.find(function(entry){return entry&&entry.id===item.wallId;});
+  if(!wall)return {changed:false,reason:"missing-host-wall"};
+  var placement=moncadCalculateHostedOpeningPlacement(item,desiredCenter,room,wall,elements);
+  if(!placement.ok)return {changed:false,reason:placement.reason};
+  if(Math.abs((Number(item.wallAlongRatio)||0)-placement.ratio)<1e-9)
+    return {changed:false,reason:"unchanged"};
+  item.wallAlongRatio=placement.ratio;
+  item.wallAlong=placement.along;
+  item.wallLengthAtInsert=placement.length;
+  ensureRoomWallTopology(room);
+  return {changed:true,reason:"attached"};
+}
+
+window.moncadRunHostedOpeningMoveTests=function(){
+  var room={id:"opening-move-test",type:"room",x:0,y:0,width:400,height:300,rotation:0};
+  var wall={id:"opening-move-test-wall",x1:0,y1:0,x2:400,y2:0};
+  var item={id:"opening-a",type:"moncadOpening",roomId:room.id,wallId:wall.id,width:80,wallAlongRatio:0.5};
+  var center={x:100,y:0};
+  var normal=moncadCalculateHostedOpeningPlacement(item,center,room,wall,[item]);
+  var edge=moncadCalculateHostedOpeningPlacement(item,{x:-100,y:0},room,wall,[item]);
+  var other={id:"opening-b",type:"moncadOpening",roomId:room.id,wallId:wall.id,width:80,wallAlongRatio:0.25};
+  var overlap=moncadCalculateHostedOpeningPlacement(item,{x:120,y:0},room,wall,[item,other]);
+  var checks=[
+    ["Dragged opening projects onto its host wall",normal.ok&&Math.abs(normal.along-100)<1e-8],
+    ["Opening is clamped before crossing the wall end",edge.ok&&Math.abs(edge.along-40)<1e-8],
+    ["Overlapping openings are rejected",!overlap.ok&&overlap.reason==="opening-overlap"]
+  ];
+  return {passed:checks.filter(function(test){return test[1];}).length,
+    failed:checks.filter(function(test){return !test[1];}).length,tests:checks};
+};
 
 function ensureRoomWallTopology(room) {
   if (!room || room.type !== "room") return [];
