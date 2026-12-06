@@ -365,6 +365,57 @@ html,body{height:100%;overflow:hidden;background:var(--cad-bg);color:var(--cad-t
 #ribbon .ribbon-panel .rlabel{font-size:9px!important;margin-top:3px!important;}
 @media(max-width:700px){#ribbon .ribbon-panel{min-height:72px!important;max-height:86px!important;}#ribbon .ribbon-panel .rtool{width:44px!important;min-width:44px!important;height:44px!important;}}
 </style>
+
+<style id="moncad-toolbar-visibility-repair-v1">
+/* Keep the complete CAD tool groups visible; scroll the ribbon instead of hiding tools. */
+#ribbon{
+  height:112px!important;min-height:112px!important;flex:0 0 112px!important;
+  display:flex!important;align-items:stretch!important;gap:0!important;
+  padding:4px 6px 3px!important;overflow-x:auto!important;overflow-y:hidden!important;
+  scrollbar-width:thin!important;scrollbar-color:#d6b56d #263446!important;
+  overscroll-behavior-x:contain!important;touch-action:pan-x!important;
+}
+#ribbon .cad-ribbon-group{
+  display:flex!important;flex:0 0 max-content!important;flex-direction:column!important;
+  justify-content:space-between!important;align-items:stretch!important;
+  min-width:max-content!important;max-width:none!important;padding:2px 7px 0!important;
+  border-right:1px solid #526075!important;
+}
+#ribbon .cad-ribbon-tools,
+#ribbon .cad-ribbon-group.wide .cad-ribbon-tools{
+  display:flex!important;flex:1 0 auto!important;flex-direction:row!important;
+  flex-wrap:nowrap!important;align-items:flex-start!important;justify-content:flex-start!important;
+  align-content:flex-start!important;gap:2px!important;width:max-content!important;
+  max-width:none!important;overflow:visible!important;
+}
+#ribbon .cad-ribbon-tools .rtool,
+#ribbon .cad-ribbon-tools .rtool:nth-child(n){
+  display:flex!important;visibility:visible!important;flex:0 0 48px!important;
+  width:48px!important;min-width:48px!important;height:58px!important;min-height:58px!important;
+  align-items:center!important;justify-content:flex-start!important;gap:2px!important;
+  padding:4px 2px!important;font-size:9px!important;white-space:normal!important;
+  touch-action:manipulation!important;
+}
+#ribbon .cad-ribbon-tools .rtool .ico{width:28px!important;height:27px!important;display:flex!important;align-items:center!important;justify-content:center!important}
+#ribbon .cad-ribbon-tools .rtool .ico svg{width:24px!important;height:24px!important;display:block!important}
+#ribbon .cad-ribbon-tools .rtool .tool-caption{
+  display:block!important;visibility:visible!important;max-width:46px!important;
+  overflow:hidden!important;text-overflow:ellipsis!important;font-size:8px!important;
+  line-height:1.05!important;text-align:center!important;color:#dce5ef!important;
+}
+#ribbon .cad-ribbon-caption{display:block!important;flex:0 0 15px!important;height:15px!important}
+#ribbon .cad-ribbon-tools .rtool:hover,
+#ribbon .cad-ribbon-tools .rtool.active{background:#46566c!important;border-color:#d6b56d!important}
+#ribbon::-webkit-scrollbar{height:7px}
+#ribbon::-webkit-scrollbar-track{background:#263446}
+#ribbon::-webkit-scrollbar-thumb{background:#8e784c;border-radius:6px}
+@media(max-width:760px){
+  #ribbon{height:100px!important;min-height:100px!important;flex-basis:100px!important;padding:3px 4px!important}
+  #ribbon .cad-ribbon-tools .rtool,
+  #ribbon .cad-ribbon-tools .rtool:nth-child(n){flex-basis:44px!important;width:44px!important;min-width:44px!important;height:55px!important}
+  #ribbon .cad-ribbon-tools .rtool .tool-caption{max-width:42px!important;font-size:7.5px!important}
+}
+</style>
 </head>
 
 <body>
