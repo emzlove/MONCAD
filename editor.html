@@ -4206,6 +4206,7 @@ function updateEstimate() {
   var totalArea = 0, grossWallVolume = 0, openingVolume = 0;
   var totalGrossPlasterArea = 0, openingFaceArea = 0, openingRevealArea = 0;
   var floorCoatingArea=0,wallCoatingArea=0,floorCoatingQuantity=0,wallCoatingQuantity=0;
+  var floorCoatingBase=0,floorCoatingWaste=0,wallCoatingBase=0,wallCoatingWaste=0;
   var floorCoatingCost=0,wallCoatingCost=0,floorCoatingSpecs=[],wallCoatingSpecs=[];
 
   rooms.forEach(function(room) {
@@ -4213,7 +4214,7 @@ function updateEstimate() {
     if(room.floorFinishType && room.floorFinishType!=="none") {
       var fq=moncadCalculateCoatingRequirement(coatingAreas.floorAreaM2,room.floorFinishCoverage,room.floorFinishCoats,room.floorFinishWaste);
       if(fq.valid) {
-        floorCoatingArea+=coatingAreas.floorAreaM2; floorCoatingQuantity+=fq.totalQuantity;
+        floorCoatingArea+=coatingAreas.floorAreaM2; floorCoatingBase+=fq.baseQuantity; floorCoatingWaste+=fq.wasteQuantity; floorCoatingQuantity+=fq.totalQuantity;
         floorCoatingCost+=fq.totalQuantity*(Number(room.floorFinishPrice)||0);
         floorCoatingSpecs.push((room.name||"Room")+": "+coatingAreas.floorAreaM2.toFixed(2)+" m² / "+fq.totalQuantity.toFixed(2)+" kg/L");
       }
@@ -4221,7 +4222,7 @@ function updateEstimate() {
     if(room.wallFinishType && room.wallFinishType!=="none") {
       var wq=moncadCalculateCoatingRequirement(coatingAreas.wallAreaM2,room.wallFinishCoverage,room.wallFinishCoats,room.wallFinishWaste);
       if(wq.valid) {
-        wallCoatingArea+=coatingAreas.wallAreaM2; wallCoatingQuantity+=wq.totalQuantity;
+        wallCoatingArea+=coatingAreas.wallAreaM2; wallCoatingBase+=wq.baseQuantity; wallCoatingWaste+=wq.wasteQuantity; wallCoatingQuantity+=wq.totalQuantity;
         wallCoatingCost+=wq.totalQuantity*(Number(room.wallFinishPrice)||0);
         wallCoatingSpecs.push((room.name||"Room")+": "+coatingAreas.wallAreaM2.toFixed(2)+" m² / "+wq.totalQuantity.toFixed(2)+" kg/L");
       }
@@ -4269,10 +4270,14 @@ function updateEstimate() {
     "<br><b>Net preliminary plaster area:</b> " + netPlasterArea.toFixed(2) + " m²" +
     "<br><br><b>DECORATIVE COATING ESTIMATE</b>" +
     "<br><b>Floor coating area:</b> " + floorCoatingArea.toFixed(2) + " m²" +
-    "<br><b>Estimated floor material:</b> " + floorCoatingQuantity.toFixed(2) + " kg/L" +
+    "<br><b>Floor material before waste:</b> " + floorCoatingBase.toFixed(2) + " kg/L" +
+    "<br><b>Floor waste allowance:</b> " + floorCoatingWaste.toFixed(2) + " kg/L" +
+    "<br><b>Estimated floor material total:</b> " + floorCoatingQuantity.toFixed(2) + " kg/L" +
     (floorCoatingCost>0 ? "<br><b>Floor material cost:</b> "+floorCoatingCost.toFixed(2) : "") +
     "<br><b>Wall coating area:</b> " + wallCoatingArea.toFixed(2) + " m²" +
-    "<br><b>Estimated wall material:</b> " + wallCoatingQuantity.toFixed(2) + " kg/L" +
+    "<br><b>Wall material before waste:</b> " + wallCoatingBase.toFixed(2) + " kg/L" +
+    "<br><b>Wall waste allowance:</b> " + wallCoatingWaste.toFixed(2) + " kg/L" +
+    "<br><b>Estimated wall material total:</b> " + wallCoatingQuantity.toFixed(2) + " kg/L" +
     (wallCoatingCost>0 ? "<br><b>Wall material cost:</b> "+wallCoatingCost.toFixed(2) : "") +
     (floorCoatingSpecs.length ? "<br><span class='small'>Floor by room: "+floorCoatingSpecs.join(" | ")+"</span>" : "") +
     (wallCoatingSpecs.length ? "<br><span class='small'>Wall by room: "+wallCoatingSpecs.join(" | ")+"</span>" : "") +
