@@ -1463,6 +1463,72 @@ function moncadBuildWallFootprint(segment, previousSegment, nextSegment, scale) 
 
 window.moncadBuildWallFootprint = moncadBuildWallFootprint;
 
+/* Return the portions of a hosted wall that remain visible after door/window
+   openings are cut from its two parallel wall faces. Distances are measured
+   along the wall centreline; intervals are normalized from 0 to 1. */
+function moncadGetWallVisibleIntervals(segment, hostedOpenings) {
+  var dx=Number(segment.x2)-Number(segment.x1);
+  var dy=Number(segment.y2)-Number(segment.y1);
+  var length=Math.hypot(dx,dy);
+  if(!Number.isFinite(length)||length<=0)return [];
+  var cuts=[];
+  (hostedOpenings||[]).forEach(function(opening){
+    if(!opening||opening.type!=="moncadOpening"||opening.hostFit===false||
+       opening.wallId!==segment.id)return;
+    var width=Math.max(0,Number(opening.width)||0);
+    if(width<=0)return;
+    var center=Number.isFinite(Number(opening.wallAlongRatio))
+      ? Number(opening.wallAlongRatio)*length
+      : Number(opening.wallAlong);
+    if(!Number.isFinite(center))return;
+    var start=Math.max(0,(center-width/2)/length);
+    var end=Math.min(1,(center+width/2)/length);
+    if(end>start)cuts.push([start,end]);
+  });
+  cuts.sort(function(a,b){return a[0]-b[0];});
+  var merged=[];
+  cuts.forEach(function(cut){
+    var last=merged[merged.length-1];
+    if(last&&cut[0]<=last[1]+1e-9)last[1]=Math.max(last[1],cut[1]);
+    else merged.push(cut.slice());
+  });
+  var visible=[],cursor=0;
+  merged.forEach(function(cut){
+    if(cut[0]>cursor+1e-9)visible.push([cursor,cut[0]]);
+    cursor=Math.max(cursor,cut[1]);
+  });
+  if(cursor<1-1e-9)visible.push([cursor,1]);
+  return visible;
+}
+window.moncadGetWallVisibleIntervals=moncadGetWallVisibleIntervals;
+
+window.moncadRunWallOpeningCutTests=function(){
+  var wall={id:"wall-cut-test",x1:0,y1:0,x2:400,y2:0};
+  var door={id:"cut-door",type:"moncadOpening",wallId:wall.id,width:100,
+    wallAlongRatio:0.5,hostFit:true};
+  var one=moncadGetWallVisibleIntervals(wall,[door]);
+  var two=moncadGetWallVisibleIntervals(wall,[door,
+    {id:"cut-window",type:"moncadOpening",wallId:wall.id,width:40,
+      wallAlongRatio:0.25,hostFit:true}]);
+  var invalid=moncadGetWallVisibleIntervals(wall,[Object.assign({},door,{hostFit:false})]);
+  var checks=[
+    ["Door removes the correct centre span",one.length===2&&
+      Math.abs(one[0][1]-0.375)<1e-8&&Math.abs(one[1][0]-0.625)<1e-8],
+    ["Multiple openings create separate wall gaps",two.length===3&&
+      Math.abs(two[0][1]-0.2)<1e-8&&Math.abs(two[1][0]-0.3)<1e-8&&
+      Math.abs(two[1][1]-0.375)<1e-8&&Math.abs(two[2][0]-0.625)<1e-8],
+    ["Invalid hosted opening does not cut the wall",invalid.length===1&&
+      invalid[0][0]===0&&invalid[0][1]===1],
+    ["Overlapping openings merge into one continuous cut",
+      moncadGetWallVisibleIntervals(wall,[door,
+        {id:"cut-overlap",type:"moncadOpening",wallId:wall.id,width:100,
+         wallAlongRatio:0.6,hostFit:true}]).length===2]
+  ];
+  return {passed:checks.filter(function(c){return c[1];}).length,
+    failed:checks.filter(function(c){return !c[1];}).length,
+    tests:checks.map(function(c){return {name:c[0],passed:!!c[1]};})};
+};
+
 function drawElement(element) {
   ctx.save();
 
@@ -1506,12 +1572,27 @@ function drawElement(element) {
         SCALE
       );
       if (!footprint) return;
-      /* Draw both parallel wall faces instead of one filled bar. */
+      /* Door/window openings interrupt BOTH wall faces. The opening remains
+         associative to this host segment, so moving/resizing the room updates
+         the cut span without destructive edits to the parent room boundary. */
+      var hostedOpenings=elements.filter(function(candidate){
+        return candidate&&candidate.type==="moncadOpening"&&
+          candidate.roomId===element.id&&candidate.wallId===segment.id;
+      });
+      var visibleIntervals=moncadGetWallVisibleIntervals(segment,hostedOpenings);
       ctx.beginPath();
-      ctx.moveTo(footprint[0].x,footprint[0].y);
-      ctx.lineTo(footprint[1].x,footprint[1].y);
-      ctx.moveTo(footprint[3].x,footprint[3].y);
-      ctx.lineTo(footprint[2].x,footprint[2].y);
+      visibleIntervals.forEach(function(interval){
+        var t0=interval[0],t1=interval[1];
+        function pointOnFace(a,b,t){
+          return {x:a.x+(b.x-a.x)*t,y:a.y+(b.y-a.y)*t};
+        }
+        var faceA0=pointOnFace(footprint[0],footprint[1],t0);
+        var faceA1=pointOnFace(footprint[0],footprint[1],t1);
+        var faceB0=pointOnFace(footprint[3],footprint[2],t0);
+        var faceB1=pointOnFace(footprint[3],footprint[2],t1);
+        ctx.moveTo(faceA0.x,faceA0.y);ctx.lineTo(faceA1.x,faceA1.y);
+        ctx.moveTo(faceB0.x,faceB0.y);ctx.lineTo(faceB1.x,faceB1.y);
+      });
       ctx.strokeStyle = element.color || "#d9e3ef";
       ctx.lineWidth = Math.max(1, Number(segment.lineWidth) || 1.5);
       ctx.lineCap = "butt";
@@ -12745,10 +12826,8 @@ function moncadDrawOpening(item) {
   context.lineCap = "square";
   context.lineJoin = "miter";
 
-  /* Mask only the wall footprint at the opening. The two long parallel
-     lines are the wall faces; short jambs close the gap at each end. */
-  context.fillStyle = background;
-  context.fillRect(-width/2-2,-depth/2-2,width+4,depth+4);
+  /* The host room now omits the wall faces across this opening. Do not
+     paint over the plan: draw the jambs and leaf directly into the true gap. */
   context.strokeStyle = "#d9e3ef";
   context.beginPath();
   context.moveTo(-width/2,-depth/2);
