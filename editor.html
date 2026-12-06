@@ -11009,98 +11009,7 @@ function moncadPrintDrawingSheet() {
 
     "<script>window.onload=function(){window.print();};<\/script>" +
     "
-<!-- MONCAD ADVANCED FURNITURE PROPERTY EDITOR -->
-<script id="moncad-advanced-furniture-property-editor-v1">
-/* Give library furniture the same reversible Edit / Save / Cancel / Back
-   workflow as ordinary drawing objects. Geometry is updated only on Save. */
-(function() {
-  var previousInspector = updateInspector;
-  updateInspector = function() {
-    previousInspector();
-    var item = selectedElement;
-    if (!item || item.type !== "advancedFurniture") return;
-    var inspector = document.getElementById("inspector");
-    if (!inspector) return;
-    var scale = Number(moncadMeasurementSettings && moncadMeasurementSettings.scale) || SCALE || 1;
-    var style = item.displayStyle === "colour" ? "colour" : "technical";
-    var color = /^#[0-9a-f]{6}$/i.test(item.color || "") ? item.color : "#c8b18a";
-    inspector.innerHTML =
-      "<b>Furniture Properties</b>" +
-      "<p class='small'>Edit the selected furniture item. Changes are applied only when you save.</p>" +
-      "<div class='property-editor'>" +
-        "<label>Furniture name<input id='mcAdvFurnitureName' type='text' maxlength='80' value='" + escapeHTML(item.name || "Furniture") + "'></label>" +
-        "<label>Width (m)<input id='mcAdvFurnitureWidth' type='number' min='0.01' max='100' step='0.01' value='" + (Number(item.width || 0) / scale).toFixed(2) + "'></label>" +
-        "<label>Depth (m)<input id='mcAdvFurnitureDepth' type='number' min='0.01' max='100' step='0.01' value='" + (Number(item.height || 0) / scale).toFixed(2) + "'></label>" +
-        "<label>X position (m)<input id='mcAdvFurnitureX' type='number' step='0.01' value='" + (Number(item.x || 0) / scale).toFixed(2) + "'></label>" +
-        "<label>Y position (m)<input id='mcAdvFurnitureY' type='number' step='0.01' value='" + (Number(item.y || 0) / scale).toFixed(2) + "'></label>" +
-        "<label>Rotation (degrees)<input id='mcAdvFurnitureRotation' type='number' step='1' value='" + (Number(item.rotation) || 0) + "'></label>" +
-        "<label>Display style<select id='mcAdvFurnitureStyle'>" +
-          "<option value='technical'" + (style === "technical" ? " selected" : "") + ">Black-and-white technical</option>" +
-          "<option value='colour'" + (style === "colour" ? " selected" : "") + ">Coloured presentation</option>" +
-        "</select></label>" +
-        "<label>Presentation colour<input id='mcAdvFurnitureColor' type='color' value='" + color + "'></label>" +
-      "</div>" +
-      "<button class='fullbtn primary' id='mcAdvFurnitureSave' type='button'>Save Changes</button>" +
-      "<div class='inspector-edit-actions' style='display:flex;flex-wrap:wrap;gap:8px;margin-top:10px'>" +
-        "<button class='fullbtn primary' id='mcAdvFurnitureEdit' type='button'>Edit Properties</button>" +
-        "<button class='fullbtn' id='mcAdvFurnitureCancel' type='button' hidden>Cancel</button>" +
-        "<button class='fullbtn' id='mcAdvFurnitureBack' type='button'>Back to Design Preview</button>" +
-      "</div>";
-    var fields = inspector.querySelectorAll(".property-editor input,.property-editor select");
-    var save = document.getElementById("mcAdvFurnitureSave");
-    var edit = document.getElementById("mcAdvFurnitureEdit");
-    var cancel = document.getElementById("mcAdvFurnitureCancel");
-    var back = document.getElementById("mcAdvFurnitureBack");
-    fields.forEach(function(field) { field.disabled = true; });
-    save.disabled = true;
-    edit.addEventListener("click", function() {
-      fields.forEach(function(field) { field.disabled = false; });
-      save.disabled = false; edit.hidden = true; back.hidden = true; cancel.hidden = false;
-      setStatus("Furniture edit mode — save or cancel your changes");
-    });
-    cancel.addEventListener("click", function() {
-      updateInspector();
-      setStatus("Furniture changes cancelled; original design preserved");
-    });
-    back.addEventListener("click", function() {
-      selectedElements = []; selectedElement = null; updateInspector(); renderCanvas();
-      setStatus("Back to design preview — furniture remains unchanged");
-    });
-    save.addEventListener("click", function() {
-      var name = document.getElementById("mcAdvFurnitureName").value.trim();
-      var width = Number(document.getElementById("mcAdvFurnitureWidth").value);
-      var depth = Number(document.getElementById("mcAdvFurnitureDepth").value);
-      var x = Number(document.getElementById("mcAdvFurnitureX").value);
-      var y = Number(document.getElementById("mcAdvFurnitureY").value);
-      var rotation = Number(document.getElementById("mcAdvFurnitureRotation").value);
-      var displayStyle = document.getElementById("mcAdvFurnitureStyle").value;
-      var selectedColor = document.getElementById("mcAdvFurnitureColor").value;
-      if (!name || ![width,depth,x,y,rotation].every(Number.isFinite) ||
-          width <= 0 || depth <= 0 || width > 100 || depth > 100 ||
-          Math.abs(x) > 10000 || Math.abs(y) > 10000 ||
-          Math.abs(rotation) > 36000 ||
-          !["technical","colour"].includes(displayStyle) ||
-          !/^#[0-9a-f]{6}$/i.test(selectedColor)) {
-        setStatus("Check the furniture name, dimensions, position, rotation and style");
-        return;
-      }
-      if (typeof recordProjectHistory === "function") recordProjectHistory();
-      item.name = name;
-      item.width = width * scale;
-      item.height = depth * scale;
-      item.x = x * scale;
-      item.y = y * scale;
-      item.rotation = rotation;
-      item.displayStyle = displayStyle;
-      item.color = selectedColor;
-      renderCanvas();
-      updateInspector();
-      setStatus("Furniture properties saved; existing furniture updated");
-    });
-  };
-  if (selectedElement && selectedElement.type === "advancedFurniture") updateInspector();
-})();
-</script>
+
 
 </body></html>";
 
@@ -27531,5 +27440,98 @@ function moncadReassociateTransformedDimensions(oldSource, replacementSource) {
 }
 </script>
 
+
+<!-- MONCAD ADVANCED FURNITURE PROPERTY EDITOR -->
+<script id="moncad-advanced-furniture-property-editor-v1">
+/* Give library furniture the same reversible Edit / Save / Cancel / Back
+   workflow as ordinary drawing objects. Geometry is updated only on Save. */
+(function() {
+  var previousInspector = updateInspector;
+  updateInspector = function() {
+    previousInspector();
+    var item = selectedElement;
+    if (!item || item.type !== "advancedFurniture") return;
+    var inspector = document.getElementById("inspector");
+    if (!inspector) return;
+    var scale = Number(moncadMeasurementSettings && moncadMeasurementSettings.scale) || SCALE || 1;
+    var style = item.displayStyle === "colour" ? "colour" : "technical";
+    var color = /^#[0-9a-f]{6}$/i.test(item.color || "") ? item.color : "#c8b18a";
+    inspector.innerHTML =
+      "<b>Furniture Properties</b>" +
+      "<p class='small'>Edit the selected furniture item. Changes are applied only when you save.</p>" +
+      "<div class='property-editor'>" +
+        "<label>Furniture name<input id='mcAdvFurnitureName' type='text' maxlength='80' value='" + escapeHTML(item.name || "Furniture") + "'></label>" +
+        "<label>Width (m)<input id='mcAdvFurnitureWidth' type='number' min='0.01' max='100' step='0.01' value='" + (Number(item.width || 0) / scale).toFixed(2) + "'></label>" +
+        "<label>Depth (m)<input id='mcAdvFurnitureDepth' type='number' min='0.01' max='100' step='0.01' value='" + (Number(item.height || 0) / scale).toFixed(2) + "'></label>" +
+        "<label>X position (m)<input id='mcAdvFurnitureX' type='number' step='0.01' value='" + (Number(item.x || 0) / scale).toFixed(2) + "'></label>" +
+        "<label>Y position (m)<input id='mcAdvFurnitureY' type='number' step='0.01' value='" + (Number(item.y || 0) / scale).toFixed(2) + "'></label>" +
+        "<label>Rotation (degrees)<input id='mcAdvFurnitureRotation' type='number' step='1' value='" + (Number(item.rotation) || 0) + "'></label>" +
+        "<label>Display style<select id='mcAdvFurnitureStyle'>" +
+          "<option value='technical'" + (style === "technical" ? " selected" : "") + ">Black-and-white technical</option>" +
+          "<option value='colour'" + (style === "colour" ? " selected" : "") + ">Coloured presentation</option>" +
+        "</select></label>" +
+        "<label>Presentation colour<input id='mcAdvFurnitureColor' type='color' value='" + color + "'></label>" +
+      "</div>" +
+      "<button class='fullbtn primary' id='mcAdvFurnitureSave' type='button'>Save Changes</button>" +
+      "<div class='inspector-edit-actions' style='display:flex;flex-wrap:wrap;gap:8px;margin-top:10px'>" +
+        "<button class='fullbtn primary' id='mcAdvFurnitureEdit' type='button'>Edit Properties</button>" +
+        "<button class='fullbtn' id='mcAdvFurnitureCancel' type='button' hidden>Cancel</button>" +
+        "<button class='fullbtn' id='mcAdvFurnitureBack' type='button'>Back to Design Preview</button>" +
+      "</div>";
+    var fields = inspector.querySelectorAll(".property-editor input,.property-editor select");
+    var save = document.getElementById("mcAdvFurnitureSave");
+    var edit = document.getElementById("mcAdvFurnitureEdit");
+    var cancel = document.getElementById("mcAdvFurnitureCancel");
+    var back = document.getElementById("mcAdvFurnitureBack");
+    fields.forEach(function(field) { field.disabled = true; });
+    save.disabled = true;
+    edit.addEventListener("click", function() {
+      fields.forEach(function(field) { field.disabled = false; });
+      save.disabled = false; edit.hidden = true; back.hidden = true; cancel.hidden = false;
+      setStatus("Furniture edit mode — save or cancel your changes");
+    });
+    cancel.addEventListener("click", function() {
+      updateInspector();
+      setStatus("Furniture changes cancelled; original design preserved");
+    });
+    back.addEventListener("click", function() {
+      selectedElements = []; selectedElement = null; updateInspector(); renderCanvas();
+      setStatus("Back to design preview — furniture remains unchanged");
+    });
+    save.addEventListener("click", function() {
+      var name = document.getElementById("mcAdvFurnitureName").value.trim();
+      var width = Number(document.getElementById("mcAdvFurnitureWidth").value);
+      var depth = Number(document.getElementById("mcAdvFurnitureDepth").value);
+      var x = Number(document.getElementById("mcAdvFurnitureX").value);
+      var y = Number(document.getElementById("mcAdvFurnitureY").value);
+      var rotation = Number(document.getElementById("mcAdvFurnitureRotation").value);
+      var displayStyle = document.getElementById("mcAdvFurnitureStyle").value;
+      var selectedColor = document.getElementById("mcAdvFurnitureColor").value;
+      if (!name || ![width,depth,x,y,rotation].every(Number.isFinite) ||
+          width <= 0 || depth <= 0 || width > 100 || depth > 100 ||
+          Math.abs(x) > 10000 || Math.abs(y) > 10000 ||
+          Math.abs(rotation) > 36000 ||
+          !["technical","colour"].includes(displayStyle) ||
+          !/^#[0-9a-f]{6}$/i.test(selectedColor)) {
+        setStatus("Check the furniture name, dimensions, position, rotation and style");
+        return;
+      }
+      if (typeof recordProjectHistory === "function") recordProjectHistory();
+      item.name = name;
+      item.width = width * scale;
+      item.height = depth * scale;
+      item.x = x * scale;
+      item.y = y * scale;
+      item.rotation = rotation;
+      item.displayStyle = displayStyle;
+      item.color = selectedColor;
+      renderCanvas();
+      updateInspector();
+      setStatus("Furniture properties saved; existing furniture updated");
+    });
+  };
+  if (selectedElement && selectedElement.type === "advancedFurniture") updateInspector();
+})();
+</script>
 </body>
 </html>
