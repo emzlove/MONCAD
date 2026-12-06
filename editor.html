@@ -10544,10 +10544,76 @@ function moncadBuildDrawingSVG() {
       );
     }
 
-    else if (item.type === "rectangle" || item.type === "room" ||
+    else if(item.type==="room"){
+      var roomRotation=Number(item.rotation)||0;
+      var roomCenterX=x+w/2,roomCenterY=y+h/2;
+      var roomTransform="";
+      if(roomRotation||item.mirrorX){
+        roomTransform=' transform="translate('+roomCenterX+' '+roomCenterY+') rotate('+roomRotation+') scale('+(item.mirrorX?-1:1)+' 1) translate('+(-roomCenterX)+' '+(-roomCenterY)+')"';
+      }
+      output.push('<g'+roomTransform+' fill="none" stroke="'+color+'" stroke-width="'+strokeWidth+'" stroke-linecap="butt">');
+      var roomWalls=ensureRoomWallTopology(item);
+      roomWalls.forEach(function(segment,index){
+        var wallFootprint=moncadBuildWallFootprint(segment,
+          roomWalls[(index+roomWalls.length-1)%roomWalls.length],
+          roomWalls[(index+1)%roomWalls.length],SCALE);
+        if(!wallFootprint)return;
+        var roomOpenings=elements.filter(function(candidate){
+          return candidate&&candidate.type==="moncadOpening"&&
+            candidate.roomId===item.id&&candidate.wallId===segment.id;
+        });
+        var intervals=moncadGetWallVisibleIntervals(segment,roomOpenings);
+        intervals.forEach(function(interval){
+          function svgFacePoint(a,b,t){return {x:a.x+(b.x-a.x)*t,y:a.y+(b.y-a.y)*t};}
+          var a0=svgFacePoint(wallFootprint[0],wallFootprint[1],interval[0]);
+          var a1=svgFacePoint(wallFootprint[0],wallFootprint[1],interval[1]);
+          var b0=svgFacePoint(wallFootprint[3],wallFootprint[2],interval[0]);
+          var b1=svgFacePoint(wallFootprint[3],wallFootprint[2],interval[1]);
+          output.push('<path d="M '+a0.x+' '+a0.y+' L '+a1.x+' '+a1.y+
+            ' M '+b0.x+' '+b0.y+' L '+b1.x+' '+b1.y+'"/>');
+        });
+      });
+      output.push('</g>');
+      if(item.name)output.push('<text x="'+(x+5)+'" y="'+(y+16)+
+        '" font-family="Arial" font-size="12" fill="'+color+'">'+
+        moncadEscapeXML(item.name)+'</text>');
+    }
+
+    else if(item.type==="moncadOpening"){
+      var openingWidth=Math.max(1,Number(item.width)||0);
+      var openingDepth=Math.max(1,Number(item.planDepth)||10);
+      var openingCenterX=x+openingWidth/2,openingCenterY=y+openingDepth/2;
+      var openingRotation=Number(item.rotation)||0;
+      var openingIsDoor=item.openingType==="door";
+      output.push('<g transform="translate('+openingCenterX+' '+openingCenterY+
+        ') rotate('+openingRotation+')" fill="none" stroke="'+color+
+        '" stroke-width="'+strokeWidth+'" stroke-linecap="square">');
+      output.push('<path d="M '+(-openingWidth/2)+' '+(-openingDepth/2)+
+        ' L '+(openingWidth/2)+' '+(-openingDepth/2)+
+        ' M '+(-openingWidth/2)+' '+(openingDepth/2)+
+        ' L '+(openingWidth/2)+' '+(openingDepth/2)+
+        ' M '+(-openingWidth/2)+' '+(-openingDepth/2)+
+        ' L '+(-openingWidth/2)+' '+(openingDepth/2)+
+        ' M '+(openingWidth/2)+' '+(-openingDepth/2)+
+        ' L '+(openingWidth/2)+' '+(openingDepth/2)+'"/>');
+      if(openingIsDoor){
+        var hingeSide=item.swing==="right"?1:-1;
+        var hingeX=hingeSide*openingWidth/2;
+        var swingSide=item.openingDirection==="outward"?-1:1;
+        var radius=openingWidth;
+        output.push('<path d="M '+hingeX+' 0 L '+hingeX+' '+(swingSide*radius)+
+          ' M '+(hingeX+radius*Math.cos(swingSide>0?0:0))+' '+(radius*Math.sin(swingSide>0?0:0))+
+          ' A '+radius+' '+radius+' 0 0 '+(swingSide>0?1:0)+' '+hingeX+' '+(swingSide*radius)+'"/>');
+      }else{
+        output.push('<path d="M '+(-openingWidth/2)+' 0 L '+(openingWidth/2)+' 0"/>');
+      }
+      output.push('</g>');
+    }
+
+    else if (item.type === "rectangle" ||
              item.type === "floor" || item.type === "roof" ||
              item.type === "ceiling" || item.type === "furniture" ||
-             item.type === "column") {
+             item.type === "column" || item.type === "advancedFurniture") {
       if (item.type === "furniture" && (item.displayStyle || "technical") === "technical") {
         color = "#111111";
       }
