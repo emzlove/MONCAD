@@ -115,8 +115,39 @@
       '<text x="260" y="700" font-family="Arial" font-size="11" fill="#9b3c2d">Slab, footing, beam and reinforcement details are excluded until approved structural specifications are supplied.</text>';
     return svgSheet("BUILDING SECTION A–A","Schematic section from entered envelope dimensions; not a structural section.",body,1189,841);
   }
-  function generate(model) {
+  function basementCoordinationSection(v, intake) {
+    const p=intake && intake.project ? intake.project : {};
+    const levels=Math.max(0,Math.floor(Number(p.basements)||0));
+    if(!levels)return null;
+    const above=Math.max(1,Math.floor(Number(p.floors)||1));
+    const total=above+levels, boxH=300/total, centerX=594, boxW=300;
+    let body='<g stroke="#172944" stroke-width="2" fill="none">';
+    const groundY=430;
+    body+='<line x1="170" y1="'+groundY+'" x2="1015" y2="'+groundY+'" stroke="#7b8794" stroke-dasharray="8 5"/>';
+    body+='<text x="180" y="'+(groundY-12)+'" font-family="Arial" font-size="12" fill="#172944">GROUND LEVEL (reference line only)</text>';
+    for(let i=0;i<above;i++){
+      const y=groundY-(i+1)*boxH;
+      body+='<rect x="'+(centerX-boxW/2)+'" y="'+y+'" width="'+boxW+'" height="'+boxH+'" fill="#eef2f6"/>';
+      body+='<text x="'+centerX+'" y="'+(y+boxH/2+4)+'" text-anchor="middle" font-family="Arial" font-size="11" fill="#172944">ABOVE-GROUND LEVEL '+(above-i)+'</text>';
+    }
+    for(let i=0;i<levels;i++){
+      const y=groundY+(i+1)*boxH;
+      body+='<rect x="'+(centerX-boxW/2)+'" y="'+y+'" width="'+boxW+'" height="'+boxH+'" fill="#fff1dc" stroke="#9b6330"/>';
+      body+='<text x="'+centerX+'" y="'+(y+boxH/2+4)+'" text-anchor="middle" font-family="Arial" font-size="11" fill="#75451f">BASEMENT LEVEL '+(i+1)+'</text>';
+    }
+    const bottom=groundY+levels*boxH;
+    body+='<line x1="'+(centerX-boxW/2-18)+'" y1="'+(groundY-8)+'" x2="'+(centerX-boxW/2-18)+'" y2="'+(bottom+8)+'" stroke="#9b6330" stroke-width="4"/>';
+    body+='<line x1="'+(centerX+boxW/2+18)+'" y1="'+(groundY-8)+'" x2="'+(centerX+boxW/2+18)+'" y2="'+(bottom+8)+'" stroke="#9b6330" stroke-width="4"/>';
+    body+='<line x1="'+(centerX-boxW/2-28)+'" y1="'+(bottom+8)+'" x2="'+(centerX+boxW/2+28)+'" y2="'+(bottom+8)+'" stroke="#9b6330" stroke-width="4"/>';
+    body+='</g>';
+    const depth=p.excavationDepthM?'<text x="180" y="735" font-family="Arial" font-size="11" fill="#75451f">User-entered excavation depth: '+esc(p.excavationDepthM)+' m (recorded input only; not a design dimension)</text>':'<text x="180" y="735" font-family="Arial" font-size="11" fill="#75451f">Excavation depth not supplied; vertical geometry is schematic only</text>';
+    body+='<text x="180" y="690" font-family="Arial" font-size="12" fill="#9b3c2d">SCHEMATIC COORDINATION SECTION — NOT TO SCALE</text>'+depth;
+    body+='<text x="180" y="758" font-family="Arial" font-size="10" fill="#9b3c2d">Retaining wall, raft/footings, slab thickness, reinforcement, waterproofing and groundwater design are not represented or approved.</text>';
+    return svgSheet("BASEMENT COORDINATION SECTION","Based on explicitly attached project intake; level diagram only, not a structural section.",body,1189,841);
+  }
+  function generate(model, foundationIntake) {
     const v=validate(model); v.model=model;
+    const intake=foundationIntake || window.moncadFoundationBasementDrawingIntake || null;
     const sheets=[
       {id:"floor-plan",name:"Ground Floor Plan",status:"Generated",svg:floorPlan(v)},
       {id:"roof-plan",name:"Roof Plan",status:"Preliminary",svg:roof(v)},
@@ -130,7 +161,10 @@
       {id:"plumbing-layout",name:"Plumbing Layout",status:"Pending plumbing design inputs",svg:null},
       {id:"site-plan",name:"Site Plan",status:"Pending site boundary and levels",svg:null}
     ];
-    return {schemaVersion:1,projectName:model.projectName||"MONCAD Project",generatedAt:new Date().toISOString(),sourceModelStatus:model.modelStatus||"unknown",sheets:sheets,validationNotes:["Generated sheets are preliminary coordination drawings, not construction approval.","Foundation and reinforcement drawings require approved structural design inputs.","Electrical and plumbing layouts require routes, fixtures, loads and schedules.","Facade openings are not inferred until explicit opening coordinates are linked to the model."]};
+    if(intake && intake.project && Number(intake.project.basements)>0) {
+      sheets.push({id:"basement-coordination-section",name:"Basement Coordination Section",status:"Schematic level coordination only — not to scale",svg:basementCoordinationSection(v,intake)});
+    }
+    return {schemaVersion:1,projectName:model.projectName||"MONCAD Project",generatedAt:new Date().toISOString(),sourceModelStatus:model.modelStatus||"unknown",foundationBasementIntakeAttached:!!intake,sheets:sheets,validationNotes:["Generated sheets are preliminary coordination drawings, not construction approval.","Foundation and reinforcement drawings require approved structural design inputs.","Basement coordination section, when present, is a level diagram only and is not a structural section.","Electrical and plumbing layouts require routes, fixtures, loads and schedules.","Facade openings are not inferred until explicit opening coordinates are linked to the model."]};
   }
   function runSelfTests() {
     const model={projectName:"Test",modelStatus:"approved",dimensions:{length:10,width:10,wallHeight:2.8,externalWallThickness:.15},roofType:"Flat",floors:[{rooms:[{name:"Living",x:0,y:0,length:5,width:4},{name:"Kitchen",x:5,y:0,length:3,width:3}]}]};
