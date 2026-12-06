@@ -3661,6 +3661,48 @@ window.moncadRunHostedOpeningMoveTests=function(){
     failed:checks.filter(function(test){return !test[1];}).length,tests:checks};
 };
 
+window.moncadRunHostedOpeningAttachmentTests=function(){
+  var originalElements=elements;
+  var room={id:"opening-attachment-test",type:"room",x:20,y:30,width:400,height:300,
+    rotation:27,wallHeight:3,wallThicknessMetres:0.15};
+  var sides=["north","east","south","west"];
+  var openings=sides.map(function(side,index){
+    return {id:"attachment-"+side,type:"moncadOpening",openingType:"door",
+      roomId:room.id,wallId:room.id+"-wall-"+side,width:60,height:210,
+      wallAlongRatio:0.25+index*0.1,sillHeight:0};
+  });
+  var checks=[];
+  try{
+    elements=[room].concat(openings);
+    ensureRoomWallTopology(room);
+    openings.forEach(function(opening){
+      var wall=room.wallSegments.find(function(segment){return segment.id===opening.wallId;});
+      var ratio=opening.wallAlongRatio;
+      var local={x:wall.x1+(wall.x2-wall.x1)*ratio,
+        y:wall.y1+(wall.y2-wall.y1)*ratio};
+      var expected=moncadTransformSourcePoint(room,local);
+      var actual={x:opening.x+opening.width/2,y:opening.y+opening.planDepth/2};
+      checks.push(["Opening attaches to "+opening.wallSide+" wall",
+        opening.hostFit===true&&opening.hostStatus==="attached"&&
+        Math.hypot(actual.x-expected.x,actual.y-expected.y)<1e-6&&
+        Number.isFinite(opening.rotation)]);
+    });
+    room.x+=125;room.y+=45;room.rotation=41;
+    ensureRoomWallTopology(room);
+    openings.forEach(function(opening){
+      var wall=room.wallSegments.find(function(segment){return segment.id===opening.wallId;});
+      var local={x:wall.x1+(wall.x2-wall.x1)*opening.wallAlongRatio,
+        y:wall.y1+(wall.y2-wall.y1)*opening.wallAlongRatio};
+      var expected=moncadTransformSourcePoint(room,local);
+      var actual={x:opening.x+opening.width/2,y:opening.y+opening.planDepth/2};
+      checks.push(["Opening stays attached after room move/rotation: "+opening.wallSide,
+        opening.hostFit===true&&Math.hypot(actual.x-expected.x,actual.y-expected.y)<1e-6]);
+    });
+  }finally{elements=originalElements;}
+  return {passed:checks.filter(function(test){return test[1];}).length,
+    failed:checks.filter(function(test){return !test[1];}).length,tests:checks};
+};
+
 function ensureRoomWallTopology(room) {
   if (!room || room.type !== "room") return [];
   var x = Number(room.x) || 0;
@@ -13131,7 +13173,28 @@ function moncadInsertOpening() {
     return;
   }
 
-  var along = wallLength / 2;
+  var initialCenter = {
+    x: Number(wall.x1) + dx / 2,
+    y: Number(wall.y1) + dy / 2
+  };
+  var proposedOpening = {
+    id: "opening-preview-" + Date.now(),
+    type: "moncadOpening",
+    roomId: room.id,
+    wallId: wall.id,
+    width: width
+  };
+  var placement = moncadCalculateHostedOpeningPlacement(
+    proposedOpening, moncadTransformSourcePoint(room, initialCenter),
+    room, wall, elements
+  );
+  if (!placement.ok) {
+    moncadOpeningStatus(placement.reason === "opening-overlap"
+      ? "There is already another door or window too close to this position. Move it or choose another wall."
+      : "This opening cannot attach to the selected wall. Check its width and wall.");
+    return;
+  }
+  var along = placement.along;
   var localCenter = {
     x: Number(wall.x1) + (dx / wallLength) * along,
     y: Number(wall.y1) + (dy / wallLength) * along
