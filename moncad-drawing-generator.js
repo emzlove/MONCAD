@@ -176,8 +176,12 @@
     const rearSvg=facade.sheets.find(s=>s.id==="rear-elevation").svg;
     const frontSvg=facade.sheets.find(s=>s.id==="front-elevation").svg;
     const openingProjection=!!rearSvg&&!!frontSvg&&rearSvg.includes('fill="#d9edf5"')&&frontSvg.includes('fill="#dce5ed"');
+    const intake={status:"PRELIMINARY",project:{floors:"5",basements:"2",excavationDepthM:"6.2"}};
+    const basementPack=generate(model,intake);
+    const basementSheet=basementPack.sheets.find(s=>s.id==="basement-coordination-section");
+    const basementIntegration=!!basementSheet&&basementSheet.svg.includes("BASEMENT LEVEL 2")&&basementSheet.svg.includes("6.2 m")&&basementPack.foundationBasementIntakeAttached===true;
     let invalid=false;try{generate({});}catch(e){invalid=true;}
-    const tests=[{name:"Creates seven geometry-based architectural SVG sheets and four guarded pending sheets",passed:pass},{name:"Projects exterior door and window geometry into corresponding elevations",passed:openingProjection},{name:"Rejects incomplete project models",passed:invalid}];
+    const tests=[{name:"Creates seven geometry-based architectural SVG sheets and four guarded pending sheets",passed:pass},{name:"Projects exterior door and window geometry into corresponding elevations",passed:openingProjection},{name:"Adds a clearly labelled basement coordination sheet from attached intake",passed:basementIntegration},{name:"Rejects incomplete project models",passed:invalid}];
     return {passed:tests.filter(t=>t.passed).length,failed:tests.filter(t=>!t.passed).length,tests:tests};
   }
   window.MoncadDrawingGenerator={generate:generate,runSelfTests:runSelfTests};
