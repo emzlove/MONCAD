@@ -19,8 +19,20 @@
     });
     return {length:L,width:W,level:level,zones:zones};
   }
+  function findZoneOverlaps(zones) {
+    const overlaps = [];
+    for (let i=0;i<zones.length;i++) for (let j=i+1;j<zones.length;j++) {
+      const a=zones[i], b=zones[j];
+      const left=Math.max(Number(a.x),Number(b.x));
+      const top=Math.max(Number(a.y),Number(b.y));
+      const right=Math.min(Number(a.x)+Number(a.length),Number(b.x)+Number(b.length));
+      const bottom=Math.min(Number(a.y)+Number(a.width),Number(b.y)+Number(b.width));
+      if (right-left>1e-8 && bottom-top>1e-8) overlaps.push({first:i+1,second:j+1,area:(right-left)*(bottom-top)});
+    }
+    return overlaps;
+  }
   function generatePlan(model, layout) {
-    const v = validate(model, layout), scale = Math.min(690/v.length, 470/v.width), ox=240, oy=150;
+    const v = validate(model, layout), overlaps=findZoneOverlaps(v.zones), scale = Math.min(690/v.length, 470/v.width), ox=240, oy=150;
     let body = '<g transform="translate('+ox+' '+oy+') scale('+scale+')">';
     body += '<rect x="0" y="0" width="'+v.length+'" height="'+v.width+'" fill="#fff" stroke="#172944" stroke-width=".12"/>';
     body += '<text x="'+(v.length/2)+'" y="-0.22" text-anchor="middle" font-family="Arial" font-size=".2" fill="#172944">'+v.length.toFixed(2)+' m</text>';
@@ -34,6 +46,8 @@
     body += '</g><text x="180" y="690" font-family="Arial" font-size="13" fill="#9b3c2d">CONCEPT COORDINATION ONLY — NOT FOR CONSTRUCTION</text>';
     body += '<text x="180" y="710" font-family="Arial" font-size="10" fill="#75451f">No structural columns, retaining walls, ramp gradients, fire strategy or services are inferred.</text>';
     body += '<text x="180" y="730" font-family="Arial" font-size="10" fill="#75451f">Verify surveyed boundaries, access, clearances, regulations and engineering design.</text>';
+    if(overlaps.length) body += '<text x="180" y="750" font-family="Arial" font-size="10" fill="#b42318">WARNING: '+overlaps.length+' overlapping zone pair(s) detected — review zone geometry.</text>';
+    else body += '<text x="180" y="750" font-family="Arial" font-size="10" fill="#256b45">No overlapping zone areas detected in the entered concept geometry.</text>';
     return '<svg xmlns="http://www.w3.org/2000/svg" width="1189mm" height="841mm" viewBox="0 0 1189 841"><rect width="1189" height="841" fill="#fff"/><rect x="18" y="18" width="1153" height="805" fill="none" stroke="#172944" stroke-width="1.2"/><text x="35" y="48" font-family="Arial" font-size="18" font-weight="bold" fill="#172944">BASEMENT LEVEL '+v.level+' — CONCEPT FLOOR PLAN</text><text x="35" y="68" font-family="Arial" font-size="10" fill="#52647a">User-entered footprint and zones · dimensions in metres · schematic only</text>'+body+'<rect x="820" y="760" width="351" height="63" fill="none" stroke="#172944"/><text x="832" y="779" font-family="Arial" font-size="11" font-weight="bold" fill="#172944">MONCAD · BASEMENT LAYOUT</text><text x="832" y="796" font-family="Arial" font-size="9" fill="#172944">Basement level '+v.level+' · '+v.length+' × '+v.width+' m</text><text x="832" y="812" font-family="Arial" font-size="8" fill="#9b3c2d">CONCEPT ONLY — ENGINEERING VALIDATION REQUIRED</text></svg>';
   }
   function open() {
@@ -59,12 +73,13 @@
     const model={dimensions:{length:10,width:8}};
     const layout={level:1,length:10,width:8,zones:[{type:"Storage room",name:"Store",x:1,y:1,length:3,width:2}]};
     const svg=generatePlan(model,layout);
+    const overlapSvg=generatePlan(model,{...layout,zones:[{type:"Storage room",x:1,y:1,length:3,width:2},{type:"Plant / service room",x:2,y:2,length:2,width:2}]});
     let rejectsOutside=false;try{generatePlan(model,{...layout,zones:[{x:9,y:1,length:2,width:2}]});}catch(e){rejectsOutside=true;}
     let rejectsMissing=false;try{generatePlan(model,{level:1,length:0,width:8,zones:[]});}catch(e){rejectsMissing=true;}
-    return [{name:"Creates vector basement plan from user-entered footprint and zone geometry",passed:svg.includes("BASEMENT LEVEL 1")&&svg.includes("3.00 × 2.00 m")},{name:"Rejects zones outside the entered footprint",passed:rejectsOutside},{name:"Rejects missing or zero footprint dimensions",passed:rejectsMissing}];
+    return [{name:"Creates vector basement plan from user-entered footprint and zone geometry",passed:svg.includes("BASEMENT LEVEL 1")&&svg.includes("3.00 × 2.00 m")},{name:"Rejects zones outside the entered footprint",passed:rejectsOutside},{name:"Rejects missing or zero footprint dimensions",passed:rejectsMissing},{name:"Flags overlapping zones for user review without inventing a layout",passed:overlapSvg.includes("overlapping zone pair(s) detected")}];
   }
   function install(){const zone=$("moncadZoneTools");if(!zone||$("moncadBasementLayoutButton"))return;const b=document.createElement("button");b.id="moncadBasementLayoutButton";b.type="button";b.className="fullbtn primary";b.textContent="Basement Floor Plan Geometry";const p=document.createElement("p");p.className="small";p.textContent="Create a dimensioned concept layout with user-defined basement zones.";zone.appendChild(b);zone.appendChild(p);b.addEventListener("click",open);}
-  window.MoncadBasementLayout={generatePlan,validate,selfTest,open};
+  window.MoncadBasementLayout={generatePlan,validate,findZoneOverlaps,selfTest,open};
   console.info("MONCAD basement layout tests:",selfTest());
   if(document.readyState==="loading")document.addEventListener("DOMContentLoaded",install);else install();
 })();
