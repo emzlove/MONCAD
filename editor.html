@@ -1563,6 +1563,8 @@ function drawElement(element) {
     /* Draw each connected wall as a filled footprint. Adjacent footprints
        overlap at their shared joints so no open pixel seams appear. */
     var roomSegments = ensureRoomWallTopology(element);
+    /* Floor tile pattern is clipped to the room's clear internal floor area. */
+    if (typeof moncadDrawFloorTilePattern === "function") moncadDrawFloorTilePattern(element);
     /* Interior finish remains attached to the room as it moves or resizes. */
     if (element.floorFinishColor && /^#[0-9a-f]{6}$/i.test(element.floorFinishColor)) {
       var floorInset = Math.max(0, getRoomWallThicknessMetres(element) * SCALE / 2);
@@ -2338,7 +2340,21 @@ function updateInspector() {
         "<label>Wall height (m)<input id='editRoomWallHeight' type='number' min='0.1' max='30' step='0.01' value='" +
         (Number(item.wallHeight) || 3) + "'></label>" +
         "<label>Wall thickness (m)<input id='editRoomWallThickness' type='number' min='0.01' max='2' step='0.01' value='" +
-        getRoomWallThicknessMetres(item).toFixed(3) + "'></label>" :
+        getRoomWallThicknessMetres(item).toFixed(3) + "'></label>" +
+        "<div class='panel-section'><b>Floor Tile Layout</b></div>" +
+        "<label>Tile width (m)<input id='editTileWidth' type='number' min='0.05' max='2' step='0.01' value='" +
+        (Number(item.tileWidth) || 0.6) + "'></label>" +
+        "<label>Tile length (m)<input id='editTileHeight' type='number' min='0.05' max='2' step='0.01' value='" +
+        (Number(item.tileHeight) || 0.6) + "'></label>" +
+        "<label>Pattern<select id='editTilePattern'>" +
+          "<option value='grid'" + ((item.tilePattern || "grid") === "grid" ? " selected" : "") + ">Straight grid</option>" +
+          "<option value='running-bond'" + (item.tilePattern === "running-bond" ? " selected" : "") + ">Running bond</option>" +
+          "<option value='diagonal'" + (item.tilePattern === "diagonal" ? " selected" : "") + ">Diagonal</option>" +
+        "</select></label>" +
+        "<label>Grout width (mm)<input id='editTileGrout' type='number' min='0' max='20' step='0.5' value='" +
+        (Number.isFinite(Number(item.tileGroutMm)) ? Number(item.tileGroutMm) : 3) + "'></label>" +
+        "<label>Grout colour<input id='editTileGroutColor' type='color' value='" +
+        (/^#[0-9a-f]{6}$/i.test(item.tileGroutColor || "") ? item.tileGroutColor : "#8994a3") + "'></label>" :
         "") +
       "<label>Line weight (px)<input id='editLineWidth' type='number' min='0.1' max='20' step='0.1' value='" +
       (Number(item.lineWidth) || 2) + "'></label>" +
@@ -2367,6 +2383,11 @@ function updateInspector() {
       var layerName = document.getElementById("editLayer").value.trim();
       var roomWallHeight = item.type === "room" ? Number(document.getElementById("editRoomWallHeight").value) : null;
       var roomWallThickness = item.type === "room" ? Number(document.getElementById("editRoomWallThickness").value) : null;
+      var tileWidth = item.type === "room" ? Number(document.getElementById("editTileWidth").value) : null;
+      var tileHeight = item.type === "room" ? Number(document.getElementById("editTileHeight").value) : null;
+      var tilePattern = item.type === "room" ? document.getElementById("editTilePattern").value : null;
+      var tileGroutMm = item.type === "room" ? Number(document.getElementById("editTileGrout").value) : null;
+      var tileGroutColor = item.type === "room" ? document.getElementById("editTileGroutColor").value : null;
 
       var isLinearObject = item.type === "line" || item.type === "wall";
       var isCircle = item.type === "circle";
@@ -2381,7 +2402,12 @@ function updateInspector() {
       }
       if (item.type === "room" &&
           (!Number.isFinite(roomWallHeight) || roomWallHeight < 0.1 || roomWallHeight > 30 ||
-           !Number.isFinite(roomWallThickness) || roomWallThickness < 0.01 || roomWallThickness > 2)) {
+           !Number.isFinite(roomWallThickness) || roomWallThickness < 0.01 || roomWallThickness > 2 ||
+           !Number.isFinite(tileWidth) || tileWidth < 0.05 || tileWidth > 2 ||
+           !Number.isFinite(tileHeight) || tileHeight < 0.05 || tileHeight > 2 ||
+           !Number.isFinite(tileGroutMm) || tileGroutMm < 0 || tileGroutMm > 20 ||
+           !["grid","running-bond","diagonal"].includes(tilePattern) ||
+           !/^#[0-9a-f]{6}$/i.test(tileGroutColor))) {
         setStatus("Room wall height must be 0.1–30 m and wall thickness 0.01–2 m");
         return;
       }
@@ -2437,6 +2463,11 @@ function updateInspector() {
         item.wallHeight = roomWallHeight;
         item.wallThickness = roomWallThickness;
         item.wallThicknessMetres = roomWallThickness;
+        item.tileWidth = tileWidth;
+        item.tileHeight = tileHeight;
+        item.tilePattern = tilePattern;
+        item.tileGroutMm = tileGroutMm;
+        item.tileGroutColor = tileGroutColor;
         /* A room-level wall-property change intentionally resets all four
            child walls; individual wall edits remain independent otherwise. */
         if (Array.isArray(item.wallSegments)) item.wallSegments.forEach(function(segment) {
@@ -5439,6 +5470,49 @@ function addAutomaticDimensions() {
   } else {
     setStatus("The selection has no measurable rectangular width and height");
   }
+}
+
+/* ---------- PARAMETRIC FLOOR TILE PATTERNS ---------- */
+function moncadDrawFloorTilePattern(room) {
+  if (!room || room.moncadTopologyOnly || room.tilePatternVisible === false) return;
+  var wallInset = Math.max(0, getRoomWallThicknessMetres(room) * SCALE / 2);
+  var x = Number(room.x || 0) + wallInset;
+  var y = Number(room.y || 0) + wallInset;
+  var width = Math.max(0, Number(room.width || 0) - wallInset * 2);
+  var height = Math.max(0, Number(room.height || 0) - wallInset * 2);
+  if (width < 1 || height < 1) return;
+  var tileW = Math.max(0.05, Math.min(2, Number(room.tileWidth) || 0.6)) * SCALE;
+  var tileH = Math.max(0.05, Math.min(2, Number(room.tileHeight) || 0.6)) * SCALE;
+  var grout = Math.max(0, Math.min(20, Number(room.tileGroutMm) || 0)) * SCALE / 1000;
+  var pattern = ["grid","running-bond","diagonal"].includes(room.tilePattern) ? room.tilePattern : "grid";
+  var centerX = x + width / 2, centerY = y + height / 2;
+  ctx.save();
+  ctx.beginPath(); ctx.rect(x, y, width, height); ctx.clip();
+  ctx.translate(centerX, centerY);
+  if (pattern === "diagonal") ctx.rotate(Math.PI / 4);
+  ctx.translate(-centerX, -centerY);
+  var drawX = x, drawY = y, drawW = width, drawH = height;
+  if (pattern === "diagonal") {
+    var reach = Math.hypot(width, height);
+    drawX = centerX - reach; drawY = centerY - reach;
+    drawW = reach * 2; drawH = reach * 2;
+  }
+  ctx.strokeStyle = /^#[0-9a-f]{6}$/i.test(room.tileGroutColor || "") ? room.tileGroutColor : "#8994a3";
+  ctx.lineWidth = Math.max(0.65, grout || 0.8);
+  ctx.beginPath();
+  var row = 0;
+  for (var yy = drawY; yy <= drawY + drawH + tileH; yy += tileH) {
+    var shift = pattern === "running-bond" && row % 2 ? tileW / 2 : 0;
+    for (var xx = drawX - tileW + shift; xx <= drawX + drawW + tileW; xx += tileW) {
+      ctx.moveTo(xx, yy); ctx.lineTo(xx, yy + tileH);
+    }
+    row++;
+  }
+  for (var xx2 = drawX - tileW; xx2 <= drawX + drawW + tileW; xx2 += tileW) {
+    ctx.moveTo(xx2, drawY); ctx.lineTo(xx2, drawY + drawH + tileH);
+  }
+  ctx.stroke();
+  ctx.restore();
 }
 
 /* ---------- ROOM LABELS ---------- */
