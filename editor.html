@@ -1563,8 +1563,6 @@ function drawElement(element) {
     /* Draw each connected wall as a filled footprint. Adjacent footprints
        overlap at their shared joints so no open pixel seams appear. */
     var roomSegments = ensureRoomWallTopology(element);
-    /* Floor tile pattern is clipped to the room's clear internal floor area. */
-    if (typeof moncadDrawFloorTilePattern === "function") moncadDrawFloorTilePattern(element);
     /* Interior finish remains attached to the room as it moves or resizes. */
     if (element.floorFinishColor && /^#[0-9a-f]{6}$/i.test(element.floorFinishColor)) {
       var floorInset = Math.max(0, getRoomWallThicknessMetres(element) * SCALE / 2);
@@ -1574,6 +1572,8 @@ function drawElement(element) {
         Math.max(0, Number(element.height || 0) - floorInset * 2));
       ctx.restore();
     }
+    /* Tile grout lines render over the floor finish and stay clipped inside the room. */
+    if (typeof moncadDrawFloorTilePattern === "function") moncadDrawFloorTilePattern(element);
     ctx.save();
     ctx.fillStyle = element.color || "#d9e3ef";
     roomSegments.forEach(function(segment,index) {
