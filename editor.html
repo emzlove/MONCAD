@@ -2233,6 +2233,11 @@ function updateInspector() {
       (Number(item.rotation) || 0) + "'></label>" +
       "<label>Object name<input id='editObjectName' type='text' maxlength='80' value='" +
       escapeHTML(item.name || item.type || "Object") + "'></label>" +
+      (item.type === "furniture" ?
+        "<label>Furniture display style<select id='editFurnitureDisplayStyle'>" +
+          "<option value='technical'" + ((item.displayStyle || "technical") === "technical" ? " selected" : "") + ">Black-and-white technical</option>" +
+          "<option value='colour'" + (item.displayStyle === "colour" ? " selected" : "") + ">Coloured presentation</option>" +
+        "</select></label>" : "") +
       (item.type === "room" ?
         "<label>Wall height (m)<input id='editRoomWallHeight' type='number' min='0.1' max='30' step='0.01' value='" +
         (Number(item.wallHeight) || 3) + "'></label>" +
@@ -2261,6 +2266,8 @@ function updateInspector() {
       var objectName = document.getElementById("editObjectName").value.trim();
       var lineWidth = Number(document.getElementById("editLineWidth").value);
       var color = document.getElementById("editColor").value;
+      var furnitureDisplayStyle = item.type === "furniture"
+        ? document.getElementById("editFurnitureDisplayStyle").value : null;
       var layerName = document.getElementById("editLayer").value.trim();
       var roomWallHeight = item.type === "room" ? Number(document.getElementById("editRoomWallHeight").value) : null;
       var roomWallThickness = item.type === "room" ? Number(document.getElementById("editRoomWallThickness").value) : null;
@@ -2309,6 +2316,10 @@ function updateInspector() {
       item.name = objectName;
       item.lineWidth = lineWidth;
       item.color = color;
+      if (item.type === "furniture" &&
+          ["technical", "colour"].includes(furnitureDisplayStyle)) {
+        item.displayStyle = furnitureDisplayStyle;
+      }
       item.layer = layerName;
       if (isLinearObject) {
         item.x2 = nextX + nextWidth;
@@ -4376,7 +4387,8 @@ function addFurnitureToCanvas(item) {
       item.height * SCALE / 2),
     width: item.width * SCALE,
     height: item.height * SCALE,
-    rotation: 0
+    rotation: 0,
+    displayStyle: "technical"
   };
 
   elements.push(furniture);
@@ -10435,14 +10447,17 @@ function moncadBuildDrawingSVG() {
              item.type === "floor" || item.type === "roof" ||
              item.type === "ceiling" || item.type === "furniture" ||
              item.type === "column") {
+      if (item.type === "furniture" && (item.displayStyle || "technical") === "technical") {
+        color = "#111111";
+      }
       var rx = Math.min(x, x + w);
       var ry = Math.min(y, y + h);
 
       output.push(
         '<rect x="' + rx + '" y="' + ry +
         '" width="' + Math.abs(w) + '" height="' + Math.abs(h) +
-        '" fill="' + (item.material ? color : "none") +
-        '" fill-opacity="' + (item.material ? "0.35" : "1") +
+        '" fill="' + (item.type === "furniture" && (item.displayStyle || "technical") === "technical" ? "#ffffff" : (item.material ? color : "none")) +
+        '" fill-opacity="' + (item.type === "furniture" && (item.displayStyle || "technical") === "technical" ? "0" : (item.material ? "0.35" : "1")) +
         '" stroke="' + color + '" stroke-width="' + strokeWidth + '"/>'
       );
 
@@ -13207,37 +13222,41 @@ function moncadDeleteAdvancedFurniture() {
 function moncadDrawFurnitureSymbol(c, item) {
   var x=Number(item.x)||0, y=Number(item.y)||0;
   var width=Math.max(8,Number(item.width??item.w)||30), height=Math.max(8,Number(item.height??item.h)||30);
-  var n=String(item.name||'Furniture').toLowerCase(), fill=item.color||'#d8c5a4', ink='#263b55', paper='#f7f4ed';
+  var n=String(item.name||'Furniture').toLowerCase();
+  var monochrome=(item.displayStyle||"technical")==="technical";
+  function tone(value){return monochrome?"#ffffff":value;}
+  var fill=monochrome?"#ffffff":(item.color||tone('#d8c5a4'));
+  var ink=monochrome?"#111111":"#263b55", paper=tone(tone('#f7f4ed'));
   var m=Math.min(width,height), w=width-6, h=height-6;
   function box(px,py,pw,ph,color,r){
     r=Math.max(1,Math.min(r||3,pw/2,ph/2)); c.beginPath(); c.moveTo(px+r,py); c.arcTo(px+pw,py,px+pw,py+ph,r); c.arcTo(px+pw,py+ph,px,py+ph,r); c.arcTo(px,py+ph,px,py,r); c.arcTo(px,py,px+pw,py,r); c.closePath();
     if(color){c.fillStyle=color;c.fill();} c.strokeStyle=ink;c.lineWidth=Math.max(1,Math.min(1.7,m*.035));c.stroke();
   }
   function ln(x1,y1,x2,y2){c.beginPath();c.moveTo(x1,y1);c.lineTo(x2,y2);c.strokeStyle=ink;c.lineWidth=Math.max(1,m*.025);c.stroke();}
-  function chair(cx,cy,cw,ch,a){c.save();c.translate(cx,cy);c.rotate(a||0);box(-cw/2,-ch/2,cw,ch,fill,m*.14);box(-cw/2,-ch/2,cw,ch*.24,'#b9a17d',m*.1);c.restore();}
+  function chair(cx,cy,cw,ch,a){c.save();c.translate(cx,cy);c.rotate(a||0);box(-cw/2,-ch/2,cw,ch,fill,m*.14);box(-cw/2,-ch/2,cw,ch*.24,tone('#b9a17d'),m*.1);c.restore();}
   c.save();c.translate(x+width/2,y+height/2);c.rotate((Number(item.rotation)||0)*Math.PI/180);c.lineJoin='round';c.lineCap='round';
   if(n.includes('dining table')||n.includes('conference table')||n.includes('meeting table')){
     box(-w*.34,-h*.30,w*.68,h*.60,fill,m*.1);
     chair(-w*.25,-h*.43,w*.18,h*.17,0);chair(w*.25,-h*.43,w*.18,h*.17,0);chair(-w*.25,h*.43,w*.18,h*.17,Math.PI);chair(w*.25,h*.43,w*.18,h*.17,Math.PI);
     if(!n.includes('4 seats')){chair(-w*.43,0,h*.16,w*.16,-Math.PI/2);chair(w*.43,0,h*.16,w*.16,Math.PI/2);}
   } else if(n.includes('sofa')){
-    box(-w/2,-h/2,w,h,fill,m*.12);box(-w*.45,-h*.43,w*.9,h*.22,'#b9a17d',m*.07);
+    box(-w/2,-h/2,w,h,fill,m*.12);box(-w*.45,-h*.43,w*.9,h*.22,tone('#b9a17d'),m*.07);
     var count=n.includes('three')?3:2;for(var i=0;i<count;i++)box(-w*.4+i*w*.8/count,-h*.12,w*.8/count*.88,h*.48,paper,m*.06);
-    box(-w*.49,-h*.35,w*.12,h*.72,'#c6b08d',m*.06);box(w*.37,-h*.35,w*.12,h*.72,'#c6b08d',m*.06);
+    box(-w*.49,-h*.35,w*.12,h*.72,tone('#c6b08d'),m*.06);box(w*.37,-h*.35,w*.12,h*.72,tone('#c6b08d'),m*.06);
   } else if(n.includes('bed')){
-    box(-w/2,-h/2,w,h,fill,m*.05);box(-w*.46,-h*.47,w*.92,h*.14,'#9f8969',m*.03);
-    box(-w*.4,-h*.28,w*.36,h*.18,paper,m*.04);box(w*.04,-h*.28,w*.36,h*.18,paper,m*.04);box(-w*.43,-h*.04,w*.86,h*.47,'#eee9df',m*.04);ln(-w*.43,h*.05,w*.43,h*.05);
+    box(-w/2,-h/2,w,h,fill,m*.05);box(-w*.46,-h*.47,w*.92,h*.14,tone('#9f8969'),m*.03);
+    box(-w*.4,-h*.28,w*.36,h*.18,paper,m*.04);box(w*.04,-h*.28,w*.36,h*.18,paper,m*.04);box(-w*.43,-h*.04,w*.86,h*.47,tone('#eee9df'),m*.04);ln(-w*.43,h*.05,w*.43,h*.05);
   } else if(n.includes('armchair')||n.includes('office chair')||n.includes('dining chair')||n.includes('bar stool')){
     box(-w*.43,-h*.43,w*.86,h*.86,fill,m*.18);box(-w*.31,-h*.30,w*.62,h*.58,paper,m*.14);
     if(n.includes('office')){c.beginPath();c.arc(0,0,m*.09,0,Math.PI*2);c.stroke();ln(0,m*.09,0,m*.36);ln(0,m*.28,-w*.25,h*.43);ln(0,m*.28,w*.25,h*.43);}
   } else if(n.includes('wardrobe')||n.includes('cabinet')||n.includes('bookshelf')||n.includes('bookcase')||n.includes('filing')){
     box(-w/2,-h/2,w,h,fill,m*.04);if(n.includes('book')||n.includes('filing')){for(var j=1;j<4;j++)ln(-w*.43,-h/2+j*h/4,w*.43,-h/2+j*h/4);}else{ln(0,-h*.42,0,h*.42);c.beginPath();c.arc(-w*.06,0,Math.max(1,m*.025),0,Math.PI*2);c.arc(w*.06,0,Math.max(1,m*.025),0,Math.PI*2);c.stroke();}
   } else if(n.includes('desk')||n.includes('dressing table')){
-    box(-w/2,-h/2,w,h,fill,m*.04);box(-w*.15,-h*.42,w*.30,h*.18,'#b6a080',m*.03);ln(-w*.42,h*.28,w*.42,h*.28);
+    box(-w/2,-h/2,w,h,fill,m*.04);box(-w*.15,-h*.42,w*.30,h*.18,tone('#b6a080'),m*.03);ln(-w*.42,h*.28,w*.42,h*.28);
   } else if(n.includes('refrigerator')){
     box(-w/2,-h/2,w,h,fill,m*.04);ln(-w*.42,0,w*.42,0);ln(w*.28,-h*.38,w*.28,-h*.08);ln(w*.28,h*.08,w*.28,h*.38);
   } else if(n.includes('kitchen')||n.includes('oven')){
-    box(-w/2,-h/2,w,h,fill,m*.04);if(n.includes('oven')){box(-w*.32,-h*.28,w*.64,h*.56,'#d8dde2',m*.04);for(var k=-1;k<=1;k++){c.beginPath();c.arc(k*w*.18,-h*.37,m*.035,0,Math.PI*2);c.stroke();}}else{ln(0,-h*.42,0,h*.42);ln(-w*.42,0,w*.42,0);}
+    box(-w/2,-h/2,w,h,fill,m*.04);if(n.includes('oven')){box(-w*.32,-h*.28,w*.64,h*.56,tone('#d8dde2'),m*.04);for(var k=-1;k<=1;k++){c.beginPath();c.arc(k*w*.18,-h*.37,m*.035,0,Math.PI*2);c.stroke();}}else{ln(0,-h*.42,0,h*.42);ln(-w*.42,0,w*.42,0);}
   } else if(n.includes('bathtub')){
     box(-w/2,-h/2,w,h,fill,m*.22);box(-w*.39,-h*.35,w*.78,h*.70,paper,m*.2);
   } else if(n.includes('shower')){
@@ -13247,13 +13266,13 @@ function moncadDrawFurnitureSymbol(c, item) {
   } else if(n.includes('wash basin')||n.includes('sink')){
     box(-w/2,-h/2,w,h,fill,m*.1);c.beginPath();c.ellipse(0,0,w*.31,h*.32,0,0,Math.PI*2);c.fillStyle=paper;c.fill();c.stroke();
   } else if(n.includes('plant')){
-    c.beginPath();c.arc(0,0,m*.30,0,Math.PI*2);c.fillStyle='#8fa889';c.fill();c.stroke();for(var q=0;q<6;q++){var a=q*Math.PI/3;c.beginPath();c.ellipse(Math.cos(a)*m*.17,Math.sin(a)*m*.17,m*.12,m*.07,a,0,Math.PI*2);c.fillStyle='#6f9676';c.fill();c.stroke();}
+    c.beginPath();c.arc(0,0,m*.30,0,Math.PI*2);c.fillStyle=tone('#8fa889');c.fill();c.stroke();for(var q=0;q<6;q++){var a=q*Math.PI/3;c.beginPath();c.ellipse(Math.cos(a)*m*.17,Math.sin(a)*m*.17,m*.12,m*.07,a,0,Math.PI*2);c.fillStyle=tone('#6f9676');c.fill();c.stroke();}
   } else if(n.includes('rug')){
     box(-w/2,-h/2,w,h,fill,m*.04);box(-w*.42,-h*.42,w*.84,h*.84,null,m*.02);ln(-w*.3,-h*.25,w*.3,h*.25);ln(w*.3,-h*.25,-w*.3,h*.25);
   } else if(n.includes('lamp')||n.includes('light')){
-    c.beginPath();c.arc(0,0,m*.34,0,Math.PI*2);c.fillStyle='#f6e7b7';c.fill();c.stroke();c.beginPath();c.arc(0,0,m*.12,0,Math.PI*2);c.stroke();for(var z=0;z<8;z++){var aa=z*Math.PI/4;ln(Math.cos(aa)*m*.39,Math.sin(aa)*m*.39,Math.cos(aa)*m*.48,Math.sin(aa)*m*.48);}
+    c.beginPath();c.arc(0,0,m*.34,0,Math.PI*2);c.fillStyle=tone('#f6e7b7');c.fill();c.stroke();c.beginPath();c.arc(0,0,m*.12,0,Math.PI*2);c.stroke();for(var z=0;z<8;z++){var aa=z*Math.PI/4;ln(Math.cos(aa)*m*.39,Math.sin(aa)*m*.39,Math.cos(aa)*m*.48,Math.sin(aa)*m*.48);}
   } else if(n.includes('mirror')){
-    box(-w/2,-h/2,w,h,'#dce8ee',m*.1);ln(-w*.3,-h*.3,w*.3,h*.3);
+    box(-w/2,-h/2,w,h,tone('#dce8ee'),m*.1);ln(-w*.3,-h*.3,w*.3,h*.3);
   } else if(n.includes('table')||n.includes('sideboard')||n.includes('tv cabinet')){
     box(-w/2,-h/2,w,h,fill,m*.08);ln(-w*.3,0,-w*.3,h*.35);ln(w*.3,0,w*.3,h*.35);
   } else {box(-w/2,-h/2,w,h,fill,m*.06);ln(-w*.3,-h*.25,w*.3,h*.25);ln(w*.3,-h*.25,-w*.3,h*.25);}
