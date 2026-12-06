@@ -168,6 +168,9 @@
     if(basementLayout && basementLayout.attached===true && typeof basementLayout.svg==="string" && basementLayout.svg.includes("<svg")) {
       sheets.push({id:"basement-floor-plan",name:"Basement Level "+Number(basementLayout.level)+" Floor Plan",status:"User-dimensioned concept geometry only — not for construction",svg:basementLayout.svg});
     }
+    if(basementLayout && basementLayout.attached===true && typeof basementLayout.rampProfileSvg==="string" && basementLayout.rampProfileSvg.includes("<svg")) {
+      sheets.push({id:"basement-ramp-profile",name:"Basement Ramp Longitudinal Profile",status:"User-entered ramp and landing geometry only — not for construction",svg:basementLayout.rampProfileSvg});
+    }
     return {schemaVersion:1,projectName:model.projectName||"MONCAD Project",generatedAt:new Date().toISOString(),sourceModelStatus:model.modelStatus||"unknown",foundationBasementIntakeAttached:!!intake,sheets:sheets,validationNotes:["Generated sheets are preliminary coordination drawings, not construction approval.","Foundation and reinforcement drawings require approved structural design inputs.","Basement coordination section, when present, is a level diagram only and is not a structural section.","Basement floor plan, when attached, contains only user-entered concept zones and is not an engineered or code-checked layout.","Electrical and plumbing layouts require routes, fixtures, loads and schedules.","Facade openings are not inferred until explicit opening coordinates are linked to the model."]};
   }
   function runSelfTests() {
@@ -189,9 +192,12 @@
     const basementFloorPack=generate(model);
     const basementFloorSheet=basementFloorPack.sheets.find(s=>s.id==="basement-floor-plan");
     const basementFloorIntegration=!!basementFloorSheet&&basementFloorSheet.svg.includes("ZONE SCHEDULE")&&basementFloorSheet.status.includes("not for construction");
+    window.moncadBasementLayout={attached:true,level:1,svg:'<svg><text>ZONE SCHEDULE · 10.00 m · Z1</text></svg>',rampProfileSvg:'<svg><text>BASEMENT RAMP — LONGITUDINAL PROFILE</text></svg>'};
+    const rampPack=generate(model),rampSheet=rampPack.sheets.find(s=>s.id==="basement-ramp-profile");
+    const rampProfileIntegration=!!rampSheet&&rampSheet.svg.includes("LONGITUDINAL PROFILE")&&rampSheet.status.includes("not for construction");
     if(previousBasementLayout===undefined) delete window.moncadBasementLayout; else window.moncadBasementLayout=previousBasementLayout;
     let invalid=false;try{generate({});}catch(e){invalid=true;}
-    const tests=[{name:"Creates seven geometry-based architectural SVG sheets and four guarded pending sheets",passed:pass},{name:"Projects exterior door and window geometry into corresponding elevations",passed:openingProjection},{name:"Adds a clearly labelled basement coordination sheet from attached intake",passed:basementIntegration},{name:"Includes the explicitly attached basement floor plan in the drawing package",passed:basementFloorIntegration},{name:"Rejects incomplete project models",passed:invalid}];
+    const tests=[{name:"Creates seven geometry-based architectural SVG sheets and four guarded pending sheets",passed:pass},{name:"Projects exterior door and window geometry into corresponding elevations",passed:openingProjection},{name:"Adds a clearly labelled basement coordination sheet from attached intake",passed:basementIntegration},{name:"Includes the explicitly attached basement floor plan in the drawing package",passed:basementFloorIntegration},{name:"Includes the attached ramp longitudinal profile as a separate drawing sheet",passed:rampProfileIntegration},{name:"Rejects incomplete project models",passed:invalid}];
     return {passed:tests.filter(t=>t.passed).length,failed:tests.filter(t=>!t.passed).length,tests:tests};
   }
   window.MoncadDrawingGenerator={generate:generate,runSelfTests:runSelfTests};
