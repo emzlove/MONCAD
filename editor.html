@@ -5500,16 +5500,18 @@ function moncadDrawFloorTilePattern(room) {
   ctx.strokeStyle = /^#[0-9a-f]{6}$/i.test(room.tileGroutColor || "") ? room.tileGroutColor : "#8994a3";
   ctx.lineWidth = Math.max(0.65, grout || 0.8);
   ctx.beginPath();
-  var row = 0;
   for (var yy = drawY; yy <= drawY + drawH + tileH; yy += tileH) {
-    var shift = pattern === "running-bond" && row % 2 ? tileW / 2 : 0;
-    for (var xx = drawX - tileW + shift; xx <= drawX + drawW + tileW; xx += tileW) {
-      ctx.moveTo(xx, yy); ctx.lineTo(xx, yy + tileH);
-    }
-    row++;
+    ctx.moveTo(drawX - tileW, yy);
+    ctx.lineTo(drawX + drawW + tileW, yy);
   }
-  for (var xx2 = drawX - tileW; xx2 <= drawX + drawW + tileW; xx2 += tileW) {
-    ctx.moveTo(xx2, drawY); ctx.lineTo(xx2, drawY + drawH + tileH);
+  var rowIndex = 0;
+  for (var rowY = drawY; rowY < drawY + drawH + tileH; rowY += tileH) {
+    var shift = pattern === "running-bond" && rowIndex % 2 ? tileW / 2 : 0;
+    for (var xx = drawX - tileW + shift; xx <= drawX + drawW + tileW; xx += tileW) {
+      ctx.moveTo(xx, rowY);
+      ctx.lineTo(xx, rowY + tileH);
+    }
+    rowIndex++;
   }
   ctx.stroke();
   ctx.restore();
