@@ -980,27 +980,32 @@ Status key used in this map:
 | Express Tools | Express Tools — `planned-express` | Placeholder |
 | Command search | Search field exists in ribbon source | Present — needs browser verification; search currently indexes visible toolbar entries only |
 
-## 18. Layout inventory implications
+## 18. Implemented layout rules
 
-The 15 groups are the **complete logical command organization**, not a promise that all commands should be rendered as 15 equally wide boxes on one desktop row. The visual implementation must preserve the agreed "all major groups visible together" rule while using compact icon clusters, grouped subcommands and a deliberate responsive layout. Before implementation, prepare a group-by-group width/priority plan and test the desktop viewport; on tablet, allow multiple ribbon rows. Do not solve crowding by silently hiding groups behind tabs or horizontal scrolling.
+The 15-group toolbar is now implemented in the development branch as one responsive grid:
+- All 15 major groups render together; no major group is hidden behind a category tab.
+- Each group shows its three primary commands and keeps additional commands in its own **More** menu.
+- Global command search indexes all registered commands.
+- The grid wraps to additional rows instead of using a horizontal ribbon scrollbar.
+- The Properties inspector remains separate from ordinary drawing commands.
+- Planned and partial controls are visually distinguished; their status text must not be interpreted as proof of working CAD behavior.
 
-Recommended compact group contents:
-- Keep high-frequency commands directly visible: selection, line, rectangle, circle, common modify tools, snaps, dimensions, wall/door/window/room, pan/zoom, save and properties toggle.
-- Put related low-frequency commands in clearly labeled group flyouts or compact submenus **within their own group**, not behind a major category tab. This is a layout choice to review with the user; do not remove the commands from the inventory.
-- Keep the Properties inspector optional/collapsible so it does not permanently take canvas width.
-- Use a command search as a supplement, never as a substitute for visible command groups.
+Responsive rules:
+- Desktop: groups use an auto-fitting grid, with all cards visible in the same ribbon.
+- Tablet: groups wrap into additional rows; the ribbon is not height-capped.
+- Narrow mobile: the page can scroll vertically so the complete toolbar and a usable canvas area are both reachable.
 
-## 19. Completion gate for this blueprint
+## 19. Toolbar completion and approval gates
 
-The logical inventory is ready for user review when:
-1. Every command family in this document has a named home among the 15 groups.
-2. Every existing toolbar entry retains its exact current ID in the mapping.
-3. Menu-only actions are explicitly marked as such and are not misrepresented as toolbar tools.
-4. Missing toolbar commands are separated from later-phase items.
-5. No command is called working until its acceptance test has been run and recorded.
+The toolbar structure is implemented, but it is not yet visually approved. Completion requires:
+1. Browser preview at desktop and iPad/tablet widths.
+2. Confirm all 15 groups and all More menus are visible and reachable.
+3. Confirm search results open the correct command and report honest status.
+4. Confirm the drawing canvas remains usable at each target width.
+5. Check keyboard focus, menu dismissal and touch target behavior.
+6. Record actual screenshots and any remaining layout corrections.
 
-**Next implementation gate:** user approves the 15-group inventory and compact layout plan. Only then should the development branch's ribbon markup/CSS be consolidated. CAD geometry implementation remains paused until the toolbar layout is approved and browser-checked.
-
+Only after these toolbar checks and the user's visual approval should functional CAD command testing begin. No geometry command is to be described as complete until its acceptance tests pass. Do not merge or deploy to `main` without explicit user approval.
 
 ## 20. Toolbar implementation update — development branch
 
@@ -1028,3 +1033,15 @@ Static verification of the current development-branch source:
 The GitHub source has been updated and statically inspected, but this is **not yet browser-approved**. We still need to load the development branch in a browser or a temporary preview, check desktop and iPad/tablet widths, confirm the canvas remains usable, and test every visible button's dispatch. Do not merge or deploy to `main` until the user has reviewed the actual screenshots and explicitly approved.
 
 **Important:** adding a command entry to the ribbon does not implement the command's geometry, object model, persistence, or engineering calculations. The 162 planned entries are command placeholders; the 7 partial entries have only limited UI/handler behavior. Functional implementation and acceptance testing remain separate work. A static JavaScript syntax pass also succeeded for all 46 non-empty inline script blocks in the current HTML; this does not replace a browser/runtime test.
+
+
+## 21. Toolbar responsive finishing pass — 2026-12-07
+
+A follow-up CSS pass was committed to `moncad-v5-development` after reviewing the final cascade:
+- Removed the tablet-width ribbon height cap so wrapped groups are not clipped by the 38vh limit.
+- Preserved the all-groups grid and the two-column narrow-mobile layout.
+- Added a vertically scrollable narrow-mobile page with a defined canvas viewport, so toolbar content does not permanently consume the entire viewport.
+- Added visible focus outlines for keyboard navigation and clearer visual distinction for planned versus partial controls.
+- Kept dropdown menus scrollable and prevented their internal scroll from chaining to the page.
+
+This is source-level refinement only. Browser screenshots and runtime interaction checks are still required; no claim of visual approval is made.
