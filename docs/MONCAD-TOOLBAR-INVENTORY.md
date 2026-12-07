@@ -1148,3 +1148,10 @@ The development branch now contains a source-level header layout update:
 - Static source checks: emblem loader paths present in both pages; Base64 asset has valid character format and expected 5,608-character length; Start Designing links point to `editor.html`; responsive CSS present.
 - No browser screenshot, visual interaction, touch, or deployment verification has been performed. The live `main` branch remains unchanged.
 - Development branch: `moncad-v5-development`.
+
+## Editor header cleanup and source audit — 2026-12-07
+
+- Added a final CSS guard to keep the editor header emblem-only and prevent any legacy wordmark or Quick Access controls from appearing beside it; ribbon tabs retain the available horizontal space.
+- Corrected a duplicate HTML `id` shared by the workflow modal stylesheet and script. A fresh source scan now finds no duplicate IDs.
+- Static JavaScript compilation check was run against inline script blocks: 47 blocks were checked and one block (the drawing-sheet / SVG export script) returned a syntax error in the isolated compilation check. This has **not** been diagnosed or changed; it requires targeted review before claiming the editor is syntax-clean.
+- These are source-level checks only. No browser runtime, rendering, touch, or CAD geometry validation has been performed.
