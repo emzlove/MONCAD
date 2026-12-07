@@ -1045,3 +1045,19 @@ A follow-up CSS pass was committed to `moncad-v5-development` after reviewing th
 - Kept dropdown menus scrollable and prevented their internal scroll from chaining to the page.
 
 This is source-level refinement only. Browser screenshots and runtime interaction checks are still required; no claim of visual approval is made.
+
+
+## 22. Ribbon interaction and static validation update — 2026-12-07
+
+The ribbon initialization was reviewed after noting that `buildRibbon()` is invoked more than once in the current page. The outside-click and Escape-key dismissal handlers now bind once and query the current ribbon elements, avoiding stale references after a rebuild. The command heading also explains the visual status key for primary buttons.
+
+Latest static check against `editor.html` on `moncad-v5-development`:
+- 46 non-empty inline JavaScript blocks compiled successfully; 0 syntax errors.
+- 15 command groups and 206 command entries found.
+- 206 unique command IDs; 0 duplicates.
+- All eight File & Drawing quick-action IDs are present.
+- Tablet ribbon height cap removal, narrow-mobile vertical scrolling, focus styling, Escape handling and single dismissal binding are present in source.
+
+Latest editor content SHA: `fb3da49c73d8012322eab2f6bce94ff68fcdabfc`.
+
+**Limit:** these are source/static checks, not a live browser test. No screenshot, visual sign-off, or real-device touch test has been completed. The toolbar remains on the development branch and has not been deployed to `main`.
