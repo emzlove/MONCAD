@@ -1155,3 +1155,11 @@ The development branch now contains a source-level header layout update:
 - Corrected a duplicate HTML `id` shared by the workflow modal stylesheet and script. A fresh source scan now finds no duplicate IDs.
 - Static JavaScript compilation check was run against inline script blocks: 47 blocks were checked and one block (the drawing-sheet / SVG export script) returned a syntax error in the isolated compilation check. This has **not** been diagnosed or changed; it requires targeted review before claiming the editor is syntax-clean.
 - These are source-level checks only. No browser runtime, rendering, touch, or CAD geometry validation has been performed.
+
+## Drawing-sheet print export syntax repair — 2026-12-07
+
+- Investigated the previously flagged syntax error in the Drawing Sheets / SVG Export / Print Layout script.
+- Root cause: editor-header CSS and JavaScript had accidentally been inserted into the print-window HTML string at its first literal `</body>` occurrence. This broke the print-window HTML string and the surrounding JavaScript function.
+- Repaired the end of `moncadPrintDrawingSheet()`: the print HTML now closes with `</body></html>`, is written to the opened print window, and the document is closed before the status message is shown.
+- Re-ran static compilation of all inline JavaScript blocks in `editor.html`: 51 script blocks inspected; **zero syntax errors**.
+- This confirms JavaScript parse validity only. It does not yet prove that the print dialog, generated PDF, SVG geometry, page scaling, or title-block layout works correctly in a browser.
