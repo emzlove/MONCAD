@@ -703,6 +703,52 @@ body{display:flex;flex-direction:column}
  #ribbon .ribbon-panel .moncad-ribbon-group[data-group-name="Draw"] .rtools{grid-template-columns:repeat(4,minmax(34px,1fr))!important}
 }
 </style>
+<style id="moncad-full-autocad-top-ribbon-v6">
+/* Full AutoCAD-inspired command ribbon: every command group stays visible together. */
+#moncadMainTabs,.moncad-ribbon-tabbar{display:none!important;height:0!important;min-height:0!important;overflow:hidden!important}
+#ribbon.ribbon{display:block!important;flex:0 0 auto!important;width:100%!important;height:auto!important;max-height:none!important;min-height:0!important;overflow:visible!important;padding:0!important;background:#202b39!important}
+#ribbon .ribbon-panel.monad-all-tools-panel,
+#ribbon .ribbon-panel.moncad-all-tools-panel{
+ display:flex!important;flex-flow:row wrap!important;align-items:stretch!important;justify-content:flex-start!important;
+ width:100%!important;height:auto!important;min-height:0!important;max-height:none!important;overflow:visible!important;
+ gap:0!important;padding:3px 5px 2px!important;box-sizing:border-box!important;
+}
+#ribbon .ribbon-panel .moncad-ribbon-group,
+#ribbon .ribbon-panel .moncad-ribbon-group[hidden]{
+ display:flex!important;visibility:visible!important;flex:0 0 auto!important;flex-direction:column!important;
+ align-items:stretch!important;justify-content:space-between!important;min-width:0!important;max-width:none!important;
+ width:auto!important;height:auto!important;min-height:68px!important;max-height:none!important;
+ margin:0!important;padding:1px 5px 2px!important;border-right:1px solid #536176!important;box-sizing:border-box!important;
+}
+#ribbon .ribbon-panel .moncad-ribbon-group .rtools{
+ display:grid!important;grid-template-columns:repeat(3,minmax(31px,1fr))!important;
+ grid-auto-rows:29px!important;gap:1px!important;width:max-content!important;max-width:100%!important;
+ align-content:start!important;overflow:visible!important;
+}
+#ribbon .ribbon-panel .moncad-ribbon-group[data-group-name="Draw"] .rtools{grid-template-columns:repeat(7,minmax(31px,1fr))!important}
+#ribbon .ribbon-panel .rtool{
+ display:flex!important;flex-direction:column!important;align-items:center!important;justify-content:center!important;
+ width:36px!important;min-width:31px!important;height:29px!important;min-height:29px!important;
+ padding:0!important;margin:0!important;gap:0!important;border-radius:2px!important;
+ font-size:7px!important;line-height:8px!important;white-space:nowrap!important;overflow:hidden!important;
+}
+#ribbon .ribbon-panel .rtool .ico{display:block!important;font-size:13px!important;line-height:14px!important}
+#ribbon .ribbon-panel .rtool .tool-caption{display:block!important;max-width:100%!important;overflow:hidden!important;text-overflow:ellipsis!important;font-size:6.5px!important;line-height:8px!important}
+#ribbon .ribbon-panel .rlabel{display:block!important;margin:2px 0 0!important;padding-top:2px!important;border-top:1px solid #405168!important;font-size:7px!important;line-height:8px!important;text-align:center!important;white-space:nowrap!important}
+#rightpanel{display:none!important}
+#rightpanel[style*="display: flex"]{display:none!important}
+@media(max-width:1100px){
+ #ribbon .ribbon-panel .moncad-ribbon-group{padding-left:3px!important;padding-right:3px!important}
+ #ribbon .ribbon-panel .rtool{width:32px!important;min-width:29px!important}
+ #ribbon .ribbon-panel .moncad-ribbon-group[data-group-name="Draw"] .rtools{grid-template-columns:repeat(4,minmax(29px,1fr))!important}
+}
+@media(max-width:700px){
+ #ribbon .ribbon-panel .moncad-ribbon-group{min-height:60px!important}
+ #ribbon .ribbon-panel .moncad-ribbon-group .rtools{grid-template-columns:repeat(2,minmax(28px,1fr))!important}
+ #ribbon .ribbon-panel .moncad-ribbon-group[data-group-name="Draw"] .rtools{grid-template-columns:repeat(4,minmax(28px,1fr))!important}
+ #ribbon .ribbon-panel .rtool{width:30px!important;min-width:28px!important;height:27px!important;min-height:27px!important}
+}
+</style>
 </head>
 
 <body>
@@ -1046,8 +1092,10 @@ function buildRibbon() {
       button.setAttribute("aria-selected", String(selected));
       button.tabIndex = selected ? 0 : -1;
     });
+    /* MONCAD full-time CAD ribbon: never hide commands behind category tabs. */
     groupPanels.forEach(item => {
-      item.hidden = !tab.groups.includes(item.dataset.groupName);
+      item.hidden = false;
+      item.removeAttribute("hidden");
     });
     panel.dataset.activeMainTab = name;
   }
@@ -2089,8 +2137,8 @@ setTimeout(function () { var firstRibbonTab = document.querySelector("#ribbon .r
 buildLeftbar();
 const initialPropertiesPanel = document.getElementById("rightpanel");
 if (initialPropertiesPanel) {
-  initialPropertiesPanel.dataset.open = "true";
-  initialPropertiesPanel.style.display = "flex";
+  initialPropertiesPanel.dataset.open = "false";
+  initialPropertiesPanel.style.display = "none";
 }
 const initialLeftbar = document.getElementById("leftbar");
 if (initialLeftbar) initialLeftbar.style.display = "none";
