@@ -1156,14 +1156,19 @@ function buildRibbon() {
   ribbon.replaceChildren();
 
   const tabs = [
-    {id:"HOME",label:"Home",groups:["Draw","Modify","Selection & Layers"]},
+    {id:"HOME",label:"Home",groups:["Architecture Objects","Draw","Modify","Selection & Layers","Spaces & Structure","Sections, Elevations & Details","Annotation & Dimensions"]},
     {id:"INSERT",label:"Insert",groups:["Blocks & Components","References & Project"]},
     {id:"ANNOTATE",label:"Annotate",groups:["Annotation & Dimensions"]},
+    {id:"RENDER",label:"Render",groups:["3D Modelling & Visualisation"]},
     {id:"PARAMETRIC",label:"Parametric",groups:["Parametric & Constraints"]},
-    {id:"VIEW",label:"View",groups:["3D Modelling & Visualisation"]},
-    {id:"MANAGE",label:"Manage",groups:["Measurement & Engineering","Collaboration & Utilities"]},
+    {id:"VIEW",label:"View",groups:["Measurement & Engineering"]},
+    {id:"MANAGE",label:"Manage",groups:["Collaboration & Utilities"]},
     {id:"OUTPUT",label:"Output",groups:["Layout, Print & Publish"]},
-    {id:"ARCHITECTURE",label:"Architecture",groups:["Architecture Objects","Spaces & Structure","Sections, Elevations & Details"]}
+    {id:"ADDINS",label:"Add-ins",groups:[]},
+    {id:"COLLABORATE",label:"Collaborate",groups:["Collaboration & Utilities"]},
+    {id:"VISION",label:"Vision Tools",groups:["3D Modelling & Visualisation"]},
+    {id:"EXPRESS",label:"Express Tools",groups:[]},
+    {id:"FEATURED",label:"Featured Apps",groups:[]}
   ];
   const searchRow = document.createElement("div");
   searchRow.className = "ribbon-search-row";
@@ -1293,7 +1298,7 @@ function buildRibbon() {
     }
     const caption = document.createElement("div");
     caption.className = "rlabel";
-    caption.textContent = group.name;
+    caption.textContent = group.name === "Architecture Objects" ? "Build" : group.name;
     section.append(tools,caption);
     return section;
   }
@@ -1311,10 +1316,10 @@ function buildRibbon() {
       const group = toolGroups.find(item => item.name === name);
       if (group) panel.appendChild(renderGroup(group));
     });
-    const isArchitecture = tab.id === "ARCHITECTURE";
-    smartBuilder.hidden = !isArchitecture;
+    const isHome = tab.id === "HOME";
+    smartBuilder.hidden = !isHome;
     ribbon.dataset.activeTab = tab.id;
-    if (isArchitecture) panel.insertAdjacentElement("afterend",smartBuilder);
+    if (isHome) panel.insertAdjacentElement("afterend",smartBuilder);
   }
 
   tabs.forEach((tab,index) => {
@@ -1357,7 +1362,7 @@ function buildRibbon() {
       result.addEventListener("click",() => {
         searchResults.classList.remove("open");
         searchInput.value = "";
-        if (match.group.name === "Smart Builder") selectTab("ARCHITECTURE");
+        if (match.group.name === "Smart Builder" || match.group.name === "Architecture Objects") selectTab("HOME");
         else {
           const targetTab = tabs.find(tab => tab.groups.includes(match.group.name));
           if (targetTab) selectTab(targetTab.id);
