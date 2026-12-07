@@ -529,16 +529,16 @@ The current `toolGroups` array was read directly from `editor.html` on `moncad-v
 ### 13.1 Corrected static counts
 
 - Total entries: **59**.
-- Generic planned-command placeholders: **18**.
+- Generic planned-command placeholders: **17**.
 - Planned-prefix entries with a basic handler/UI action: **6** (Layers, Grid Snap, Properties, Zoom In, Zoom Out, Fit Drawing, and Style Manager are actually **7** entries; count corrected to **7**).
 - Non-`planned-*` IDs: **35**.
 - Entries that require functional testing: **41** (35 non-placeholder IDs + 6 basic-handler entries). The line above enumerates seven basic-handler entries; therefore the correct verification total is **42** (35 + 7). No entry is currently labelled Working — tested by this static source audit.
 
-**Important correction to the earlier summary:** 24 entries have a `planned-*` ID prefix, but only 18 currently fall through to the generic "planned for a future stage" message. Seven `planned-*` entries have specific handlers. This means the earlier 24-placeholder count was an overstatement of true generic placeholders. The table above is the more precise classification.
+**Important correction to the earlier summary:** 24 entries have a `planned-*` ID prefix, but only 17 currently fall through to the generic "planned for a future stage" message. Seven `planned-*` entries have specific handlers. This means the earlier 24-placeholder count was an overstatement of true generic placeholders. The table above is the more precise classification.
 
 ### 13.2 Generic placeholder behavior
 
-For the 18 generic planned IDs, `activateTool()` reaches the `tool.startsWith("planned-")` fallback and displays a future-development message. They are visible toolbar entries, but not implemented command workflows.
+For the 17 generic planned IDs, `activateTool()` reaches the `tool.startsWith("planned-")` fallback and displays a future-development message. They are visible toolbar entries, but not implemented command workflows.
 
 ### 13.3 Basic handler does not equal engineering completion
 
