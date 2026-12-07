@@ -766,3 +766,237 @@ This is the first one-to-one command mapping against the current toolbar. Status
 - "Partial" means MONCAD has a related feature, but it is not a full equivalent of the reference command family.
 - "Present — needs verification" means a corresponding button and dispatch path exist, but geometry correctness, precision, persistence, undo/redo, touch interaction, and error handling have not been certified.
 - The command list is representative and will be expanded in later passes for full command-reference coverage, including Express Tools and less-common specialist commands.
+
+
+## 17. Complete proposed toolbar command map — 15 groups
+
+This section is the working command-placement blueprint. It deliberately separates (a) an entry visible in the current toolbar, (b) a menu/workflow elsewhere in the editor, and (c) a command family not yet identified in the inspected source. "Missing" here means **not identified in the current toolbar inventory**; it does not prove that no code or partial workflow exists elsewhere in the application.
+
+Status key used in this map:
+- **Present — needs verification:** a matching current toolbar entry exists, but it has not passed a recorded browser test.
+- **Present elsewhere — needs verification:** a menu or other editor workflow is visible in source, but it is not a toolbar command and is not certified.
+- **Partial / needs verification:** only a narrower or simplified version is identified.
+- **Placeholder:** a toolbar entry exists but currently routes to generic planned/future behavior.
+- **Missing from toolbar:** no matching toolbar entry identified in the current source.
+- **Later phase:** intentionally deferred until the core 2D/architecture workflow is stable.
+
+### Group 1 — File & Drawing
+| Command / action | Current mapping | Status / note |
+|---|---|---|
+| New project/drawing | File menu: New Project | Present elsewhere — needs verification |
+| Open/import MONCAD drawing | File menu: Open / Import MONCAD Drawing | Present elsewhere — needs verification |
+| Edit existing drawing | File menu: Edit Existing Drawing | Present elsewhere — needs verification |
+| Save / Save As | File menu: Save Project, Save As Project; header save action | Present elsewhere — needs verification |
+| Export project file | File menu: Export Project File | Present elsewhere — needs verification |
+| Rename / duplicate / manage projects | File menu entries | Present elsewhere — needs verification |
+| Version history / recover work | File menu entries | Present elsewhere — needs verification |
+| Export drawing PNG / print | File menu entries | Present elsewhere — needs verification |
+| Close drawing / drawing tabs / multiple open drawings | No equivalent confirmed in inspected toolbar/menu list | Missing from toolbar; verify broader app |
+| Audit / Purge / drawing diagnostics | No dedicated command identified | Missing from toolbar |
+| Drawing units / precision / limits / templates / drawing properties | No dedicated command identified | Missing from toolbar |
+| DWG/DXF and other interchange-format import/export matrix | Import/export labels exist, supported formats not established | Partial / needs verification |
+
+### Group 2 — Draw
+| Command | Current mapping | Status / note |
+|---|---|---|
+| Line | Line — `line` | Present — needs verification |
+| Rectangle | Rectangle — `rectangle` | Present — needs verification |
+| Circle | Circle — `circle` | Present — needs verification |
+| Arc | Arc — `advanced-arc` | Present — needs verification |
+| Curve | Curve — `curve` | Present — needs verification; not assumed to equal a full spline tool |
+| Polygon | Polygon — `advanced-polygon` | Present — needs verification |
+| Double line | Double Line — `double-line` | Present — needs verification; compare with MLINE behavior |
+| Polyline / 3D polyline | No dedicated entry identified | Missing from toolbar |
+| Ellipse / spline | No dedicated equivalent identified | Missing from toolbar |
+| Construction line / ray / point / donut / helix | No dedicated entries identified | Missing from toolbar |
+| Boundary / region | No dedicated entries identified | Missing from toolbar |
+| Hatch / gradient / revision cloud | No dedicated entries identified | Missing from toolbar |
+| Sketch/freehand | No dedicated entry identified | Later phase / scope decision |
+
+### Group 3 — Modify
+| Command | Current mapping | Status / note |
+|---|---|---|
+| Move | Move — `move` | Present — needs verification |
+| Copy | Copy — `copy` | Present — needs verification |
+| Rotate | Rotate — `rotate` | Present — needs verification |
+| Scale | Resize — `resize` | Partial / needs verification; percentage resize is not assumed to equal full CAD SCALE |
+| Stretch | No dedicated entry identified | Missing from toolbar |
+| Mirror | Mirror — `mirror` | Present — needs verification |
+| Offset | Offset — `geometry-offset` | Present — needs verification |
+| Trim | Trim — `geometry-trim` | Present — needs verification; true geometric trimming is not certified |
+| Extend | Extend — `geometry-extend` | Present — needs verification; true geometric extension is not certified |
+| Fillet / Chamfer | `geometry-fillet` / `geometry-chamfer` | Present — needs verification |
+| Array (rectangular / polar / path) | No dedicated entry identified | Missing from toolbar |
+| Break / Join / Explode | No dedicated entries identified | Missing from toolbar |
+| Lengthen / Align / Reverse / PEDIT | No dedicated entries identified | Missing from toolbar |
+| Erase/Delete | Delete — `delete` | Present — needs verification |
+
+### Group 4 — Selection & Layers
+| Command | Current mapping | Status / note |
+|---|---|---|
+| Basic select | Select — `select` | Present — needs verification |
+| Selection modes / groups | Selection / Groups — `planned-selection` | Placeholder |
+| Window / crossing / fence / lasso selection | No individual modes certified | Missing / needs verification |
+| Quick Select / filters / select similar / cycling | No dedicated entries identified | Missing from toolbar |
+| Group / ungroup / isolate / hide / end isolation | Not established by the single placeholder | Missing / needs verification |
+| Clipboard copy/cut/paste | Clipboard — `planned-clipboard`; Edit menu has Copy label | Placeholder / menu copy path needs verification |
+| Layer manager | Layer Manager — `planned-layers` | Partial handler/UI; layer CRUD, states and persistence not certified |
+| Layer on/off, freeze/thaw, lock/unlock, isolate, states | Not individually identified | Missing / needs verification |
+| Object properties | Element Properties — `planned-properties` | Partial inspector UI; full editable properties and geometry sync not certified |
+| Match Properties / Quick Properties | No dedicated entries identified | Missing from toolbar |
+| Grid snap | Grid Snap — `planned-snap` | Partial toggle only; not a complete object-snap system |
+| Endpoint/midpoint/center/intersection/perpendicular/tangent snaps | No complete snap suite identified | Missing from toolbar |
+| Ortho / Polar / tracking / dynamic input / coordinate entry | No dedicated controls identified | Missing from toolbar |
+
+### Group 5 — Annotation & Dimensions
+| Command | Current mapping | Status / note |
+|---|---|---|
+| Horizontal dimension | Horizontal — `dim-horizontal` | Present — needs verification |
+| Vertical dimension | Vertical — `dim-vertical` | Present — needs verification |
+| Aligned dimension | Aligned — `dim-aligned` | Present — needs verification |
+| Auto 4 Sides | Auto 4 Sides — `auto-dimension` | Present — needs verification |
+| Text / multiline text | Text / Notes — `planned-annotation` | Placeholder |
+| Text styles / fields / spell check / find-replace | No dedicated entries identified | Missing from toolbar |
+| Leader / multileader and styles | No dedicated entries identified | Missing from toolbar |
+| Tables / table styles | No dedicated entries identified | Missing from toolbar |
+| Angular / radius / diameter / arc length / ordinate dimensions | No dedicated entries identified | Missing from toolbar |
+| Baseline / continued / jogged dimensions | No dedicated entries identified | Missing from toolbar |
+| Dimension styles, tolerances, reassociation and editing | No dedicated entries identified | Missing from toolbar |
+
+### Group 6 — Blocks & Components
+| Command | Current mapping | Status / note |
+|---|---|---|
+| Block/component manager or insert | Blocks / Components — `planned-blocks` | Placeholder |
+| Furniture library | Furniture Library — `furniture` | Present — needs verification |
+| Bedroom / Dining / Kitchen component shortcuts | `bedroom`, `dining`, `kitchen` | Present — needs verification |
+| Create block / redefine / edit block | No complete workflow established | Missing / needs verification |
+| Write block / export block | No dedicated entry identified | Missing from toolbar |
+| Attributes / attribute definition / edit / extraction | No dedicated entries identified | Missing from toolbar |
+| Dynamic blocks / parameters / actions | No dedicated entries identified | Later phase |
+| Searchable managed symbol/content catalog | Furniture shortcuts exist; full catalog governance not established | Partial / needs verification |
+
+### Group 7 — Architecture Objects
+| Command | Current mapping | Status / note |
+|---|---|---|
+| Wall | Wall — `wall` | Present — needs verification |
+| Door | Door — `door` | Present — needs verification |
+| Window | Window — `window` | Present — needs verification |
+| Curtain wall / curtain wall unit | No dedicated entry identified | Missing from toolbar |
+| Door/window assembly / opening | No dedicated entries identified | Missing from toolbar |
+| Slab / slab style | No dedicated entry identified | Missing from toolbar |
+| Roof / roof slab | No dedicated entry identified | Missing from toolbar |
+| Ceiling / ceiling grid | No dedicated entry identified | Missing from toolbar |
+| Wall, door and window styles; object relationships and cleanup | Not established by visible basic tools | Missing / needs verification |
+
+### Group 8 — Spaces & Structure
+| Command | Current mapping | Status / note |
+|---|---|---|
+| Room | Room — `room` | Present — needs verification |
+| Stairs | Stairs — `stairs` | Present — needs verification |
+| Column | Column — `column` | Present — needs verification |
+| Space object / space style / boundaries | Room is not assumed to equal full AEC Space behavior | Partial / missing advanced space workflow |
+| Space evaluation / area data / display themes | No dedicated entries identified | Missing from toolbar |
+| Railings / stair towers | No dedicated entries identified | Missing from toolbar |
+| Structural members / framing | No dedicated entries identified | Missing from toolbar |
+| Column grids / structural grids | No dedicated entries identified | Missing from toolbar |
+| Mass elements / mass groups | No dedicated entries identified | Later phase |
+
+### Group 9 — Sections, Elevations & Details
+| Command | Current mapping | Status / note |
+|---|---|---|
+| Section generation / section callout | No dedicated entry identified | Missing from toolbar |
+| Elevation generation / elevation callout | No dedicated entry identified | Missing from toolbar |
+| Detail views / detail components / detail manager | No dedicated entries identified | Missing from toolbar |
+| Keynotes / keynote legends / detail legends | No dedicated entries identified | Missing from toolbar |
+| AEC dimensions / architectural annotations | Only basic horizontal, vertical and aligned dimensions identified | Partial |
+| Tags / title marks / drawing annotation objects | No dedicated entries identified | Missing from toolbar |
+
+### Group 10 — 3D Modelling & Visualisation
+| Command | Current mapping | Status / note |
+|---|---|---|
+| 3D Preview | 3D Preview — `view3D` | Present — needs verification |
+| Modeling Tools | Modeling Tools — `planned-modeling` | Placeholder |
+| Primitive solids (box, cylinder, sphere, cone, wedge, torus) | No individual tools identified | Missing from toolbar |
+| Extrude / Presspull / Revolve / Sweep / Loft | No dedicated entries identified | Missing from toolbar |
+| Union / Subtract / Intersect | No dedicated entries identified | Missing from toolbar |
+| Slice / Section / Shell / Thicken / solid edit | No dedicated entries identified | Missing from toolbar |
+| Surface / mesh modeling | No dedicated entries identified | Later phase |
+| Visual styles | Visual Styles — `planned-visual-styles` | Placeholder |
+| Materials / textures / mapping | Architecture menu includes Materials; full material system not established | Partial / needs verification |
+| Lights / cameras / render | Lighting / Render — `planned-render` | Placeholder |
+
+### Group 11 — Parametric & Constraints
+| Command | Current mapping | Status / note |
+|---|---|---|
+| Constraints entry | Constraints — `planned-constraints` | Placeholder |
+| Geometric constraints (coincident, parallel, perpendicular, tangent, etc.) | No individual tools identified | Missing from toolbar |
+| Dimensional constraints / parameter manager | No dedicated entries identified | Missing from toolbar |
+| Constraint settings / infer constraints / edit constraints | No dedicated entries identified | Missing from toolbar |
+| Parametric layout curves / grids / anchors | No dedicated entries identified | Missing from toolbar; Architecture-specific scope |
+
+### Group 12 — References & Project
+| Command | Current mapping | Status / note |
+|---|---|---|
+| Reference manager | Reference Manager — `planned-references` | Placeholder |
+| Attach/detach/reload/unload references | No dedicated entries identified | Missing from toolbar |
+| DWG references / image references / PDF underlays | No dedicated entries identified | Missing from toolbar |
+| Clip / adjust references / path status | No dedicated entries identified | Missing from toolbar |
+| Project manager | Project Manager — `planned-project-manager` | Placeholder |
+| Project Navigator / constructs / levels / divisions | No dedicated entries identified | Missing from toolbar |
+| Project standards / coordination | No dedicated entries identified | Later phase |
+
+### Group 13 — Measurement & Engineering
+| Command | Current mapping | Status / note |
+|---|---|---|
+| Measure / Inquiry | Measure / Inquiry — `planned-inquiry` | Placeholder |
+| Distance / area / radius / angle | No dedicated verified command identified | Missing from toolbar |
+| Point ID / coordinate inspection / entity list | No dedicated entries identified | Missing from toolbar |
+| Quick Measure / measure geometry | No dedicated entries identified | Missing from toolbar |
+| Mass properties | No dedicated entry identified | Missing from toolbar |
+| Room/space area evaluation | Room exists; full evaluated area workflow not established | Partial |
+| Engineering diagnostics / quantity inquiry | No dedicated entries identified | Later phase; define validated calculations first |
+
+### Group 14 — Layout, Print & Publish
+| Command | Current mapping | Status / note |
+|---|---|---|
+| Layout / Sheets | Layout / Sheets — `planned-layout` | Placeholder |
+| Publish / Export | Publish / Export — `planned-output` | Placeholder |
+| Print drawing | File menu: Print Drawing | Present elsewhere — needs verification |
+| Export drawing PNG | File menu: Export Drawing PNG | Present elsewhere — needs verification |
+| Model/layout tabs / paper space / viewports | No dedicated entries identified | Missing from toolbar |
+| Page setup / plot styles / print preview | No dedicated entries identified | Missing from toolbar |
+| PDF export / vector output / batch publish | General export labels exist; exact formats/workflow not established | Partial / needs verification |
+| Sheet sets / drawing package management | No dedicated entries identified | Missing from toolbar |
+
+### Group 15 — Collaboration & Utilities
+| Command | Current mapping | Status / note |
+|---|---|---|
+| Collaboration | Collaboration — `planned-collaboration` | Placeholder |
+| Drawing compare / revision compare | No dedicated entry identified | Missing from toolbar |
+| Markup / review / shared view | No dedicated entries identified | Missing from toolbar |
+| Version history | File menu: Version History | Present elsewhere — needs verification |
+| Data links / external data | No dedicated entries identified | Later phase |
+| Cleanup / audit / purge utilities | No dedicated entries identified | Missing from toolbar |
+| Express Tools | Express Tools — `planned-express` | Placeholder |
+| Command search | Search field exists in ribbon source | Present — needs browser verification; search currently indexes visible toolbar entries only |
+
+## 18. Layout inventory implications
+
+The 15 groups are the **complete logical command organization**, not a promise that all commands should be rendered as 15 equally wide boxes on one desktop row. The visual implementation must preserve the agreed "all major groups visible together" rule while using compact icon clusters, grouped subcommands and a deliberate responsive layout. Before implementation, prepare a group-by-group width/priority plan and test the desktop viewport; on tablet, allow multiple ribbon rows. Do not solve crowding by silently hiding groups behind tabs or horizontal scrolling.
+
+Recommended compact group contents:
+- Keep high-frequency commands directly visible: selection, line, rectangle, circle, common modify tools, snaps, dimensions, wall/door/window/room, pan/zoom, save and properties toggle.
+- Put related low-frequency commands in clearly labeled group flyouts or compact submenus **within their own group**, not behind a major category tab. This is a layout choice to review with the user; do not remove the commands from the inventory.
+- Keep the Properties inspector optional/collapsible so it does not permanently take canvas width.
+- Use a command search as a supplement, never as a substitute for visible command groups.
+
+## 19. Completion gate for this blueprint
+
+The logical inventory is ready for user review when:
+1. Every command family in this document has a named home among the 15 groups.
+2. Every existing toolbar entry retains its exact current ID in the mapping.
+3. Menu-only actions are explicitly marked as such and are not misrepresented as toolbar tools.
+4. Missing toolbar commands are separated from later-phase items.
+5. No command is called working until its acceptance test has been run and recorded.
+
+**Next implementation gate:** user approves the 15-group inventory and compact layout plan. Only then should the development branch's ribbon markup/CSS be consolidated. CAD geometry implementation remains paused until the toolbar layout is approved and browser-checked.
