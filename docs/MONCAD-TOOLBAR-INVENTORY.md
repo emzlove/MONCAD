@@ -1136,3 +1136,15 @@ The development branch now contains a source-level header layout update:
 - Responsive header sizing and horizontal ribbon-tab scrolling were added for smaller screens.
 - This is a source-level implementation only. The branch has not yet been visually tested in a browser, and the welcome/landing screen has not yet been rebuilt around the complete logo and villa reference artwork.
 - Development branch: `moncad-v5-development`. The live `main` branch was not changed.
+
+## MONCAD welcome-page redesign — 2026-12-07
+
+- Replaced the previous generic studio-card landing page with a responsive navy-and-gold welcome page based on the user's supplied MONCAD workspace reference.
+- Added a compact brand header with the official gold architectural M emblem, MONCAD wordmark and architectural platform descriptor.
+- Added a blueprint-styled hero area, architectural villa illustration, clear Start Designing links to `editor.html`, and a six-item feature strip (2D & 3D Design, Architectural Tools, Fashion Studio, Collaboration, Cloud Access, Cross-Platform).
+- Added Architecture and Fashion studio information below the hero. Fashion is explicitly marked in development.
+- The exact uploaded emblem image was added as `assets/moncad-official-emblem.webp.b64` and loaded by the welcome page and editor header. The complete full-width logo artwork is not yet installed as a separate page asset; the landing page currently renders the emblem with editable wordmark/tagline text.
+- The editor header continues to show the emblem only, with no MONCAD wordmark, as requested.
+- Static source checks: emblem loader paths present in both pages; Base64 asset has valid character format and expected 5,608-character length; Start Designing links point to `editor.html`; responsive CSS present.
+- No browser screenshot, visual interaction, touch, or deployment verification has been performed. The live `main` branch remains unchanged.
+- Development branch: `moncad-v5-development`.
