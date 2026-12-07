@@ -1156,17 +1156,17 @@ function buildRibbon() {
   ribbon.replaceChildren();
 
   const tabs = [
-    {id:"HOME",label:"Home",groups:["Architecture Objects","Draw","Modify","Selection & Layers","Spaces & Structure","Sections, Elevations & Details","Annotation & Dimensions"]},
+    {id:"HOME",label:"Home",groups:["Architecture Objects","Draw","Modify","Selection & Layers","Annotation & Dimensions","Measurement & Engineering","Spaces & Structure","Sections, Elevations & Details"]},
     {id:"INSERT",label:"Insert",groups:["Blocks & Components","References & Project"]},
     {id:"ANNOTATE",label:"Annotate",groups:["Annotation & Dimensions"]},
     {id:"RENDER",label:"Render",groups:["3D Modelling & Visualisation"]},
     {id:"PARAMETRIC",label:"Parametric",groups:["Parametric & Constraints"]},
-    {id:"VIEW",label:"View",groups:["Measurement & Engineering"]},
-    {id:"MANAGE",label:"Manage",groups:["Collaboration & Utilities"]},
+    {id:"VIEW",label:"View",groups:[]},
+    {id:"MANAGE",label:"Manage",groups:[]},
     {id:"OUTPUT",label:"Output",groups:["Layout, Print & Publish"]},
     {id:"ADDINS",label:"Add-ins",groups:[]},
     {id:"COLLABORATE",label:"Collaborate",groups:["Collaboration & Utilities"]},
-    {id:"VISION",label:"Vision Tools",groups:["3D Modelling & Visualisation"]},
+    {id:"VISION",label:"Vision Tools",groups:[]},
     {id:"EXPRESS",label:"Express Tools",groups:[]},
     {id:"FEATURED",label:"Featured Apps",groups:[]}
   ];
@@ -1316,6 +1316,12 @@ function buildRibbon() {
       const group = toolGroups.find(item => item.name === name);
       if (group) panel.appendChild(renderGroup(group));
     });
+    if (!tab.groups.length) {
+      const placeholder = document.createElement("div");
+      placeholder.className = "ribbon-empty-panel";
+      placeholder.textContent = "MONCAD tools for this workspace tab will be added here.";
+      panel.appendChild(placeholder);
+    }
     const isHome = tab.id === "HOME";
     smartBuilder.hidden = !isHome;
     ribbon.dataset.activeTab = tab.id;
@@ -29025,6 +29031,7 @@ body{display:flex!important;flex-direction:column!important;background:#111a26!i
  #ribbon .moncad-smart-builder-title{flex-basis:auto!important}
  #ribbon .moncad-smart-builder-tools{width:100%!important}
 }
+#ribbon .ribbon-empty-panel{display:flex!important;flex:1 1 auto!important;align-items:center!important;justify-content:center!important;min-width:220px!important;color:#aebdce!important;font-size:10px!important;font-style:italic!important}
 </style>
 </body>
 </html>
