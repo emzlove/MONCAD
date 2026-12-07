@@ -458,3 +458,140 @@ The current static review identified these 24 planned/stub entries (labels are n
 24. Publish / Export
 
 These are counted as **Placeholder**, not as working tools. The other 35 toolbar entries are **Present — needs verification** until their handlers and drawing behavior are individually tested. This label count is a static source review and should be reconciled against exact IDs during the next mapping pass.
+
+
+## 13. Exact current toolbar ID mapping (source inspection)
+
+The current `toolGroups` array was read directly from `editor.html` on `moncad-v5-development`. The following table lists every button tuple in that array. "Needs verification" means a non-placeholder dispatch path exists, but the command has not yet passed a recorded browser acceptance test.
+
+| Group | Button label | Tool ID | Static source status |
+|---|---|---|---|
+| Draw | Line | `line` | Present — needs verification |
+| Draw | Rectangle | `rectangle` | Present — needs verification |
+| Draw | Circle | `circle` | Present — needs verification |
+| Draw | Arc | `advanced-arc` | Present — needs verification |
+| Draw | Curve | `curve` | Present — needs verification |
+| Draw | Polygon | `advanced-polygon` | Present — needs verification |
+| Draw | Double Line | `double-line` | Present — needs verification |
+| Draw | Wall | `wall` | Present — needs verification |
+| Draw | Room | `room` | Present — needs verification |
+| Draw | Door | `door` | Present — needs verification |
+| Draw | Window | `window` | Present — needs verification |
+| Draw | Stairs | `stairs` | Present — needs verification |
+| Draw | Column | `column` | Present — needs verification |
+| Draw | Select | `select` | Present — needs verification |
+| Modify | Move | `move` | Present — needs verification |
+| Modify | Rotate | `rotate` | Present — needs verification |
+| Modify | Copy | `copy` | Present — needs verification |
+| Modify | Resize | `resize` | Present — needs verification |
+| Modify | Mirror | `mirror` | Present — needs verification |
+| Modify | Delete | `delete` | Present — needs verification |
+| Advanced Modify | Trim | `geometry-trim` | Present — needs verification |
+| Advanced Modify | Extend | `geometry-extend` | Present — needs verification |
+| Advanced Modify | Offset | `geometry-offset` | Present — needs verification |
+| Advanced Modify | Fillet | `geometry-fillet` | Present — needs verification |
+| Advanced Modify | Chamfer | `geometry-chamfer` | Present — needs verification |
+| Selection & Groups | Selection / Groups | `planned-selection` | Placeholder — generic planned-command fallback |
+| Clipboard | Clipboard | `planned-clipboard` | Placeholder — generic planned-command fallback |
+| Layers | Layer Manager | `planned-layers` | Present — needs verification; opens/builds a layer-manager UI, not yet certified as a complete layer system |
+| Object Snap | Grid Snap | `planned-snap` | Present — needs verification; toggles a snap flag, not a complete object-snap suite |
+| Properties | Element Properties | `planned-properties` | Present — needs verification; opens inspector UI, not yet certified for all object properties |
+| Dimensions | Horizontal | `dim-horizontal` | Present — needs verification |
+| Dimensions | Vertical | `dim-vertical` | Present — needs verification |
+| Dimensions | Aligned | `dim-aligned` | Present — needs verification |
+| Dimensions | Auto 4 Sides | `auto-dimension` | Present — needs verification |
+| Annotation & Text | Text / Notes | `planned-annotation` | Placeholder — generic planned-command fallback |
+| Constraints & Parameters | Constraints | `planned-constraints` | Placeholder — generic planned-command fallback |
+| Blocks & Components | Blocks / Components | `planned-blocks` | Placeholder — generic planned-command fallback |
+| Blocks & Components | Furniture Library | `furniture` | Present — needs verification |
+| Blocks & Components | Bedroom | `bedroom` | Present — needs verification |
+| Blocks & Components | Dining | `dining` | Present — needs verification |
+| Blocks & Components | Kitchen | `kitchen` | Present — needs verification |
+| References | Reference Manager | `planned-references` | Placeholder — generic planned-command fallback |
+| 3D Modeling | 3D Preview | `view3D` | Present — needs verification |
+| Modeling | Modeling Tools | `planned-modeling` | Placeholder — generic planned-command fallback |
+| Navigation & View | Pan View | `pan` | Present — needs verification |
+| Navigation & View | Zoom In | `planned-zoom-in` | Present — needs verification; zoom handler exists |
+| Navigation & View | Zoom Out | `planned-zoom-out` | Present — needs verification; zoom handler exists |
+| Navigation & View | Fit Drawing | `planned-fit` | Present — needs verification; fit-to-drawing handler exists |
+| Orbit | Orbit View | `planned-orbit` | Placeholder — generic planned-command fallback |
+| Visual Styles | Visual Styles | `planned-visual-styles` | Placeholder — generic planned-command fallback |
+| Lights & Render | Lighting / Render | `planned-render` | Placeholder — generic planned-command fallback |
+| UCS | Coordinate System | `planned-ucs` | Placeholder — generic planned-command fallback |
+| Styles | Style Manager | `planned-styles` | Present — needs verification; opens/builds style-manager UI, not yet certified as a complete style system |
+| Utilities | Measure / Inquiry | `planned-inquiry` | Placeholder — generic planned-command fallback |
+| Express Tools | Express Tools | `planned-express` | Placeholder — generic planned-command fallback |
+| Project Management | Project Manager | `planned-project-manager` | Placeholder — generic planned-command fallback |
+| Collaboration | Collaboration | `planned-collaboration` | Placeholder — generic planned-command fallback |
+| Layout & Sheets | Layout / Sheets | `planned-layout` | Placeholder — generic planned-command fallback |
+| Output & Publishing | Publish / Export | `planned-output` | Placeholder — generic planned-command fallback |
+
+### 13.1 Corrected static counts
+
+- Total entries: **59**.
+- Generic planned-command placeholders: **18**.
+- Planned-prefix entries with a basic handler/UI action: **6** (Layers, Grid Snap, Properties, Zoom In, Zoom Out, Fit Drawing, and Style Manager are actually **7** entries; count corrected to **7**).
+- Non-`planned-*` IDs: **35**.
+- Entries that require functional testing: **41** (35 non-placeholder IDs + 6 basic-handler entries). The line above enumerates seven basic-handler entries; therefore the correct verification total is **42** (35 + 7). No entry is currently labelled Working — tested by this static source audit.
+
+**Important correction to the earlier summary:** 24 entries have a `planned-*` ID prefix, but only 18 currently fall through to the generic "planned for a future stage" message. Seven `planned-*` entries have specific handlers. This means the earlier 24-placeholder count was an overstatement of true generic placeholders. The table above is the more precise classification.
+
+### 13.2 Generic placeholder behavior
+
+For the 18 generic planned IDs, `activateTool()` reaches the `tool.startsWith("planned-")` fallback and displays a future-development message. They are visible toolbar entries, but not implemented command workflows.
+
+### 13.3 Basic handler does not equal engineering completion
+
+- Grid Snap currently toggles a shared snap-enabled flag. It is not the full AutoCAD object snap system (endpoint, midpoint, center, intersection, perpendicular, tangent, tracking, and related modes).
+- Layer Manager and Style Manager open/build UI sections. Their complete CRUD, object association, persistence, standards, and project-wide behavior still need verification.
+- Element Properties opens an inspector. Each object type's editable properties and geometry synchronization still need testing.
+- Zoom In/Out and Fit Drawing have view handlers, but touch, wheel, bounds, and mixed-geometry cases need browser testing.
+- Trim, Extend, Offset, Fillet and Chamfer have geometry-tool activation dispatch. Correct geometric results, edge cases, precision, undo/redo, and object relationships are not certified by the presence of these handlers.
+
+## 14. Individual command gaps to map next
+
+The following baseline commands have no dedicated matching button identified in the current 59-entry `toolGroups` array. Some may exist in menus, keyboard shortcuts, or other parts of the application; they are marked **not present in the current toolbar array**, not automatically absent from the whole application.
+
+### Standard drawing and editing
+- Polyline, 3D Polyline, Xline/Ray, Multiline
+- Ellipse, Spline, Point, Donut, Helix
+- Boundary, Region, Hatch, Gradient, Revision Cloud
+- Stretch, Scale, Array, Break, Join, Explode, Lengthen, Align, Reverse
+
+### Selection, layers and precision
+- Quick Select, Filter, Group/Ungroup, Isolate/Hide, Selection Cycling
+- Layer create/rename/delete, freeze/thaw, lock/unlock, isolate, states
+- Full object snap modes, object snap tracking, Ortho, Polar Tracking
+- Grid spacing, coordinate entry modes, dynamic input, units and precision
+- Match Properties, Match Layer, color/linetype/lineweight/transparency controls
+
+### Annotation and dimensions
+- Text/MText, text styles, leaders, multileaders and styles, tables, fields
+- Angular, radius, diameter, arc-length, ordinate, baseline and continue dimensions
+- Dimension styles, dimension editing/reassociation and tolerances
+
+### Blocks and references
+- Create/insert/edit block, Block Editor, WBLOCK, dynamic blocks
+- Attribute definitions/editing/extraction and attribute manager
+- Attach/detach/reload/unload/bind references
+- Image references, PDF/DGN underlays, clipping and path management
+
+### Parametric, inquiry and 3D
+- Geometric and dimensional constraint commands and parameter manager
+- Distance, area, point ID, list, mass properties, Quick Measure
+- Box, cylinder, sphere, cone, wedge, torus, extrusion, presspull, revolve, sweep, loft
+- Union, subtract, intersect, slice, section, shell, thicken and solid editing
+- Materials, mapping, lights, cameras, render settings
+- UCS controls, named views, viewport controls, view manager
+
+### Architecture-specific
+- Curtain walls and curtain wall units
+- Openings, door/window assemblies, roof slabs, ceiling grids, railings
+- Space boundaries, space evaluation, display themes and space data
+- Structural members and column grids
+- AEC dimensions, section/elevation callouts, detail components, keynotes, legends
+- Property sets, tags, schedule tables, schedule data browsing and renumbering
+- Project Navigator, constructs, levels, divisions and project standards
+- Layout curves/grids and object/node/cell/volume anchors
+
+These gaps are candidates for toolbar placement and phased implementation. Before calling any command "missing from MONCAD entirely", inspect menu definitions, keyboard shortcuts, event handlers and related modules.
