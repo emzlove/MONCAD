@@ -426,3 +426,35 @@ Autodesk documentation consulted for this baseline:
 - AutoCAD Architecture design workflow: https://help.autodesk.com/cloudhelp/2026/ENU/AutoCAD-Architecture/files/GUID-87E95B64-8B25-4C3F-B401-4270B2F38ACE.htm
 
 This audit is an initial command-family baseline. It is not a claim of a complete one-for-one inventory of every Autodesk command or every version-specific tool.
+
+
+## 12. Placeholder entries identified in the current toolbar source
+
+The current static review identified these 24 planned/stub entries (labels are normalized for readability; exact internal IDs should be captured in the next source-mapping pass):
+
+1. Selection
+2. Clipboard
+3. Layer Manager
+4. Grid Snap
+5. Element Properties
+6. Text / Notes
+7. Constraints
+8. Blocks / Components placeholder
+9. Reference Manager
+10. Modeling Tools
+11. Zoom In
+12. Zoom Out
+13. Fit Drawing
+14. Orbit
+15. Visual Styles
+16. Lighting / Render
+17. UCS
+18. Style Manager
+19. Measure / Inquiry
+20. Express Tools
+21. Project Manager
+22. Collaboration
+23. Layout / Sheets
+24. Publish / Export
+
+These are counted as **Placeholder**, not as working tools. The other 35 toolbar entries are **Present — needs verification** until their handlers and drawing behavior are individually tested. This label count is a static source review and should be reconciled against exact IDs during the next mapping pass.
