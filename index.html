@@ -4,115 +4,165 @@
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
 <meta name="theme-color" content="#061326">
-<title>MONCAD | Architectural Design Platform</title>
-<meta name="description" content="MONCAD — Design. Plan. Build. Innovate. Explore connected architectural and fashion design studios.">
+<title>MONCAD | Welcome</title>
+<meta name="description" content="MONCAD — Architectural design platform. Sign in or create an account to continue.">
 <style>
-:root{--navy:#061326;--navy2:#0a1d35;--navy3:#102b4b;--gold:#d6b56d;--gold2:#f5d998;--white:#f5f7fb;--muted:#c2ccda;--line:rgba(214,181,109,.42)}
-*{box-sizing:border-box}html{scroll-behavior:smooth}body{margin:0;background:var(--navy);color:var(--white);font-family:Inter,Arial,Helvetica,sans-serif;min-height:100vh}
-.page{min-height:100vh;overflow:hidden;background:radial-gradient(ellipse at 70% 35%,rgba(25,77,125,.35),transparent 50%),linear-gradient(140deg,#061326,#081a30 55%,#061326)}
-.topbar{height:82px;padding:10px clamp(18px,4vw,58px);display:flex;align-items:center;gap:30px;border-bottom:1px solid var(--line);background:rgba(4,15,30,.94);position:relative;z-index:5}
-.brand{display:flex;align-items:center;gap:14px;min-width:260px}
-.brand img{width:66px;height:60px;object-fit:contain;filter:drop-shadow(0 0 8px rgba(214,181,109,.18))}
-.brand-copy{display:flex;flex-direction:column;line-height:1.1}
-.brand-name{font-size:clamp(25px,3vw,34px);font-weight:850;letter-spacing:2px;color:#eef2f7;text-shadow:0 2px 6px #000}
-.brand-name span{color:var(--gold)}
-.brand-sub{font-size:9px;letter-spacing:2.1px;color:#dce3ec;margin-top:6px}
-.topnav{display:flex;align-items:center;gap:clamp(12px,2vw,28px);margin-left:auto}
-.topnav a{color:#e4eaf2;text-decoration:none;font-size:12px;white-space:nowrap}
-.topnav a:hover{color:var(--gold2)}
-.header-actions{display:flex;gap:10px}
-.outline-btn,.gold-btn{border-radius:28px;padding:11px 19px;font-size:12px;font-weight:700;text-decoration:none;white-space:nowrap}
-.outline-btn{border:1px solid var(--gold);color:var(--gold2)}
-.gold-btn{background:linear-gradient(135deg,#f7dc9b,#c4933f);color:#142033;box-shadow:0 5px 18px #0005}
-.hero{min-height:calc(100vh - 82px);position:relative;display:flex;align-items:center;padding:54px clamp(20px,5vw,76px) 130px;isolation:isolate}
-.hero:before{content:"";position:absolute;inset:0;z-index:-2;background:linear-gradient(90deg,rgba(3,15,30,.97) 0%,rgba(4,20,39,.84) 43%,rgba(5,19,36,.42) 100%),radial-gradient(ellipse at 76% 42%,#174c79 0%,#0a2847 38%,#061326 75%)}
-.blueprint{position:absolute;inset:0;z-index:-1;opacity:.55;pointer-events:none;background-image:linear-gradient(rgba(78,151,205,.14) 1px,transparent 1px),linear-gradient(90deg,rgba(78,151,205,.14) 1px,transparent 1px);background-size:34px 34px;mask-image:linear-gradient(90deg,black,transparent 95%)}
-.blueprint:after{content:"";position:absolute;right:2%;top:6%;width:54%;height:75%;border:1px solid rgba(130,187,229,.65);clip-path:polygon(12% 24%,48% 0,91% 20%,100% 80%,62% 100%,0 75%);background:linear-gradient(135deg,transparent 49.7%,rgba(136,197,240,.45) 50%,transparent 50.3%),linear-gradient(45deg,transparent 49.7%,rgba(136,197,240,.25) 50%,transparent 50.3%)}
-.hero-content{width:min(640px,58%);position:relative;z-index:1}
-.eyebrow{color:var(--gold2);font-size:12px;letter-spacing:5px;font-weight:700;margin-bottom:20px}
-.hero h1{font-size:clamp(38px,5.7vw,76px);line-height:1.02;letter-spacing:-1.8px;margin:0 0 18px;font-weight:800}
-.hero h1 span{color:var(--gold);display:block}
-.hero h2{font-size:clamp(15px,1.8vw,21px);letter-spacing:4px;font-weight:400;color:#f2d69a;margin:0 0 20px}
-.hero p{font-size:15px;line-height:1.8;color:var(--muted);max-width:550px;margin:0 0 30px}
-.ctas{display:flex;gap:14px;flex-wrap:wrap}
-.ctas a{display:inline-flex;align-items:center;gap:12px;padding:14px 25px;border-radius:30px;text-decoration:none;font-weight:700;font-size:13px}
-.cta-primary{background:linear-gradient(135deg,#ffe3a0,#c99542);color:#142033;box-shadow:0 8px 25px #0006}
-.cta-secondary{border:1px solid var(--gold);color:#f4d99d;background:rgba(4,17,33,.5)}
-.hero-visual{position:absolute;right:3%;top:12%;width:49%;height:66%;z-index:0;pointer-events:none}
-.villa{position:absolute;right:2%;top:9%;width:88%;height:78%;filter:drop-shadow(0 25px 25px #0008)}
-.villa .roof{position:absolute;left:9%;top:9%;width:76%;height:15%;transform:skewY(-23deg);border:2px solid rgba(192,220,245,.9);background:linear-gradient(160deg,#8ba9bf,#203c58 60%,#0d2138)}
-.villa .floor{position:absolute;left:12%;top:24%;width:73%;height:53%;border:2px solid rgba(176,213,239,.85);background:linear-gradient(90deg,rgba(8,29,51,.95),rgba(35,76,106,.76));clip-path:polygon(0 0,100% 0,100% 85%,0 100%)}
-.villa .glass{position:absolute;inset:8% 5% 8%;display:grid;grid-template-columns:repeat(5,1fr);gap:5px}
-.villa .glass i{display:block;border:1px solid rgba(192,222,245,.7);background:linear-gradient(135deg,rgba(255,206,128,.38),rgba(19,51,80,.5))}
-.villa .lower{position:absolute;left:22%;top:78%;width:65%;height:13%;border-top:3px solid #d7e4ef;background:linear-gradient(90deg,#0b233e,#1d4565);transform:skewY(-4deg)}
-.featurebar{position:absolute;bottom:0;left:0;right:0;min-height:104px;display:grid;grid-template-columns:repeat(6,1fr);padding:15px clamp(10px,4vw,55px);background:linear-gradient(90deg,rgba(4,16,31,.97),rgba(8,28,49,.94));border-top:1px solid var(--gold);box-shadow:0 -8px 30px #0004}
-.feature{display:flex;flex-direction:column;align-items:center;justify-content:center;text-align:center;gap:6px;border-right:1px solid var(--line);color:var(--gold2);font-size:11px;letter-spacing:.2px}
-.feature:last-child{border:0}.feature .ico{font-size:24px;color:var(--gold)}
-.studio-section{padding:70px clamp(18px,5vw,72px);background:#08182c}
-.section-title{text-align:center;color:var(--gold2);font-size:28px;margin:0 0 12px}
-.section-copy{text-align:center;color:var(--muted);max-width:680px;margin:0 auto 35px;line-height:1.7}
-.studios{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:22px;max-width:1050px;margin:auto}
-.studio-card{padding:28px;border:1px solid var(--line);border-radius:16px;background:linear-gradient(145deg,#102744,#091a30);box-shadow:0 14px 35px #0003}
-.studio-card h3{font-size:21px;margin:0 0 9px}.studio-card p{color:var(--muted);font-size:14px;line-height:1.7;min-height:48px}
-.studio-card a{display:inline-block;margin-top:10px;color:#172033;background:var(--gold);padding:11px 18px;border-radius:24px;text-decoration:none;font-weight:700;font-size:12px}
-.studio-card .planned{display:inline-block;margin-top:10px;color:var(--gold2);font-size:12px;border:1px solid var(--line);padding:10px 16px;border-radius:24px}
-footer{padding:24px;text-align:center;border-top:1px solid var(--line);color:#9eacbd;font-size:11px}
-footer strong{color:var(--gold)}
-@media(max-width:980px){.topnav{display:none}.brand{min-width:0}.hero-content{width:70%}.hero-visual{right:-8%;width:55%;opacity:.7}.featurebar{grid-template-columns:repeat(3,1fr);row-gap:10px}.feature:nth-child(3){border-right:0}.hero{padding-bottom:165px}}
-@media(max-width:620px){.topbar{height:70px;padding:8px 14px}.brand img{width:50px;height:50px}.brand-name{font-size:23px}.brand-sub{font-size:7px;letter-spacing:1.2px}.header-actions .outline-btn{display:none}.gold-btn{padding:10px 13px;font-size:11px}.hero{min-height:760px;align-items:flex-start;padding:58px 22px 205px}.hero-content{width:100%}.hero h1{font-size:45px}.hero p{font-size:14px}.hero-visual{top:44%;right:-12%;width:90%;height:36%;opacity:.5}.featurebar{grid-template-columns:repeat(3,1fr);min-height:150px;padding:10px 5px}.feature{font-size:9px}.feature .ico{font-size:20px}.feature:nth-child(3){border-right:0}.studios{grid-template-columns:1fr}.studio-card p{min-height:0}}
+:root{--navy:#061326;--navy2:#0a1d35;--gold:#d6b56d;--gold2:#f5d998;--white:#f5f7fb;--muted:#b9c5d5;--line:rgba(214,181,109,.38)}
+*{box-sizing:border-box}html,body{margin:0;min-height:100%;font-family:Inter,Arial,Helvetica,sans-serif;background:var(--navy);color:var(--white)}
+body{min-height:100vh;background:radial-gradient(ellipse at 50% 40%,#12365a 0%,#091c34 44%,#061326 78%);overflow-x:hidden}
+button,input{font:inherit}.screen{min-height:100vh;position:relative;display:flex;align-items:center;justify-content:center;padding:30px 18px;overflow:hidden}
+.blueprint-grid{position:absolute;inset:0;opacity:.22;pointer-events:none;background-image:linear-gradient(rgba(110,171,216,.22) 1px,transparent 1px),linear-gradient(90deg,rgba(110,171,216,.22) 1px,transparent 1px);background-size:38px 38px;mask-image:radial-gradient(ellipse at center,#000 20%,transparent 82%)}
+.blueprint-lines{position:absolute;inset:0;pointer-events:none;opacity:.55}
+.blueprint-lines:before,.blueprint-lines:after{content:"";position:absolute;border:1px solid rgba(126,185,226,.55);transform:rotate(-18deg);animation:draw 2.2s ease-out both}
+.blueprint-lines:before{width:min(65vw,700px);height:min(42vw,430px);left:17%;top:22%;clip-path:polygon(0 30%,48% 0,100% 28%,100% 100%,0 100%)}
+.blueprint-lines:after{width:min(48vw,520px);height:min(30vw,320px);left:27%;top:34%;animation-delay:.45s}
+@keyframes draw{from{opacity:0;clip-path:inset(0 100% 0 0)}to{opacity:1;clip-path:inset(0 0 0 0)}}
+#intro{flex-direction:column;text-align:center;gap:18px;transition:opacity .7s ease}
+#intro.hide{opacity:0;pointer-events:none;position:absolute;inset:0}
+.logo-wrap{position:relative;z-index:1;display:flex;flex-direction:column;align-items:center;gap:8px;animation:logoReveal 1.4s .65s both}
+@keyframes logoReveal{from{opacity:0;transform:translateY(18px) scale(.92)}to{opacity:1;transform:translateY(0) scale(1)}}
+.logo-wrap img{width:clamp(110px,17vw,180px);height:clamp(110px,17vw,180px);object-fit:contain;filter:drop-shadow(0 0 20px rgba(214,181,109,.25))}
+.wordmark{font-size:clamp(34px,6vw,58px);font-weight:850;letter-spacing:8px;color:#f3f5f8;text-shadow:0 4px 16px #0008}
+.wordmark span{color:var(--gold)}
+.tagline{font-size:10px;letter-spacing:3.2px;color:#d9e2ed}
+.welcome-title{position:relative;z-index:1;margin:12px 0 4px;font-size:clamp(19px,3vw,28px);letter-spacing:5px;color:var(--gold2);animation:fadeUp .9s 1.25s both}
+.intro-caption{position:relative;z-index:1;color:#c4d0de;font-size:13px;letter-spacing:1.4px;animation:fadeUp .9s 1.5s both}
+@keyframes fadeUp{from{opacity:0;transform:translateY(12px)}to{opacity:1;transform:translateY(0)}}
+.intro-actions{position:relative;z-index:2;display:flex;gap:16px;align-items:center;margin-top:16px;animation:fadeUp .8s 2s both}
+.gold-btn,.quiet-btn,.tab-btn,.submit-btn,.dev-btn{border:0;cursor:pointer;text-decoration:none;display:inline-flex;align-items:center;justify-content:center;border-radius:28px;font-weight:750;transition:transform .2s,filter .2s}
+.gold-btn,.submit-btn{padding:14px 28px;background:linear-gradient(135deg,#ffe5a7,#c49443);color:#152238;box-shadow:0 8px 24px #0005}
+.gold-btn:hover,.submit-btn:hover,.dev-btn:hover{transform:translateY(-2px);filter:brightness(1.06)}
+.quiet-btn{padding:12px 18px;background:transparent;border:1px solid var(--line);color:#e1e8f0}
+#account{display:none;flex-direction:column}
+#account.show{display:flex}
+.account-shell{position:relative;z-index:1;width:min(100%,440px);padding:34px clamp(22px,5vw,38px);border:1px solid var(--line);border-radius:20px;background:linear-gradient(145deg,rgba(16,42,70,.96),rgba(5,19,36,.97));box-shadow:0 24px 70px #0008}
+.account-brand{display:flex;align-items:center;justify-content:center;gap:12px;margin-bottom:20px}
+.account-brand img{width:48px;height:48px;object-fit:contain}
+.account-brand strong{font-size:23px;letter-spacing:3px}.account-brand strong span{color:var(--gold)}
+.account-heading{text-align:center;margin:0 0 7px;font-size:23px}.account-sub{text-align:center;color:var(--muted);font-size:13px;line-height:1.6;margin:0 0 22px}
+.tabs{display:grid;grid-template-columns:1fr 1fr;gap:7px;padding:5px;background:#041225;border-radius:30px;margin-bottom:22px}
+.tab-btn{padding:11px;background:transparent;color:#b9c5d5}.tab-btn.active{background:linear-gradient(135deg,#f5d998,#c49342);color:#142033}
+.field{display:block;margin:0 0 14px}.field span{display:block;font-size:12px;color:#dbe3ec;margin-bottom:7px}
+.field input{width:100%;padding:13px 14px;border:1px solid rgba(172,194,217,.28);border-radius:9px;background:#06172b;color:white;outline:none}
+.field input:focus{border-color:var(--gold);box-shadow:0 0 0 3px rgba(214,181,109,.12)}
+.submit-btn{width:100%;margin-top:5px;padding:14px}
+.form-note{min-height:34px;margin:13px 0 0;text-align:center;color:var(--gold2);font-size:12px;line-height:1.5}
+.separator{display:flex;align-items:center;gap:12px;color:#8293a8;font-size:10px;letter-spacing:2px;margin:17px 0}.separator:before,.separator:after{content:"";height:1px;flex:1;background:var(--line)}
+.dev-area{padding:15px;border:1px dashed rgba(214,181,109,.45);border-radius:12px;background:rgba(4,17,32,.55);text-align:center}
+.dev-area strong{display:block;font-size:12px;color:var(--gold2);letter-spacing:1px;margin-bottom:6px}
+.dev-area p{margin:0 0 12px;color:#aebdce;font-size:11px;line-height:1.5}
+.dev-btn{width:100%;padding:12px;background:#142b45;border:1px solid var(--gold);color:var(--gold2);font-size:12px}
+.dev-warning{margin:12px 0 0;text-align:center;color:#8394a8;font-size:10px;line-height:1.5}
+.skip{position:absolute;z-index:4;top:22px;right:22px;padding:9px 15px;border:1px solid rgba(214,181,109,.45);border-radius:22px;background:#061326aa;color:#e6d4a9;cursor:pointer;font-size:12px}
+.back-link{margin-top:17px;background:none;border:0;color:#aebdce;cursor:pointer;font-size:12px}
+@media(max-width:560px){.screen{padding:20px 14px}.account-shell{padding:28px 22px}.intro-actions{flex-direction:column;width:min(85%,300px)}.intro-actions button{width:100%}.blueprint-lines:before{width:95vw;height:60vw;left:2%;top:25%}.blueprint-lines:after{width:75vw;height:48vw;left:13%;top:37%}}
+@media(prefers-reduced-motion:reduce){*,*:before,*:after{animation-duration:.01ms!important;animation-iteration-count:1!important;scroll-behavior:auto!important;transition:none!important}}
 </style>
 </head>
 <body>
-<div class="page">
-<header class="topbar">
-  <a class="brand" href="#home" aria-label="MONCAD home">
-    <img id="moncadWelcomeEmblem" alt="MONCAD gold architectural M emblem">
-    <span class="brand-copy"><span class="brand-name">MON<span>CAD</span></span><span class="brand-sub">ARCHITECTURAL DESIGN PLATFORM</span></span>
-  </a>
-  <nav class="topnav" aria-label="Main navigation">
-    <a href="#home">Home</a><a href="#studios">Studios</a><a href="#features">Platform</a>
-  </nav>
-  <div class="header-actions"><a class="outline-btn" href="#studios">Explore</a><a class="gold-btn" href="editor.html">Start Designing&nbsp; →</a></div>
-</header>
-<main id="home">
-<section class="hero">
-  <div class="blueprint"></div>
-  <div class="hero-content">
-    <div class="eyebrow">WELCOME TO MONCAD</div>
-    <h1>Design. Plan.<span>Build. Innovate.</span></h1>
-    <h2>ARCHITECTURAL DESIGN PLATFORM</h2>
-    <p>A connected creative workspace for architectural design today, with fashion design and collaborative tools growing alongside it. Bring your ideas from concept to a measured design.</p>
-    <div class="ctas"><a class="cta-primary" href="editor.html">⌘&nbsp; Start Designing&nbsp; →</a><a class="cta-secondary" href="#studios">Explore the Studios&nbsp; ↓</a></div>
+<div class="blueprint-grid" aria-hidden="true"></div>
+<div class="blueprint-lines" aria-hidden="true"></div>
+<main>
+<section id="intro" class="screen" aria-label="MONCAD welcome">
+  <button class="skip" id="skipIntro" type="button">Skip animation</button>
+  <div class="logo-wrap">
+    <img id="welcomeEmblem" alt="Official MONCAD gold architectural M emblem">
+    <div class="wordmark">MON<span>CAD</span></div>
+    <div class="tagline">ARCHITECTURAL DESIGN PLATFORM</div>
   </div>
-  <div class="hero-visual" aria-hidden="true"><div class="villa"><div class="roof"></div><div class="floor"><div class="glass"><i></i><i></i><i></i><i></i><i></i></div></div><div class="lower"></div></div></div>
-  <div class="featurebar" id="features">
-    <div class="feature"><span class="ico">⌂</span><span>2D &amp; 3D Design</span></div>
-    <div class="feature"><span class="ico">▥</span><span>Architectural Tools</span></div>
-    <div class="feature"><span class="ico">♧</span><span>Fashion Studio</span></div>
-    <div class="feature"><span class="ico">♧</span><span>Collaboration</span></div>
-    <div class="feature"><span class="ico">☁</span><span>Cloud Access</span></div>
-    <div class="feature"><span class="ico">◎</span><span>Cross-Platform</span></div>
+  <h1 class="welcome-title">WELCOME TO MONCAD</h1>
+  <div class="intro-caption">DESIGN · PLAN · BUILD · INNOVATE</div>
+  <div class="intro-actions">
+    <button class="gold-btn" id="continueToAccount" type="button">Continue&nbsp; →</button>
+    <button class="quiet-btn" id="skipToAccount" type="button">Skip intro</button>
   </div>
 </section>
-<section class="studio-section" id="studios">
-  <h2 class="section-title">One Platform. Multiple Creative Studios.</h2>
-  <p class="section-copy">Choose a workspace and continue developing your ideas. MONCAD is being built step by step, with each tool tested as it becomes available.</p>
-  <div class="studios">
-    <article class="studio-card"><h3>Architecture Studio</h3><p>Work on measured 2D floor plans and explore the current basic 3D preview in the architecture prototype.</p><a href="editor.html">Open Architecture&nbsp; →</a></article>
-    <article class="studio-card"><h3>Fashion Studio</h3><p>Fashion illustration, technical flats, measurement-driven patterns and connected 3D garment design are planned for development.</p><span class="planned">In development</span></article>
+
+<section id="account" class="screen" aria-label="MONCAD account access">
+  <div class="account-shell">
+    <div class="account-brand"><img id="accountEmblem" alt=""><strong>MON<span>CAD</span></strong></div>
+    <h1 class="account-heading" id="accountHeading">Welcome back</h1>
+    <p class="account-sub" id="accountSub">Log in to continue to your MONCAD workspace.</p>
+    <div class="tabs" role="tablist" aria-label="Account options">
+      <button class="tab-btn active" id="loginTab" type="button" role="tab" aria-selected="true">Log In</button>
+      <button class="tab-btn" id="signupTab" type="button" role="tab" aria-selected="false">Sign Up</button>
+    </div>
+    <form id="accountForm" novalidate>
+      <label class="field" id="nameField" hidden><span>Full name</span><input id="fullName" name="name" autocomplete="name" placeholder="Your full name"></label>
+      <label class="field"><span>Email address</span><input id="email" name="email" type="email" autocomplete="email" placeholder="you@example.com" required></label>
+      <label class="field"><span>Password</span><input id="password" name="password" type="password" autocomplete="current-password" placeholder="Enter your password" required minlength="8"></label>
+      <button class="submit-btn" id="accountSubmit" type="submit">Log In</button>
+    </form>
+    <p class="form-note" id="formNote" aria-live="polite">Account connection is not enabled in this development build.</p>
+    <div class="separator">OR</div>
+    <div class="dev-area">
+      <strong>DEVELOPER TESTING ACCESS</strong>
+      <p>Enter the development workspace without creating an account. This shortcut is for testing only.</p>
+      <button class="dev-btn" id="devAccess" type="button">Open Workspace for Testing&nbsp; →</button>
+    </div>
+    <p class="dev-warning">Testing access is not a user account and does not protect private data.</p>
+    <button class="back-link" id="backToIntro" type="button">← Back to welcome</button>
   </div>
 </section>
-<footer><strong>MONCAD</strong> · Design • Plan • Build • Innovate · Early development build</footer>
 </main>
-</div>
 <script>
 (function(){
-  var img=document.getElementById("moncadWelcomeEmblem");
-  if(!img)return;
-  fetch("assets/moncad-official-emblem.webp.b64",{cache:"force-cache"})
-    .then(function(r){if(!r.ok)throw new Error("Emblem unavailable");return r.text();})
-    .then(function(b64){img.src="data:image/webp;base64,"+b64.trim();})
-    .catch(function(e){console.error("MONCAD emblem load failed:",e);});
+  "use strict";
+  var emblemUrl="";
+  function loadEmblem(){
+    return fetch("assets/moncad-official-emblem.webp.b64",{cache:"force-cache"})
+      .then(function(response){if(!response.ok)throw new Error("Emblem asset unavailable");return response.text();})
+      .then(function(encoded){
+        emblemUrl="data:image/webp;base64,"+encoded.trim();
+        ["welcomeEmblem","accountEmblem"].forEach(function(id){var image=document.getElementById(id);if(image)image.src=emblemUrl;});
+      })
+      .catch(function(error){console.warn("MONCAD emblem could not be loaded:",error);});
+  }
+  var intro=document.getElementById("intro"),account=document.getElementById("account");
+  var timer=null;
+  function showAccount(){
+    if(timer)clearTimeout(timer);
+    intro.classList.add("hide");
+    window.setTimeout(function(){intro.style.display="none";account.classList.add("show");},450);
+  }
+  document.getElementById("continueToAccount").addEventListener("click",showAccount);
+  document.getElementById("skipIntro").addEventListener("click",showAccount);
+  document.getElementById("skipToAccount").addEventListener("click",showAccount);
+  document.getElementById("backToIntro").addEventListener("click",function(){
+    account.classList.remove("show");intro.style.display="flex";intro.classList.remove("hide");
+  });
+  function setMode(mode){
+    var signup=mode==="signup";
+    document.getElementById("loginTab").classList.toggle("active",!signup);
+    document.getElementById("signupTab").classList.toggle("active",signup);
+    document.getElementById("loginTab").setAttribute("aria-selected",String(!signup));
+    document.getElementById("signupTab").setAttribute("aria-selected",String(signup));
+    document.getElementById("nameField").hidden=!signup;
+    document.getElementById("password").autocomplete=signup?"new-password":"current-password";
+    document.getElementById("accountHeading").textContent=signup?"Create your MONCAD account":"Welcome back";
+    document.getElementById("accountSub").textContent=signup?"Create an account to access your MONCAD workspace.":"Log in to continue to your MONCAD workspace.";
+    document.getElementById("accountSubmit").textContent=signup?"Create Account":"Log In";
+    document.getElementById("formNote").textContent="Account connection is not enabled in this development build.";
+  }
+  document.getElementById("loginTab").addEventListener("click",function(){setMode("login");});
+  document.getElementById("signupTab").addEventListener("click",function(){setMode("signup");});
+  document.getElementById("accountForm").addEventListener("submit",function(event){
+    event.preventDefault();
+    var mode=document.getElementById("signupTab").classList.contains("active")?"signup":"login";
+    var email=document.getElementById("email").value.trim();
+    var password=document.getElementById("password").value;
+    var name=document.getElementById("fullName").value.trim();
+    if(!email||!password||(mode==="signup"&&!name)){
+      document.getElementById("formNote").textContent="Please complete the required fields.";
+      return;
+    }
+    document.getElementById("formNote").textContent="This is the account-screen prototype. Secure login and signup will be connected after the authentication service is configured. No credentials have been saved.";
+  });
+  document.getElementById("devAccess").addEventListener("click",function(){
+    window.location.href="editor.html?devTesting=1";
+  });
+  loadEmblem();
+  timer=window.setTimeout(showAccount,5200);
 })();
 </script>
 </body>
