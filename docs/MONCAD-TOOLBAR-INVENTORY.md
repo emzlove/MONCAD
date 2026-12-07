@@ -1000,3 +1000,31 @@ The logical inventory is ready for user review when:
 5. No command is called working until its acceptance test has been run and recorded.
 
 **Next implementation gate:** user approves the 15-group inventory and compact layout plan. Only then should the development branch's ribbon markup/CSS be consolidated. CAD geometry implementation remains paused until the toolbar layout is approved and browser-checked.
+
+
+## 20. Toolbar implementation update — development branch
+
+**Implementation status:** first complete 15-group toolbar structure committed to `editor.html` on `moncad-v5-development`. The public `main` branch and live website have not been changed.
+
+Static verification of the current development-branch source:
+- 15 top-level groups are created together in one responsive grid; the category-tab strip is hidden.
+- 206 command entries are registered across those groups.
+- All 59 IDs from the previous toolbar inventory are preserved.
+- All 206 command IDs are unique.
+- 162 entries are explicitly marked as planned/not yet implemented.
+- 7 existing `planned-*` IDs with basic interface handlers are marked partial rather than falsely labelled as finished: Layer Manager, Grid Snap, Element Properties, Zoom In, Zoom Out, Fit Drawing and Style Manager.
+- The remaining 37 non-planned entries are still **needs verification**; this is not a count of tested/working commands.
+- Each group displays its primary commands directly and provides a group-local **More** menu for its additional commands. The global command search indexes all 206 entries.
+- Planned commands are visibly distinguished from partial and unverified commands; their click handlers still report planned status rather than pretending the missing engineering behavior exists.
+
+### Current visual implementation rules
+- No major command category is hidden behind HOME/INSERT/ANNOTATE-style tabs.
+- All 15 group cards are in the same wrapped grid, without a horizontal ribbon scrollbar.
+- Each group keeps its additional commands in its own local More menu; the global search is a supplement.
+- The grid wraps for narrower screens and touch targets remain larger than ordinary text links.
+- The Properties inspector remains separate from the toolbar and is not used as a container for ordinary drawing commands.
+
+### Verification still required
+The GitHub source has been updated and statically inspected, but this is **not yet browser-approved**. We still need to load the development branch in a browser or a temporary preview, check desktop and iPad/tablet widths, confirm the canvas remains usable, and test every visible button's dispatch. Do not merge or deploy to `main` until the user has reviewed the actual screenshots and explicitly approved.
+
+**Important:** adding a command entry to the ribbon does not implement the command's geometry, object model, persistence, or engineering calculations. The 162 planned entries are command placeholders; the 7 partial entries have only limited UI/handler behavior. Functional implementation and acceptance testing remain separate work.
