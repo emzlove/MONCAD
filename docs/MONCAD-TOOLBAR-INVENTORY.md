@@ -1111,3 +1111,17 @@ No changes were made to `main` or the public GitHub Pages deployment.
 - Updated the renderer on `moncad-v5-development` to render every command directly in its group; the `More` dropdown is no longer generated.
 - The ribbon panel can still scroll horizontally when the available screen width is smaller than the combined tool groups. This is intentional overflow for narrow screens, not a hidden-command menu.
 - This is a source change only. Browser visual testing and iPad/desktop layout approval remain pending.
+
+## 10. Header arrangement update — 2026-12-07
+
+The development branch now contains a source-level header layout update:
+- Replaced the blue emblem SVG with a larger metallic-gold architectural M mark.
+- Placed the MONCAD wordmark immediately beside the emblem, with MON in silver and CAD in gold.
+- Moved the existing Home, Insert, Annotate, Render, Parametric, View, Manage, Output, Add-ins, Collaborate, Vision Tools, Express Tools and Featured Apps ribbon tabs into the same top row, after the wordmark.
+- Hid the Quick Access icon strip from the top row, as requested. Its underlying command-generation code is retained; the icons are not currently displayed.
+- Kept File, Edit, View, Architecture, Tools and Help in their own second row.
+- Moved command search to the right side of that second row.
+- Preserved the ribbon command panel, More dropdown behavior, and MONCAD Smart Builder below the architectural tools.
+- Changes are committed only to `moncad-v5-development`; `main` and the public live website were not changed.
+
+**Validation status:** Source checks confirm that the gold emblem, ribbon-tab repositioning, separate menu row, relocated command search, More dropdown code, and Smart Builder code are present. This is not yet browser-verified. Desktop and iPad layout, tab interaction, dropdown stacking, and search behavior still require visual/runtime testing in a development preview.
