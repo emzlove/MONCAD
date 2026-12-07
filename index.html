@@ -17,18 +17,26 @@ button,input{font:inherit}.screen{min-height:100vh;position:relative;display:fle
 .blueprint-lines:before{width:min(65vw,700px);height:min(42vw,430px);left:17%;top:22%;clip-path:polygon(0 30%,48% 0,100% 28%,100% 100%,0 100%)}
 .blueprint-lines:after{width:min(48vw,520px);height:min(30vw,320px);left:27%;top:34%;animation-delay:.45s}
 @keyframes draw{from{opacity:0;clip-path:inset(0 100% 0 0)}to{opacity:1;clip-path:inset(0 0 0 0)}}
-#intro{flex-direction:column;text-align:center;gap:18px;transition:opacity .7s ease}
+#intro{flex-direction:column;justify-content:flex-end;text-align:center;gap:8px;padding-bottom:clamp(22px,5vh,54px);transition:opacity .7s ease}
 #intro.hide{opacity:0;pointer-events:none;position:absolute;inset:0}
-.logo-wrap{position:relative;z-index:1;display:flex;flex-direction:column;align-items:center;gap:8px;animation:logoReveal 1.4s .65s both}
+.villa-stage{position:absolute;z-index:0;left:50%;top:1.5%;transform:translateX(-50%);width:min(98vw,1220px);height:min(69vh,690px);pointer-events:none;filter:drop-shadow(0 12px 28px rgba(0,0,0,.32))}
+.villa-stage svg{width:100%;height:100%;overflow:visible}
+.villa-line{fill:none;stroke:#9bc9ed;stroke-width:2.1;stroke-linecap:round;stroke-linejoin:round;stroke-dasharray:2400;stroke-dashoffset:2400;animation:villaTrace 3.2s cubic-bezier(.55,.05,.25,1) forwards}
+.villa-fine{fill:none;stroke:rgba(154,202,238,.68);stroke-width:1.2;stroke-dasharray:1400;stroke-dashoffset:1400;animation:villaTrace 3.1s .35s ease forwards}
+.villa-glow{fill:rgba(50,103,145,.13);stroke:rgba(214,181,109,.7);stroke-width:1.5;opacity:0;animation:villaGlow 1.5s 2.6s ease forwards}
+.villa-ground{fill:none;stroke:rgba(214,181,109,.75);stroke-width:1.4;stroke-dasharray:1800;stroke-dashoffset:1800;animation:villaTrace 2.5s .65s ease forwards}
+@keyframes villaTrace{to{stroke-dashoffset:0}}
+@keyframes villaGlow{to{opacity:1}}
+.logo-wrap{position:relative;z-index:1;display:flex;flex-direction:column;align-items:center;gap:3px;animation:logoReveal 1.2s 2.25s both}
 @keyframes logoReveal{from{opacity:0;transform:translateY(18px) scale(.92)}to{opacity:1;transform:translateY(0) scale(1)}}
-.logo-wrap img{width:clamp(110px,17vw,180px);height:clamp(110px,17vw,180px);object-fit:contain;filter:drop-shadow(0 0 20px rgba(214,181,109,.25))}
-.wordmark{font-size:clamp(34px,6vw,58px);font-weight:850;letter-spacing:8px;color:#f3f5f8;text-shadow:0 4px 16px #0008}
+.logo-wrap img{width:clamp(48px,7vw,76px);height:clamp(48px,7vw,76px);object-fit:contain;filter:drop-shadow(0 0 20px rgba(214,181,109,.35))}
+.wordmark{font-size:clamp(25px,4vw,39px);font-weight:850;letter-spacing:7px;color:#f3f5f8;text-shadow:0 4px 16px #0008}
 .wordmark span{color:var(--gold)}
-.tagline{font-size:10px;letter-spacing:3.2px;color:#d9e2ed}
-.welcome-title{position:relative;z-index:1;margin:12px 0 4px;font-size:clamp(19px,3vw,28px);letter-spacing:5px;color:var(--gold2);animation:fadeUp .9s 1.25s both}
-.intro-caption{position:relative;z-index:1;color:#c4d0de;font-size:13px;letter-spacing:1.4px;animation:fadeUp .9s 1.5s both}
+.tagline{font-size:9px;letter-spacing:3px;color:#d9e2ed}
+.welcome-title{position:relative;z-index:1;margin:4px 0 0;font-size:clamp(17px,2.5vw,24px);letter-spacing:4px;color:var(--gold2);animation:fadeUp .9s 2.8s both}
+.intro-caption{position:relative;z-index:1;color:#c4d0de;font-size:11px;letter-spacing:1.4px;animation:fadeUp .9s 3s both}
 @keyframes fadeUp{from{opacity:0;transform:translateY(12px)}to{opacity:1;transform:translateY(0)}}
-.intro-actions{position:relative;z-index:2;display:flex;gap:16px;align-items:center;margin-top:16px;animation:fadeUp .8s 2s both}
+.intro-actions{position:relative;z-index:2;display:flex;gap:16px;align-items:center;margin-top:7px;animation:fadeUp .8s 3.25s both}
 .gold-btn,.quiet-btn,.tab-btn,.submit-btn,.dev-btn{border:0;cursor:pointer;text-decoration:none;display:inline-flex;align-items:center;justify-content:center;border-radius:28px;font-weight:750;transition:transform .2s,filter .2s}
 .gold-btn,.submit-btn{padding:14px 28px;background:linear-gradient(135deg,#ffe5a7,#c49443);color:#152238;box-shadow:0 8px 24px #0005}
 .gold-btn:hover,.submit-btn:hover,.dev-btn:hover{transform:translateY(-2px);filter:brightness(1.06)}
@@ -55,16 +63,84 @@ button,input{font:inherit}.screen{min-height:100vh;position:relative;display:fle
 .dev-warning{margin:12px 0 0;text-align:center;color:#8394a8;font-size:10px;line-height:1.5}
 .skip{position:absolute;z-index:4;top:22px;right:22px;padding:9px 15px;border:1px solid rgba(214,181,109,.45);border-radius:22px;background:#061326aa;color:#e6d4a9;cursor:pointer;font-size:12px}
 .back-link{margin-top:17px;background:none;border:0;color:#aebdce;cursor:pointer;font-size:12px}
-@media(max-width:560px){.screen{padding:20px 14px}.account-shell{padding:28px 22px}.intro-actions{flex-direction:column;width:min(85%,300px)}.intro-actions button{width:100%}.blueprint-lines:before{width:95vw;height:60vw;left:2%;top:25%}.blueprint-lines:after{width:75vw;height:48vw;left:13%;top:37%}}
+@media(max-width:560px){.screen{padding:20px 14px}.account-shell{padding:28px 22px}.villa-stage{top:5%;width:112vw;height:57vh;opacity:.9}.intro-actions{flex-direction:row;width:min(94%,340px);gap:9px}.intro-actions button{flex:1;padding:12px 10px;font-size:12px}.wordmark{letter-spacing:5px}.tagline{font-size:8px}.welcome-title{letter-spacing:3px}.skip{top:14px;right:14px}}
 @media(prefers-reduced-motion:reduce){*,*:before,*:after{animation-duration:.01ms!important;animation-iteration-count:1!important;scroll-behavior:auto!important;transition:none!important}}
 </style>
 </head>
 <body>
 <div class="blueprint-grid" aria-hidden="true"></div>
-<div class="blueprint-lines" aria-hidden="true"></div>
 <main>
 <section id="intro" class="screen" aria-label="MONCAD welcome">
   <button class="skip" id="skipIntro" type="button">Skip animation</button>
+  <div class="villa-stage" aria-hidden="true">
+    <svg viewBox="0 0 1200 650" role="presentation" xmlns="http://www.w3.org/2000/svg">
+      <defs>
+        <linearGradient id="villaGlass" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#76b7df" stop-opacity=".2"/><stop offset="1" stop-color="#173d61" stop-opacity=".04"/></linearGradient>
+        <linearGradient id="villaPool" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#6bc5e7" stop-opacity=".24"/><stop offset="1" stop-color="#2b6f9a" stop-opacity=".06"/></linearGradient>
+      </defs>
+      <g class="villa-glow">
+        <path d="M205 265 L440 118 L770 118 L1000 255 L1000 465 L205 465 Z"/>
+        <path d="M265 270 L445 155 L765 155 L940 270 L940 440 L265 440 Z"/>
+      </g>
+      <g class="villa-line">
+        <path d="M150 280 L420 105 L790 105 L1060 280"/>
+        <path d="M190 280 L420 132 L790 132 L1020 280 L1020 470 L190 470 Z"/>
+        <path d="M225 280 L225 470 M985 280 L985 470"/>
+        <path d="M260 285 L260 450 L945 450 L945 285"/>
+        <path d="M260 285 L430 170 L780 170 L945 285"/>
+        <path d="M260 285 L945 285"/>
+        <path d="M260 450 L945 450"/>
+        <path d="M435 170 L435 450 M775 170 L775 450"/>
+        <path d="M435 300 L775 300"/>
+        <path d="M435 170 L435 300 L775 300 L775 170"/>
+        <path d="M470 190 L470 280 M550 190 L550 280 M630 190 L630 280 M710 190 L710 280"/>
+        <path d="M470 315 L470 430 M550 315 L550 430 M630 315 L630 430 M710 315 L710 430"/>
+        <path d="M800 300 L920 300 L920 445 L800 445 Z"/>
+        <path d="M835 300 L835 445 M880 300 L880 445 M800 370 L920 370"/>
+        <path d="M280 300 L410 300 L410 445 L280 445 Z"/>
+        <path d="M315 300 L315 445 M365 300 L365 445 M280 370 L410 370"/>
+        <path d="M420 105 L420 132 M790 105 L790 132"/>
+        <path d="M175 280 L175 470 M1035 280 L1035 470"/>
+        <path d="M150 470 L1060 470"/>
+      </g>
+      <g class="villa-fine">
+        <path d="M390 105 L390 78 L820 78 L820 105"/>
+        <path d="M420 132 L420 105 M790 132 L790 105"/>
+        <path d="M210 260 L210 230 L320 160 M1000 260 L1000 230 L890 160"/>
+        <path d="M250 470 L250 500 L950 500 L950 470"/>
+        <path d="M590 300 L590 450"/>
+        <path d="M575 450 L575 330 Q605 305 635 330 L635 450"/>
+        <path d="M165 480 L1035 480"/>
+        <path d="M210 490 L990 490"/>
+      </g>
+      <g class="villa-ground">
+        <path d="M70 510 C240 485 360 500 480 520 C650 548 830 520 1130 500"/>
+        <path d="M120 550 L1080 550"/>
+        <path d="M260 570 L940 570"/>
+        <path d="M360 590 L840 590"/>
+        <path d="M410 510 L350 620 L850 620 L790 510"/>
+      </g>
+      <g class="villa-line">
+        <path d="M350 520 L285 610 L915 610 L850 520"/>
+        <path d="M320 570 L880 570"/>
+        <path d="M300 590 L900 590"/>
+        <path d="M285 610 L915 610"/>
+      </g>
+      <g class="villa-fine">
+        <path d="M90 465 C70 430 75 390 100 365 C120 390 125 430 105 465 Z"/>
+        <path d="M80 465 L110 465 M95 365 L95 465"/>
+        <path d="M1090 465 C1070 430 1075 390 1100 365 C1120 390 1125 430 1105 465 Z"/>
+        <path d="M1080 465 L1110 465 M1095 365 L1095 465"/>
+        <path d="M120 455 L145 425 L170 455 M1130 455 L1155 425 L1180 455"/>
+        <path d="M160 465 L175 465 M1025 465 L1040 465"/>
+      </g>
+      <path d="M350 520 L850 520 L915 610 L285 610 Z" fill="url(#villaPool)" stroke="rgba(111,195,229,.85)" stroke-width="1.8" stroke-dasharray="1500" stroke-dashoffset="1500" style="animation:villaTrace 2.8s 1s ease forwards"/>
+      <g class="villa-fine">
+        <path d="M390 540 L810 540 M365 565 L835 565 M335 590 L865 590"/>
+        <path d="M470 525 L420 605 M570 525 L545 605 M670 525 L670 605 M770 525 L795 605"/>
+      </g>
+    </svg>
+  </div>
   <div class="logo-wrap">
     <img id="welcomeEmblem" alt="Official MONCAD gold architectural M emblem">
     <div class="wordmark">MON<span>CAD</span></div>
