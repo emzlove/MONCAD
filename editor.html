@@ -757,15 +757,18 @@ body{display:flex;flex-direction:column}
 <body>
 <header class="brand moncad-editor-header" aria-label="MONCAD application bar">
   <div class="brand-emblem" aria-label="MONCAD emblem" title="MONCAD">
-    <svg viewBox="0 0 64 48" role="img" aria-hidden="true">
-      <defs><linearGradient id="moncadMBlue" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#b9e7ff"/><stop offset=".38" stop-color="#398fd4"/><stop offset="1" stop-color="#07539a"/></linearGradient></defs>
-      <path d="M7 33V8l13 15L32 8l12 15L57 8v25" fill="none" stroke="url(#moncadMBlue)" stroke-width="6" stroke-linecap="square" stroke-linejoin="miter"/>
-      <path d="M5 40C18 47 43 47 59 37" fill="none" stroke="#3e9ee7" stroke-width="3.2" stroke-linecap="round"/>
-      <path d="M8 40C22 44 43 44 56 37" fill="none" stroke="#b7e4ff" stroke-width=".8" opacity=".8"/>
+    <svg viewBox="0 0 100 76" role="img" aria-hidden="true">
+      <defs>
+        <linearGradient id="moncadGoldM" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#fff0b5"/><stop offset=".32" stop-color="#f2cc70"/><stop offset=".68" stop-color="#c18a32"/><stop offset="1" stop-color="#8e5b18"/></linearGradient>
+        <linearGradient id="moncadGoldArc" x1="0" y1="0" x2="1" y2="0"><stop offset="0" stop-color="#9a681f"/><stop offset=".5" stop-color="#ffe39a"/><stop offset="1" stop-color="#b47a27"/></linearGradient>
+      </defs>
+      <path d="M16 57V10L38 34L50 20L62 34L84 10V57" fill="none" stroke="url(#moncadGoldM)" stroke-width="8" stroke-linecap="square" stroke-linejoin="miter"/>
+      <path d="M5 62C24 76 70 76 95 57" fill="none" stroke="url(#moncadGoldArc)" stroke-width="5" stroke-linecap="round"/>
+      <path d="M13 63C34 72 68 71 89 58" fill="none" stroke="#fff0b5" stroke-width="1.2" opacity=".85"/>
     </svg>
   </div>
   <div class="moncad-quick-access" id="moncadQuickAccess" aria-label="Quick Access Toolbar"></div>
-  <div class="moncad-app-caption">MONCAD</div>
+  <div class="moncad-app-caption"><span>MON</span><b>CAD</b></div>
   <div class="brand-right">Architectural Design Platform</div>
 </header>
 <nav class="menus moncad-menu-bar" id="menus" aria-label="Application menu bar"></nav>
@@ -12150,7 +12153,77 @@ function moncadPrintDrawingSheet() {
     "</div>" +
 
     "<script>window.onload=function(){window.print();};<\/script>" +
-    "</body></html>";
+    "
+<style id="moncad-gold-emblem-header-v1">
+/* Gold MONCAD emblem + ribbon tabs share the top application row. */
+.brand.moncad-editor-header{height:54px!important;min-height:54px!important;flex:0 0 54px!important;gap:10px!important;padding:0 12px!important;overflow:hidden!important;background:linear-gradient(90deg,#071426,#12243c 58%,#0a192c)!important;border-bottom:2px solid #c9a45c!important}
+.brand.moncad-editor-header .brand-emblem{width:66px!important;height:50px!important;flex:0 0 66px!important}
+.brand.moncad-editor-header .brand-emblem svg{width:62px!important;height:47px!important;filter:drop-shadow(0 1px 5px #d6b56d66)!important}
+.brand.moncad-editor-header .moncad-app-caption{display:flex!important;align-items:baseline!important;gap:0!important;flex:0 0 auto!important;margin-right:8px!important;color:#e8edf5!important;font-size:23px!important;font-weight:800!important;letter-spacing:1.5px!important;white-space:nowrap!important}
+.brand.moncad-editor-header .moncad-app-caption b{color:#d6b56d!important}
+.brand.moncad-editor-header .moncad-quick-access{display:none!important}
+.brand.moncad-editor-header .brand-right{margin-left:auto!important;flex:0 0 auto!important;color:#c5cfdd!important;font-size:9px!important;letter-spacing:1px!important;white-space:nowrap!important}
+.brand.moncad-editor-header .ribbon-tabs{display:flex!important;flex:1 1 auto!important;align-items:stretch!important;justify-content:flex-start!important;gap:0!important;min-width:0!important;height:38px!important;min-height:38px!important;overflow-x:auto!important;overflow-y:hidden!important;scrollbar-width:thin!important;scrollbar-color:#b89a62 #102039!important}
+.brand.moncad-editor-header .ribbon-tab{display:flex!important;flex:0 0 auto!important;align-items:center!important;justify-content:center!important;min-width:58px!important;height:38px!important;min-height:38px!important;padding:0 9px!important;border:0!important;border-right:1px solid #31445d!important;border-radius:0!important;background:transparent!important;color:#e2e9f2!important;font-size:10px!important;font-weight:600!important;white-space:nowrap!important}
+.brand.moncad-editor-header .ribbon-tab:hover{background:#263e5b!important}
+.brand.moncad-editor-header .ribbon-tab.active{background:#263e5b!important;color:#f2d18a!important;box-shadow:inset 0 -3px #d6b56d!important}
+#menus.moncad-menu-bar{height:34px!important;min-height:34px!important;flex:0 0 34px!important;display:flex!important;align-items:center!important;gap:0!important;padding:0 10px!important;background:#172944!important;border-bottom:1px solid #42536a!important;overflow:visible!important}
+#menus.moncad-menu-bar .menu>button{height:32px!important;padding:0 13px!important;font-size:11px!important}
+#menus.moncad-menu-bar .menu-actions{margin-left:8px!important}
+#menus.moncad-menu-bar .ribbon-search-wrap{position:relative!important;display:block!important;flex:0 1 245px!important;width:min(245px,30vw)!important;margin-left:auto!important}
+#menus.moncad-menu-bar .ribbon-search-wrap input{width:100%!important;height:26px!important;padding:3px 9px 3px 28px!important;border:1px solid #687d99!important;border-radius:5px!important;background:#0c1b30!important;color:#f1f5f9!important;font-size:11px!important}
+#menus.moncad-menu-bar .ribbon-search-wrap:before{content:"⌕";position:absolute;left:9px;top:1px;color:#d6b56d;font-size:18px}
+#menus.moncad-menu-bar .ribbon-search-results{top:29px!important;z-index:10000!important}
+@media(max-width:900px){
+ .brand.moncad-editor-header{gap:6px!important;padding:0 6px!important}
+ .brand.moncad-editor-header .brand-emblem{width:48px!important;flex-basis:48px!important}
+ .brand.moncad-editor-header .brand-emblem svg{width:46px!important}
+ .brand.moncad-editor-header .moncad-app-caption{font-size:18px!important;margin-right:3px!important}
+ .brand.moncad-editor-header .ribbon-tab{min-width:54px!important;padding:0 6px!important;font-size:9px!important}
+ .brand.moncad-editor-header .brand-right{display:none!important}
+}
+@media(max-width:650px){
+ .brand.moncad-editor-header{height:48px!important;min-height:48px!important;flex-basis:48px!important}
+ .brand.moncad-editor-header .brand-emblem{width:40px!important;flex-basis:40px!important}
+ .brand.moncad-editor-header .brand-emblem svg{width:39px!important}
+ .brand.moncad-editor-header .moncad-app-caption{font-size:15px!important;letter-spacing:.5px!important}
+ .brand.moncad-editor-header .ribbon-tabs{height:34px!important;min-height:34px!important}
+ .brand.moncad-editor-header .ribbon-tab{height:34px!important;min-height:34px!important;min-width:50px!important;padding:0 5px!important;font-size:8px!important}
+ #menus.moncad-menu-bar{height:31px!important;min-height:31px!important;flex-basis:31px!important;padding:0 4px!important}
+ #menus.moncad-menu-bar .menu>button{height:29px!important;padding:0 7px!important;font-size:9px!important}
+ #menus.moncad-menu-bar .ribbon-search-wrap{flex-basis:125px!important;width:125px!important}
+ #menus.moncad-menu-bar .ribbon-search-wrap input{height:23px!important;font-size:9px!important}
+}
+</style>
+<script id="moncad-header-ribbon-reposition-v1">
+(function(){
+  function arrangeMoncadHeader(){
+    var header=document.querySelector(".moncad-editor-header");
+    var ribbon=document.getElementById("ribbon");
+    var menuBar=document.getElementById("menus");
+    if(!header||!ribbon||!menuBar)return;
+    var tabs=ribbon.querySelector(".ribbon-tabs");
+    var search=ribbon.querySelector(".ribbon-search-wrap");
+    var quick=header.querySelector("#moncadQuickAccess");
+    var caption=header.querySelector(".moncad-app-caption");
+    var brandRight=header.querySelector(".brand-right");
+    if(tabs&&tabs.parentElement!==header){
+      if(brandRight)header.insertBefore(tabs,brandRight);
+      else header.appendChild(tabs);
+    }
+    if(quick)quick.setAttribute("aria-hidden","true");
+    if(search&&search.parentElement!==menuBar)menuBar.appendChild(search);
+    var searchRow=ribbon.querySelector(".ribbon-search-row");
+    if(searchRow)searchRow.remove();
+    if(caption)caption.setAttribute("aria-label","MONCAD");
+  }
+  if(document.readyState==="loading")document.addEventListener("DOMContentLoaded",arrangeMoncadHeader,{once:true});
+  else arrangeMoncadHeader();
+  setTimeout(arrangeMoncadHeader,250);
+})();
+</script>
+
+</body></html>";
 
   printWindow.document.open();
   printWindow.document.write(html);
