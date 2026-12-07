@@ -757,7 +757,7 @@ body{display:flex;flex-direction:column}
 <body>
 <header class="brand moncad-editor-header" aria-label="MONCAD application bar">
   <div class="brand-emblem" aria-label="MONCAD architectural emblem" title="MONCAD">
-    <img src="assets/moncad-emblem.webp" alt="MONCAD gold architectural M emblem">
+    <img src="" id="moncadOfficialEmblem" alt="MONCAD gold architectural M emblem">
   </div>
 </header>
 <nav class="menus moncad-menu-bar" id="menus" aria-label="Application menu bar"></nav>
@@ -12212,6 +12212,17 @@ function moncadPrintDrawingSheet() {
 })();
 </script>
 
+
+<script id="moncad-official-emblem-loader">
+(function(){
+  var logo=document.getElementById("moncadOfficialEmblem");
+  if(!logo)return;
+  fetch("assets/moncad-emblem.b64",{cache:"force-cache"})
+    .then(function(response){if(!response.ok)throw new Error("Logo asset unavailable");return response.text();})
+    .then(function(encoded){logo.src="data:image/webp;base64,"+encoded.trim();})
+    .catch(function(error){console.error("MONCAD official emblem could not load:",error);});
+})();
+</script>
 
 <style id="moncad-reference-header-2026">
 /* Match the user's approved MONCAD workspace reference. */
