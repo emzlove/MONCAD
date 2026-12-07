@@ -669,3 +669,100 @@ These shortcuts are implemented in a keydown handler that ignores typing inside 
 2. **Application command inventory** — what is actually available through menus, shortcuts, panels, and other workflows.
 
 A menu label is not evidence of a working command; its dispatch path and outcome must be tested.
+
+
+## 16. Representative AutoCAD command-by-command comparison
+
+This is the first one-to-one command mapping against the current toolbar. Status is about the **toolbar entry**, not proof that the command is functionally equivalent to Autodesk's implementation.
+
+| Reference command / capability | MONCAD toolbar match | Status |
+|---|---|---|
+| LINE | Line | Present — needs verification |
+| PLINE | No dedicated entry | Missing from current toolbar |
+| CIRCLE | Circle | Present — needs verification |
+| ARC | Arc (`advanced-arc`) | Present — needs verification |
+| RECTANG | Rectangle | Present — needs verification |
+| POLYGON | Polygon (`advanced-polygon`) | Present — needs verification |
+| ELLIPSE | No dedicated entry | Missing from current toolbar |
+| SPLINE | Curve is not assumed equivalent | Missing as a verified equivalent |
+| XLINE / RAY | No dedicated entry | Missing from current toolbar |
+| MLINE | Double Line is not assumed equivalent | Missing as a verified equivalent |
+| HATCH / GRADIENT | No dedicated entry | Missing from current toolbar |
+| BOUNDARY / REGION | No dedicated entry | Missing from current toolbar |
+| MOVE | Move | Present — needs verification |
+| COPY | Copy | Present — needs verification |
+| ROTATE | Rotate | Present — needs verification |
+| SCALE | Resize is not assumed equivalent to scale | Missing as a verified equivalent |
+| STRETCH | No dedicated entry | Missing from current toolbar |
+| MIRROR | Mirror | Present — needs verification |
+| OFFSET | Offset | Present — needs verification |
+| TRIM | Trim | Present — needs verification |
+| EXTEND | Extend | Present — needs verification |
+| FILLET | Fillet | Present — needs verification |
+| CHAMFER | Chamfer | Present — needs verification |
+| ARRAY | No dedicated entry | Missing from current toolbar |
+| BREAK | No dedicated entry | Missing from current toolbar |
+| JOIN | No dedicated entry | Missing from current toolbar |
+| EXPLODE | No dedicated entry | Missing from current toolbar |
+| ERASE | Delete | Present — needs verification; semantics must be checked |
+| LAYER | Layer Manager | Present — needs verification; basic UI only established |
+| LAYISO / LAYUNISO | No dedicated entry | Missing from current toolbar |
+| Layer States | No dedicated entry | Missing from current toolbar |
+| MATCHPROP | No dedicated entry | Missing from current toolbar |
+| OSNAP modes | Grid Snap toggle only | Partial; full object snap suite missing |
+| ORTHO / POLAR | No dedicated entry | Missing from current toolbar |
+| TEXT / MTEXT | Text / Notes generic planned entry | Placeholder |
+| MLEADER / LEADER | No dedicated entry | Missing from current toolbar |
+| TABLE | No dedicated entry | Missing from current toolbar |
+| DIMLINEAR | Horizontal dimension | Present — needs verification |
+| DIMVERTICAL | Vertical dimension | Present — needs verification |
+| DIMALIGNED | Aligned dimension | Present — needs verification |
+| DIMANGULAR | No dedicated entry | Missing from current toolbar |
+| DIMRADIUS / DIMDIAMETER | No dedicated entry | Missing from current toolbar |
+| DIMARC / DIMORDINATE | No dedicated entry | Missing from current toolbar |
+| DIMBASELINE / DIMCONTINUE | No dedicated entry | Missing from current toolbar |
+| DIMSTYLE | No dedicated entry | Missing from current toolbar |
+| BLOCK / INSERT / BEDIT | Blocks / Components generic planned entry | Placeholder |
+| WBLOCK | No dedicated entry | Missing from current toolbar |
+| Attribute definition/editing | No dedicated entry | Missing from current toolbar |
+| XREF | Reference Manager generic planned entry | Placeholder |
+| PDF / image underlay | No dedicated entry | Missing from current toolbar |
+| DIST / AREA / ID / LIST | Measure / Inquiry generic planned entry | Placeholder |
+| MASSPROP | No dedicated entry | Missing from current toolbar |
+| BOX / CYLINDER / SPHERE | Modeling Tools generic planned entry | Placeholder |
+| EXTRUDE / PRESSPULL / REVOLVE | No dedicated entry | Missing from current toolbar |
+| SWEEP / LOFT | No dedicated entry | Missing from current toolbar |
+| UNION / SUBTRACT / INTERSECT | No dedicated entry | Missing from current toolbar |
+| UCS | Coordinate System generic planned entry | Placeholder |
+| VIEW / named views | Navigation & View partially covers pan/zoom/fit | Partial |
+| LAYOUT / PAGESETUP / PLOT | Layout and Publish entries are planned placeholders | Placeholder |
+| PUBLISH | Publish / Export planned entry | Placeholder |
+
+### 16.1 Architecture command-family comparison
+
+| Architecture tool family | MONCAD toolbar match | Status |
+|---|---|---|
+| Walls | Wall | Present — needs verification; style/cleanup behavior unverified |
+| Doors | Door | Present — needs verification; wall attachment and fit rules need testing |
+| Windows | Window | Present — needs verification; wall attachment and fit rules need testing |
+| Rooms / spaces | Room | Present — needs verification; not proof of full AEC Space object/data workflow |
+| Stairs | Stairs | Present — needs verification; code does not establish full stair standards/constraints |
+| Columns | Column | Present — needs verification |
+| Curtain walls / units | No dedicated entry | Missing from current toolbar |
+| Openings / door-window assemblies | No dedicated entry | Missing from current toolbar |
+| Slabs / roofs / roof slabs / ceiling grids | No dedicated entry | Missing from current toolbar |
+| Railings | No dedicated entry | Missing from current toolbar |
+| Structural members / column grids | No dedicated entry | Missing from current toolbar |
+| Space boundaries / evaluation / display themes | No dedicated entry | Missing from current toolbar |
+| AEC dimensions / callouts / title marks | No dedicated entry | Missing from current toolbar |
+| Detail components / keynotes / legends | No dedicated entry | Missing from current toolbar |
+| Property sets / tags / schedules | No dedicated entry | Missing from current toolbar |
+| Project Navigator / constructs / levels / divisions | Project Manager generic planned entry | Placeholder |
+| Layout curves/grids and anchors | No dedicated entry | Missing from current toolbar |
+
+### 16.2 Interpretation
+
+- "Missing from current toolbar" means no dedicated command entry was found in the current `toolGroups` array. A separate menu, module, or future workflow may still exist.
+- "Partial" means MONCAD has a related feature, but it is not a full equivalent of the reference command family.
+- "Present — needs verification" means a corresponding button and dispatch path exist, but geometry correctness, precision, persistence, undo/redo, touch interaction, and error handling have not been certified.
+- The command list is representative and will be expanded in later passes for full command-reference coverage, including Express Tools and less-common specialist commands.
