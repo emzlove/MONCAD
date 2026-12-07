@@ -851,35 +851,122 @@ const SCALE = 45;
 const GRID_SIZE = 20;
 
 const toolGroups = [
-  {name:"Draw", icon:"✎", tools:[["╱","Line","line"],["▭","Rectangle","rectangle"],["○","Circle","circle"],["⌒","Arc","advanced-arc"],["⌁","Curve","curve"],["⬡","Polygon","advanced-polygon"],["↔","Double Line","double-line"],["▰","Wall","wall"],["▢","Room","room"],["🚪","Door","door"],["▥","Window","window"],["▤","Stairs","stairs"],["▦","Column","column"],["↖","Select","select"]]},
-  {name:"Modify", icon:"✥", tools:[["✥","Move","move"],["↻","Rotate","rotate"],["▣","Copy","copy"],["↔","Resize","resize"],["⇋","Mirror","mirror"],["⌫","Delete","delete"]]},
-  {name:"Advanced Modify", icon:"⌁", tools:[["⌁","Trim","geometry-trim"],["↗","Extend","geometry-extend"],["⇄","Offset","geometry-offset"],["⌒","Fillet","geometry-fillet"],["◢","Chamfer","geometry-chamfer"]]},
-  {name:"Selection & Groups", icon:"☷", tools:[["☷","Selection / Groups","planned-selection"]]},
-  {name:"Clipboard", icon:"▢", tools:[["▢","Clipboard","planned-clipboard"]]},
-  {name:"Layers", icon:"▤", tools:[["▤","Layer Manager","planned-layers"]]},
-  {name:"Object Snap", icon:"⌖", tools:[["⌖","Grid Snap","planned-snap"]]},
-  {name:"Properties", icon:"⚙", tools:[["⚙","Element Properties","planned-properties"]]},
-  {name:"Dimensions", icon:"↔", tools:[["↔","Horizontal","dim-horizontal"],["↕","Vertical","dim-vertical"],["⟋","Aligned","dim-aligned"],["▤","Auto 4 Sides","auto-dimension"]]},
-  {name:"Annotation & Text", icon:"T", tools:[["T","Text / Notes","planned-annotation"]]},
-  {name:"Constraints & Parameters", icon:"∝", tools:[["∝","Constraints","planned-constraints"]]},
-  {name:"Blocks & Components", icon:"▦", tools:[["▦","Blocks / Components","planned-blocks"],["🛋","Furniture Library","furniture"],["🛏","Bedroom","bedroom"],["🪑","Dining","dining"],["▦","Kitchen","kitchen"]]},
-  {name:"References", icon:"⌑", tools:[["⌑","Reference Manager","planned-references"]]},
-  {name:"3D Modeling", icon:"◇", tools:[["◇","3D Preview","view3D"]]},
-  {name:"Modeling", icon:"▱", tools:[["▱","Modeling Tools","planned-modeling"]]},
-  {name:"Navigation & View", icon:"⌕", tools:[["✋","Pan View","pan"],["＋","Zoom In","planned-zoom-in"],["－","Zoom Out","planned-zoom-out"],["▣","Fit Drawing","planned-fit"]]},
-  {name:"Orbit", icon:"⟳", tools:[["⟳","Orbit View","planned-orbit"]]},
-  {name:"Visual Styles", icon:"◉", tools:[["◉","Visual Styles","planned-visual-styles"]]},
-  {name:"Lights & Render", icon:"☼", tools:[["☼","Lighting / Render","planned-render"]]},
-  {name:"UCS", icon:"⌗", tools:[["⌗","Coordinate System","planned-ucs"]]},
-  {name:"Styles", icon:"◈", tools:[["◈","Style Manager","planned-styles"]]},
-  {name:"Utilities", icon:"?", tools:[["?","Measure / Inquiry","planned-inquiry"]]},
-  {name:"Express Tools", icon:"⚡", tools:[["⚡","Express Tools","planned-express"]]},
-  {name:"Project Management", icon:"▣", tools:[["▣","Project Manager","planned-project-manager"]]},
-  {name:"Collaboration", icon:"♧", tools:[["♧","Collaboration","planned-collaboration"]]},
-  {name:"Layout & Sheets", icon:"▤", tools:[["▤","Layout / Sheets","planned-layout"]]},
-  {name:"Output & Publishing", icon:"⇧", tools:[["⇧","Publish / Export","planned-output"]]}
-
-];;
+  {name:"File & Drawing",icon:"▤",primary:3,tools:[
+    ["＋","New Drawing","quick-new"],["▱","Open / Import","quick-open"],["💾","Save Drawing","quick-save"],
+    ["↗","Save As","quick-save-as"],["♻","Recover Work","quick-recover"],["⇩","Import DWG / DXF","planned-import-dwg"],
+    ["⇧","Export DWG / DXF","planned-export-dwg"],["✓","Audit Drawing","planned-drawing-audit"],["⌫","Purge Unused","planned-purge"],
+    ["⚙","Drawing Units","planned-drawing-units"],["▣","Drawing Properties","planned-drawing-properties"],
+    ["▧","Version History","quick-version-history"],["▤","Export PNG","quick-export-png"],["🖨","Print Drawing","quick-print"]
+  ]},
+  {name:"Draw",icon:"✎",primary:3,tools:[
+    ["╱","Line","line"],["▭","Rectangle","rectangle"],["○","Circle","circle"],["⌒","Arc","advanced-arc"],
+    ["⌁","Curve","curve"],["⬡","Polygon","advanced-polygon"],["↔","Double Line","double-line"],
+    ["⌁","Polyline","planned-polyline"],["▱","3D Polyline","planned-3d-polyline"],["⬭","Ellipse","planned-ellipse"],
+    ["〰","Spline","planned-spline"],["╱","Construction Line","planned-xline"],["↗","Ray","planned-ray"],
+    ["•","Point","planned-point"],["◉","Donut","planned-donut"],["⌁","Helix","planned-helix"],
+    ["▧","Boundary","planned-boundary"],["▨","Region","planned-region"],["▦","Hatch","planned-hatch"],
+    ["▨","Gradient","planned-gradient"],["☁","Revision Cloud","planned-revision-cloud"]
+  ]},
+  {name:"Modify",icon:"✥",primary:3,tools:[
+    ["✥","Move","move"],["▣","Copy","copy"],["↻","Rotate","rotate"],["↔","Scale / Resize","resize"],
+    ["⇋","Mirror","mirror"],["⌫","Delete / Erase","delete"],["↔","Stretch","planned-stretch"],
+    ["⇄","Offset","geometry-offset"],["⌁","Trim","geometry-trim"],["↗","Extend","geometry-extend"],
+    ["⌒","Fillet","geometry-fillet"],["◢","Chamfer","geometry-chamfer"],["▦","Array","planned-array"],
+    ["✂","Break","planned-break"],["↔","Join","planned-join"],["▣","Explode","planned-explode"],
+    ["↗","Align","planned-align"],["↔","Lengthen","planned-lengthen"],["↶","Reverse","planned-reverse"]
+  ]},
+  {name:"Selection & Layers",icon:"☷",primary:3,tools:[
+    ["↖","Select","select"],["☷","Selection / Groups","planned-selection"],["▤","Layer Manager","planned-layers"],
+    ["⌖","Grid Snap","planned-snap"],["⚙","Element Properties","planned-properties"],["▢","Clipboard","planned-clipboard"],
+    ["▣","Window / Crossing","planned-window-selection"],["⌁","Lasso / Fence","planned-lasso-selection"],
+    ["⌕","Quick Select / Filters","planned-quick-select"],["☷","Group / Ungroup","planned-group"],
+    ["◉","Isolate / Hide","planned-isolate"],["↺","End Isolation","planned-unisolate"],
+    ["●","Endpoint Snap","planned-osnap-endpoint"],["●","Midpoint Snap","planned-osnap-midpoint"],
+    ["◉","Center Snap","planned-osnap-center"],["✣","Intersection Snap","planned-osnap-intersection"],
+    ["⊥","Perpendicular Snap","planned-osnap-perpendicular"],["⌁","Tangent Snap","planned-osnap-tangent"],
+    ["∥","Parallel / Tracking","planned-osnap-tracking"],["⊞","Ortho / Polar","planned-ortho-polar"],
+    ["≋","Dynamic Input","planned-dynamic-input"],["◈","Match Properties","planned-match-properties"],
+    ["▤","Layer States","planned-layer-states"]
+  ]},
+  {name:"Annotation & Dimensions",icon:"T",primary:3,tools:[
+    ["↔","Horizontal Dimension","dim-horizontal"],["↕","Vertical Dimension","dim-vertical"],["⟋","Aligned Dimension","dim-aligned"],
+    ["▤","Auto 4 Sides","auto-dimension"],["T","Text / Notes","planned-annotation"],["¶","Multiline Text","planned-mtext"],
+    ["↗","Leader / Multileader","planned-leader"],["▦","Tables","planned-tables"],["∠","Angular Dimension","planned-dim-angular"],
+    ["R","Radius Dimension","planned-dim-radius"],["Ø","Diameter Dimension","planned-dim-diameter"],
+    ["⌒","Arc Length Dimension","planned-dim-arc"],["⊙","Ordinate Dimension","planned-dim-ordinate"],
+    ["↔","Baseline / Continue","planned-dim-baseline"],["◈","Dimension Styles","planned-dim-styles"],
+    ["T","Text Styles / Fields","planned-text-styles"],["✓","Spell Check","planned-spellcheck"]
+  ]},
+  {name:"Blocks & Components",icon:"▦",primary:3,tools:[
+    ["▦","Blocks / Components","planned-blocks"],["🛋","Furniture Library","furniture"],["🛏","Bedroom","bedroom"],
+    ["🪑","Dining","dining"],["▦","Kitchen","kitchen"],["＋","Create Block","planned-create-block"],
+    ["⇧","Write / Export Block","planned-wblock"],["✎","Block Editor","planned-block-editor"],
+    ["A","Attributes","planned-attributes"],["▣","Dynamic Blocks","planned-dynamic-blocks"],
+    ["⌕","Symbol Catalog","planned-symbol-catalog"]
+  ]},
+  {name:"Architecture Objects",icon:"▰",primary:3,tools:[
+    ["▰","Wall","wall"],["🚪","Door","door"],["▥","Window","window"],["▤","Door / Window Assembly","planned-door-window-assembly"],
+    ["▯","Opening","planned-opening"],["▦","Curtain Wall","planned-curtain-wall"],["▱","Slab","planned-slab"],
+    ["⌂","Roof","planned-roof"],["▤","Ceiling Grid","planned-ceiling-grid"],["◈","Object Styles","planned-aec-styles"]
+  ]},
+  {name:"Spaces & Structure",icon:"▧",primary:3,tools:[
+    ["▢","Room","room"],["▤","Stairs","stairs"],["▦","Column","column"],["▥","Space Object","planned-space"],
+    ["▧","Space Boundaries","planned-space-boundaries"],["∑","Space Evaluation","planned-space-evaluation"],
+    ["▤","Railings","planned-railings"],["▥","Structural Members","planned-structural-members"],
+    ["▦","Column / Structural Grid","planned-structural-grid"],["▱","Mass Elements","planned-mass-elements"],
+    ["▧","Area / Room Data","planned-room-data"]
+  ]},
+  {name:"Sections, Elevations & Details",icon:"▥",primary:3,tools:[
+    ["▥","Section","planned-section"],["▤","Elevation","planned-elevation"],["↗","Callouts","planned-callouts"],
+    ["⌕","Detail Components","planned-detail-components"],["K","Keynotes","planned-keynotes"],
+    ["▤","Legends","planned-legends"],["T","Tags / Title Marks","planned-tags"],["◈","AEC Dimensions","planned-aec-dimensions"],
+    ["▧","Hatch / Masking","planned-detail-hatch"]
+  ]},
+  {name:"3D Modelling & Visualisation",icon:"◇",primary:3,tools:[
+    ["◇","3D Preview","view3D"],["▱","Modeling Tools","planned-modeling"],["□","Box / Cylinder","planned-3d-primitives"],
+    ["◯","Sphere / Cone","planned-3d-sphere-cone"],["↥","Extrude / Presspull","planned-extrude"],
+    ["⟳","Revolve","planned-revolve"],["⌁","Sweep / Loft","planned-sweep-loft"],
+    ["＋","Union","planned-union"],["−","Subtract","planned-subtract"],["∩","Intersect","planned-intersect"],
+    ["✂","Slice / Section","planned-slice"],["▣","Shell / Thicken","planned-shell"],
+    ["◉","Visual Styles","planned-visual-styles"],["▧","Materials / Textures","planned-materials"],
+    ["☼","Lights / Cameras / Render","planned-render"],["⟳","Orbit View","planned-orbit"]
+  ]},
+  {name:"Parametric & Constraints",icon:"∝",primary:3,tools:[
+    ["∝","Constraints","planned-constraints"],["⊙","Coincident","planned-constraint-coincident"],
+    ["∥","Parallel","planned-constraint-parallel"],["⊥","Perpendicular","planned-constraint-perpendicular"],
+    ["⌁","Tangent","planned-constraint-tangent"],["↔","Horizontal / Vertical","planned-constraint-horizontal-vertical"],
+    ["↗","Equal / Fix","planned-constraint-equal-fix"],["↔","Dimensional Constraints","planned-dimensional-constraints"],
+    ["∑","Parameters Manager","planned-parameters"],["⌖","Layout Curves / Grids","planned-layout-curves"],
+    ["⚓","Anchors","planned-anchors"]
+  ]},
+  {name:"References & Project",icon:"⌑",primary:3,tools:[
+    ["⌑","Reference Manager","planned-references"],["▧","Attach DWG / Xref","planned-attach-dwg"],
+    ["▣","Attach Image / PDF","planned-attach-underlay"],["↻","Reload / Detach","planned-reference-manage"],
+    ["✂","Clip Reference","planned-reference-clip"],["▣","Project Manager","planned-project-manager"],
+    ["▤","Project Navigator","planned-project-navigator"],["▥","Constructs / Levels","planned-constructs-levels"],
+    ["▦","Divisions","planned-divisions"],["✓","Project Standards","planned-project-standards"]
+  ]},
+  {name:"Measurement & Engineering",icon:"⌕",primary:3,tools:[
+    ["?","Measure / Inquiry","planned-inquiry"],["↔","Distance","planned-distance"],["▱","Area","planned-area"],
+    ["∠","Angle / Radius","planned-angle-radius"],["⌖","Point ID / Coordinates","planned-point-id"],
+    ["▤","Entity Information","planned-entity-info"],["∑","Mass Properties","planned-mass-properties"],
+    ["▧","Quick Measure","planned-quick-measure"],["▦","Space / Area Evaluation","planned-space-quantity"],
+    ["⚙","Engineering Diagnostics","planned-engineering-diagnostics"]
+  ]},
+  {name:"Layout, Print & Publish",icon:"⇧",primary:3,tools:[
+    ["▤","Layout / Sheets","planned-layout"],["⇧","Publish / Export","planned-output"],["🖨","Print Drawing","quick-print"],
+    ["▧","Export PNG","quick-export-png"],["▣","Paper Space / Viewports","planned-paper-space"],
+    ["⚙","Page Setup","planned-page-setup"],["▤","Plot Styles / Preview","planned-plot-preview"],
+    ["PDF","Export PDF","planned-export-pdf"],["▦","Sheet Sets / Packages","planned-sheet-sets"]
+  ]},
+  {name:"Collaboration & Utilities",icon:"♧",primary:3,tools:[
+    ["♧","Collaboration","planned-collaboration"],["⇄","Drawing Compare","planned-drawing-compare"],
+    ["✎","Markup / Review","planned-markup"],["◷","Version History","quick-version-history"],
+    ["↗","Shared Views","planned-shared-views"],["↔","Data Links","planned-data-links"],
+    ["✓","Cleanup / Audit","planned-cleanup"],["⚡","Express Tools","planned-express"],
+    ["⌕","Command Search","command-search"]
+  ]}
+];
 
 /* =========================================
    MAIN MENU
@@ -1041,97 +1128,53 @@ function closeRibbonPanel() {
 function buildRibbon() {
   const ribbon = document.getElementById("ribbon");
   const mainTabs = document.getElementById("moncadMainTabs");
-  if (!ribbon || !mainTabs) return;
+  if (!ribbon) return;
   ribbon.innerHTML = "";
-  mainTabs.innerHTML = "";
-
-  const mainRibbonTabs = [
-    {name:"HOME", groups:["Draw","Modify","Advanced Modify","Layers","Object Snap","Properties","Selection & Groups","Utilities","Clipboard"]},
-    {name:"INSERT", groups:["References","Blocks & Components","3D Modeling"]},
-    {name:"ANNOTATE", groups:["Dimensions","Annotation & Text"]},
-    {name:"PARAMETRIC", groups:["Constraints & Parameters"]},
-    {name:"VIEW", groups:["Navigation & View","Orbit","Visual Styles","Lights & Render","UCS"]},
-    {name:"MANAGE", groups:["Styles","Modeling","Project Management","Collaboration","Express Tools"]},
-    {name:"OUTPUT", groups:["Layout & Sheets","Output & Publishing"]}
-  ];
+  if (mainTabs) {
+    mainTabs.innerHTML = "";
+    const tabBar = mainTabs.closest(".moncad-ribbon-tabbar");
+    if (tabBar) tabBar.hidden = true;
+  }
 
   const searchRow = document.createElement("div");
   searchRow.className = "ribbon-search-row";
+  const heading = document.createElement("div");
+  heading.className = "moncad-ribbon-heading";
+  heading.innerHTML = '<strong>MONCAD COMMANDS</strong><span>15 tool groups · all groups available together</span>';
   const searchWrap = document.createElement("div");
   searchWrap.className = "ribbon-search-wrap";
   const searchInput = document.createElement("input");
   searchInput.type = "search";
   searchInput.id = "moncadToolbarSearch";
-  searchInput.placeholder = "Find a command...";
-  searchInput.setAttribute("aria-label", "Search MONCAD commands");
+  searchInput.placeholder = "Search all commands...";
+  searchInput.setAttribute("aria-label", "Search all MONCAD commands");
   const searchResults = document.createElement("div");
   searchResults.className = "ribbon-search-results";
   searchResults.setAttribute("role", "listbox");
   searchWrap.append(searchInput, searchResults);
-  searchRow.append(searchWrap);
+  searchRow.append(heading, searchWrap);
 
   const panel = document.createElement("div");
   panel.className = "ribbon-panel moncad-all-tools-panel";
   panel.id = "moncadRibbonPanel";
-  panel.setAttribute("aria-label", "Selected main tab tools");
+  panel.setAttribute("aria-label", "All MONCAD command groups");
 
-  const toolButtons = [];
-  const groupPanels = [];
-  const tabButtons = [];
-  const groupTabForName = {};
-  let activeMainTab = "HOME";
-
-  function selectMainTab(name) {
-    const tab = mainRibbonTabs.find(item => item.name === name);
-    if (!tab) return;
-    activeMainTab = name;
-    tabButtons.forEach(button => {
-      const selected = button.dataset.mainTab === name;
-      button.classList.toggle("active", selected);
-      button.setAttribute("aria-selected", String(selected));
-      button.tabIndex = selected ? 0 : -1;
-    });
-    /* MONCAD full-time CAD ribbon: never hide commands behind category tabs. */
-    groupPanels.forEach(item => {
-      item.hidden = false;
-      item.removeAttribute("hidden");
-    });
-    panel.dataset.activeMainTab = name;
-  }
-
-  mainRibbonTabs.forEach((tabInfo, index) => {
-    const tab = document.createElement("button");
-    tab.type = "button";
-    tab.className = "moncad-main-tab";
-    tab.dataset.mainTab = tabInfo.name;
-    tab.id = "moncadMainTab" + index;
-    tab.setAttribute("role", "tab");
-    tab.setAttribute("aria-selected", "false");
-    tab.tabIndex = -1;
-    tab.textContent = tabInfo.name;
-    tab.addEventListener("click", () => selectMainTab(tabInfo.name));
-    tab.addEventListener("keydown", event => {
-      if (event.key === "ArrowRight" || event.key === "ArrowLeft") {
-        event.preventDefault();
-        const delta = event.key === "ArrowRight" ? 1 : -1;
-        const next = (index + delta + mainRibbonTabs.length) % mainRibbonTabs.length;
-        selectMainTab(mainRibbonTabs[next].name);
-        tabButtons[next].focus();
-      }
-    });
-    mainTabs.appendChild(tab);
-    tabButtons.push(tab);
-  });
-
+  const allTools = [];
   toolGroups.forEach((group, groupIndex) => {
     const groupElement = document.createElement("section");
     groupElement.className = "rgroup moncad-ribbon-group";
     groupElement.id = "moncadRibbonGroup" + groupIndex;
     groupElement.dataset.groupName = group.name;
     groupElement.setAttribute("role", "group");
+    groupElement.setAttribute("aria-label", group.name);
+
     const tools = document.createElement("div");
     tools.className = "rtools";
-    group.tools.forEach(([icon, label, tool]) => {
+    const primaryCount = Math.max(1, Math.min(Number(group.primary) || 3, group.tools.length));
+    group.tools.forEach(([icon, label, tool], toolIndex) => {
+      const entry = {icon,label,tool,group,groupIndex,toolIndex};
+      allTools.push(entry);
+      if (toolIndex >= primaryCount) return;
       const button = document.createElement("button");
       button.className = "rtool";
       button.type = "button";
@@ -1139,46 +1182,85 @@ function buildRibbon() {
       button.setAttribute("aria-label", label);
       button.dataset.toolLabel = label.toLowerCase();
       button.dataset.toolGroup = group.name.toLowerCase();
-      button.innerHTML = '<span class="ico" aria-hidden="true">' + icon + '</span><span class="tool-caption"></span>';
+      button.dataset.toolId = tool;
+      button.innerHTML = '<span class="ico" aria-hidden="true"></span><span class="tool-caption"></span>';
+      button.querySelector(".ico").textContent = icon;
       button.querySelector(".tool-caption").textContent = label;
-      button.addEventListener("click", () => activateTool(tool));
+      button.addEventListener("click", () => {
+        if (tool === "command-search") { searchInput.focus(); searchInput.scrollIntoView({block:"nearest"}); return; }
+        activateTool(tool);
+      });
       tools.appendChild(button);
-      toolButtons.push({button, group, groupIndex, icon, label, tool});
     });
+
+    if (group.tools.length > primaryCount) {
+      const moreWrap = document.createElement("div");
+      moreWrap.className = "rgroup-more-wrap";
+      const moreButton = document.createElement("button");
+      moreButton.type = "button";
+      moreButton.className = "rgroup-more-button";
+      moreButton.textContent = "More ▾";
+      moreButton.setAttribute("aria-expanded","false");
+      moreButton.setAttribute("aria-label","More " + group.name + " commands");
+      const menu = document.createElement("div");
+      menu.className = "rgroup-more-menu";
+      menu.hidden = true;
+      group.tools.slice(primaryCount).forEach(([icon,label,tool]) => {
+        const item = document.createElement("button");
+        item.type = "button";
+        item.className = "rgroup-more-item";
+        item.innerHTML = '<span class="more-icon"></span><span class="more-label"></span><small></small>';
+        item.querySelector(".more-icon").textContent = icon;
+        item.querySelector(".more-label").textContent = label;
+        item.querySelector("small").textContent = tool.startsWith("planned-") ? "Planned tool" : "Command";
+        item.addEventListener("click", () => {
+          menu.hidden = true;
+          moreButton.setAttribute("aria-expanded","false");
+          if (tool === "command-search") { searchInput.focus(); return; }
+          activateTool(tool);
+        });
+        menu.appendChild(item);
+      });
+      moreButton.addEventListener("click", event => {
+        event.stopPropagation();
+        const opening = menu.hidden;
+        document.querySelectorAll(".rgroup-more-menu").forEach(other => { other.hidden = true; });
+        document.querySelectorAll(".rgroup-more-button").forEach(other => other.setAttribute("aria-expanded","false"));
+        menu.hidden = !opening;
+        moreButton.setAttribute("aria-expanded",String(opening));
+      });
+      moreWrap.append(moreButton,menu);
+      tools.appendChild(moreWrap);
+    }
+
     const caption = document.createElement("div");
     caption.className = "rlabel";
     caption.textContent = group.name;
-    groupElement.append(tools, caption);
+    groupElement.append(tools,caption);
     panel.appendChild(groupElement);
-    groupPanels.push(groupElement);
-    mainRibbonTabs.forEach(tabInfo => {
-      if (tabInfo.groups.includes(group.name)) groupTabForName[group.name] = tabInfo.name;
-    });
   });
 
   searchInput.addEventListener("input", () => {
     const query = searchInput.value.trim().toLowerCase();
     searchResults.replaceChildren();
-    if (!query) {
-      searchResults.classList.remove("open");
-      return;
-    }
-    const matches = toolButtons.filter(item =>
+    if (!query) { searchResults.classList.remove("open"); return; }
+    const matches = allTools.filter(item =>
       item.label.toLowerCase().includes(query) ||
-      item.group.name.toLowerCase().includes(query)
+      item.group.name.toLowerCase().includes(query) ||
+      item.tool.toLowerCase().includes(query)
     );
-    matches.slice(0, 30).forEach(match => {
+    matches.slice(0,40).forEach(match => {
       const result = document.createElement("button");
       result.type = "button";
       result.className = "ribbon-search-result";
-      result.innerHTML = '<span></span><span class="result-label"></span><small></small>';
-      result.children[0].textContent = match.icon;
+      result.innerHTML = '<span class="search-result-icon"></span><span class="result-label"></span><small></small>';
+      result.querySelector(".search-result-icon").textContent = match.icon;
       result.querySelector(".result-label").textContent = match.label;
       result.querySelector("small").textContent = match.group.name;
       result.addEventListener("click", () => {
-        selectMainTab(groupTabForName[match.group.name] || "HOME");
-        searchInput.value = "";
         searchResults.classList.remove("open");
+        searchInput.value = "";
+        if (match.tool === "command-search") { searchInput.focus(); return; }
         activateTool(match.tool);
       });
       searchResults.appendChild(result);
@@ -1191,7 +1273,6 @@ function buildRibbon() {
     }
     searchResults.classList.add("open");
   });
-
   searchInput.addEventListener("keydown", event => {
     if (event.key === "Escape") {
       searchInput.value = "";
@@ -1200,15 +1281,18 @@ function buildRibbon() {
     }
   });
   document.addEventListener("click", event => {
-    if (!searchWrap.contains(event.target)) searchResults.classList.remove("open");
+    if (!ribbon.contains(event.target)) {
+      searchResults.classList.remove("open");
+      document.querySelectorAll(".rgroup-more-menu").forEach(menu => { menu.hidden = true; });
+      document.querySelectorAll(".rgroup-more-button").forEach(button => button.setAttribute("aria-expanded","false"));
+    }
   });
 
-  const applicationHeader = document.querySelector(".brand.moncad-editor-header");
-  if (applicationHeader) applicationHeader.appendChild(searchRow);
-  ribbon.appendChild(panel);
+  ribbon.append(searchRow,panel);
   ribbon.classList.add("expanded");
-  ribbon.dataset.layout = "main-cad-tabs";
-  selectMainTab(activeMainTab);
+  ribbon.dataset.layout = "all-15-groups";
+  ribbon.dataset.commandCount = String(allTools.length);
+  ribbon.dataset.groupCount = String(toolGroups.length);
 }
 function applySelectedModifyCommand(command) {
   var selection = Array.isArray(selectedElements) && selectedElements.length
@@ -1390,6 +1474,11 @@ function activateTool(tool) {
     if (quickAction==="new") handleMenuAction("New Project");
     else if (quickAction==="open") handleMenuAction("Open / Import MONCAD Drawing");
     else if (quickAction==="save") handleMenuAction("Save Project");
+    else if (quickAction==="save-as") handleMenuAction("Save As Project");
+    else if (quickAction==="recover") handleMenuAction("Recover Work");
+    else if (quickAction==="export-png") handleMenuAction("Export Drawing PNG");
+    else if (quickAction==="print") handleMenuAction("Print Drawing");
+    else if (quickAction==="version-history") handleMenuAction("Version History");
     else if (quickAction==="undo") undo();
     else if (quickAction==="redo") redo();
     else if (quickAction==="properties") togglePropertiesPanel();
@@ -28668,34 +28757,50 @@ var moncadArchitectureZone = "floorplan";
 <script src="moncad-foundation-basement.js"></script>
 <script src="moncad-basement-layout.js"></script>
 
-<style id="moncad-toolbar-final-override-v2">
-/* Final cascade guard: this stylesheet intentionally comes after legacy workspace styles. */
-#ribbon.ribbon{display:flex!important;flex-direction:column!important;align-items:stretch!important;width:100%!important;height:auto!important;min-height:0!important;max-height:none!important;flex:0 0 auto!important;gap:0!important;padding:0!important;overflow:hidden!important;background:#202c3b!important;border-bottom:1px solid #101923!important}
-#ribbon .ribbon-search-row{display:flex!important;order:0!important;position:relative!important;inset:auto!important;width:100%!important;min-height:33px!important;height:33px!important;justify-content:flex-end!important;align-items:center!important;padding:3px 8px!important;background:#e9eef4!important;border-bottom:1px solid #c5cfdb!important}
-#ribbon .ribbon-search-wrap{width:min(270px,100%)!important}
-#ribbon .ribbon-search-wrap input{width:100%!important;height:27px!important;padding:4px 9px 4px 28px!important;background:#fff!important;color:#172337!important;border:1px solid #aebdce!important;border-radius:4px!important;font-size:11px!important}
-#ribbon .ribbon-tabs{display:flex!important;order:1!important;flex-wrap:nowrap!important;align-items:stretch!important;width:100%!important;height:36px!important;min-height:36px!important;max-height:36px!important;gap:0!important;padding:0 5px!important;background:#1c2938!important;overflow-x:auto!important;overflow-y:hidden!important;overscroll-behavior-x:contain!important;scrollbar-width:thin!important}
-#ribbon .ribbon-tab{display:flex!important;flex:0 0 auto!important;align-items:center!important;justify-content:center!important;height:36px!important;min-height:36px!important;padding:5px 11px!important;border:0!important;border-right:1px solid #3b4b60!important;border-radius:0!important;background:transparent!important;color:#dce5ef!important;font-size:11px!important;line-height:1!important;white-space:nowrap!important}
-#ribbon .ribbon-tab:hover{background:#35465b!important}
-#ribbon .ribbon-tab.active{background:#3a4b61!important;color:#fff!important;box-shadow:inset 0 -3px #d6b56d!important}
-#ribbon .ribbon-tab-icon{font-size:13px!important;margin-right:5px!important}
-#ribbon .ribbon-panel{display:flex!important;order:2!important;flex-wrap:nowrap!important;align-items:stretch!important;width:100%!important;min-height:76px!important;max-height:80px!important;padding:5px 7px!important;gap:5px!important;background:#263548!important;overflow-x:auto!important;overflow-y:hidden!important;overscroll-behavior-x:contain!important;scrollbar-width:thin!important}
-#ribbon .ribbon-panel[hidden]{display:none!important}
-#ribbon .ribbon-panel:not([hidden]){display:flex!important}
-#ribbon .ribbon-panel .rgroup{display:flex!important;flex:0 0 auto!important;flex-direction:column!important;justify-content:center!important;min-width:max-content!important;max-width:none!important;padding:0 8px!important;border-right:1px solid #526075!important}
-#ribbon .ribbon-panel .rtools{display:flex!important;flex-wrap:nowrap!important;align-items:center!important;gap:4px!important}
-#ribbon .ribbon-panel .rtool{display:flex!important;flex:0 0 58px!important;width:58px!important;min-width:58px!important;height:58px!important;min-height:58px!important;flex-direction:column!important;align-items:center!important;justify-content:center!important;gap:3px!important;padding:4px 3px!important;border:1px solid transparent!important;border-radius:4px!important;background:#35485e!important;color:#f1f5f9!important;font-size:9px!important;line-height:1.05!important;white-space:normal!important;text-align:center!important}
-#ribbon .ribbon-panel .rtool .ico{display:flex!important;align-items:center!important;justify-content:center!important;font-size:19px!important;color:#e5c47c!important;line-height:1!important}
-#ribbon .ribbon-panel .rtool span:not(.ico){display:block!important;max-width:54px!important;overflow:hidden!important;text-overflow:ellipsis!important;color:#f1f5f9!important;font-size:9px!important;line-height:1.05!important}
+<style id="moncad-toolbar-final-override-v3">
+/* MONCAD 15-group command ribbon — consolidated final layer */
+#moncadMainTabs,.moncad-ribbon-tabbar{display:none!important}
+#ribbon.ribbon{display:flex!important;flex-direction:column!important;align-items:stretch!important;width:100%!important;height:auto!important;min-height:0!important;max-height:none!important;flex:0 0 auto!important;gap:0!important;padding:0!important;overflow:visible!important;background:#202c3b!important;border-bottom:1px solid #101923!important}
+#ribbon .ribbon-search-row{display:flex!important;order:0!important;align-items:center!important;justify-content:space-between!important;gap:12px!important;min-height:34px!important;padding:4px 10px!important;background:#e9eef4!important;border-bottom:1px solid #c5cfdb!important}
+#ribbon .moncad-ribbon-heading{display:flex;align-items:baseline;gap:10px;min-width:0;color:#172944;font-size:11px;letter-spacing:.7px}
+#ribbon .moncad-ribbon-heading strong{font-size:11px;color:#172944}
+#ribbon .moncad-ribbon-heading span{font-size:10px;color:#64748b;letter-spacing:0}
+#ribbon .ribbon-search-wrap{position:relative;width:min(270px,42vw);flex:0 0 auto}
+#ribbon .ribbon-search-wrap input{width:100%;height:27px;padding:4px 9px;background:#fff;color:#172337;border:1px solid #aebdce;border-radius:4px;font-size:11px}
+#ribbon .ribbon-panel{display:grid!important;grid-template-columns:repeat(auto-fit,minmax(178px,1fr))!important;align-items:stretch!important;gap:5px!important;width:100%!important;min-height:0!important;max-height:42vh!important;overflow-y:auto!important;overflow-x:hidden!important;padding:6px!important;background:#263548!important}
+#ribbon .ribbon-panel .rgroup{position:relative;display:flex!important;flex-direction:column!important;justify-content:space-between!important;min-width:0!important;max-width:none!important;min-height:82px!important;padding:5px 6px 4px!important;border:1px solid #465a70!important;border-radius:5px!important;background:#30445b!important}
+#ribbon .ribbon-panel .rtools{display:flex!important;flex-wrap:nowrap!important;align-items:center!important;justify-content:flex-start!important;gap:3px!important;min-width:0!important}
+#ribbon .ribbon-panel .rtool{display:flex!important;flex:1 1 0!important;width:auto!important;min-width:0!important;max-width:66px!important;height:49px!important;min-height:49px!important;flex-direction:column!important;align-items:center!important;justify-content:center!important;gap:3px!important;padding:3px 2px!important;border:1px solid transparent!important;border-radius:4px!important;background:#3a5069!important;color:#f1f5f9!important;font-size:9px!important;line-height:1.05!important;white-space:normal!important;text-align:center!important}
+#ribbon .ribbon-panel .rtool .ico{display:flex!important;align-items:center!important;justify-content:center!important;font-size:17px!important;color:#e5c47c!important;line-height:1!important}
+#ribbon .ribbon-panel .rtool .tool-caption{display:block!important;max-width:100%!important;overflow:hidden!important;text-overflow:ellipsis!important;color:#f1f5f9!important;font-size:8px!important;line-height:1.05!important}
 #ribbon .ribbon-panel .rtool:hover,#ribbon .ribbon-panel .rtool.active{background:#4a607a!important;border-color:#d6b56d!important}
-#ribbon .ribbon-panel .rlabel{display:block!important;margin-top:3px!important;color:#c3cfdd!important;font-size:9px!important;text-align:center!important}
-@media(max-width:760px){
- #ribbon .ribbon-search-row{min-height:31px!important;height:31px!important}
- #ribbon .ribbon-tabs{height:35px!important;min-height:35px!important;max-height:35px!important}
- #ribbon .ribbon-tab{height:35px!important;min-height:35px!important;padding:5px 9px!important;font-size:10px!important}
- #ribbon .ribbon-panel{min-height:70px!important;max-height:74px!important;padding:4px!important}
- #ribbon .ribbon-panel .rtool{flex-basis:52px!important;width:52px!important;min-width:52px!important;height:54px!important;min-height:54px!important}
- #ribbon .ribbon-panel .rtool span:not(.ico){max-width:48px!important;font-size:8px!important}
+#ribbon .ribbon-panel .rlabel{display:block!important;margin-top:5px!important;padding-top:3px!important;border-top:1px solid #52677f!important;color:#d4deea!important;font-size:9px!important;text-align:center!important;letter-spacing:.15px!important}
+#ribbon .rgroup-more-wrap{position:relative;flex:0 0 auto}
+#ribbon .rgroup-more-button{height:43px;min-width:47px;padding:3px 5px;border:1px solid #60748a;border-radius:4px;background:#26384d;color:#f8fafc;font-size:9px;font-weight:700}
+#ribbon .rgroup-more-button:hover,#ribbon .rgroup-more-button[aria-expanded="true"]{border-color:#d6b56d;background:#40556e}
+#ribbon .rgroup-more-menu{position:absolute;z-index:10050;top:calc(100% + 5px);left:0;width:245px;max-height:min(55vh,420px);overflow:auto;padding:5px;background:#f8fafc;border:1px solid #9eacbc;border-radius:6px;box-shadow:0 12px 30px #08132155}
+#ribbon .rgroup-more-menu[hidden]{display:none!important}
+#ribbon .rgroup-more-item{display:grid;grid-template-columns:24px 1fr auto;align-items:center;gap:6px;width:100%;min-height:34px;padding:5px 7px;border:0;border-radius:3px;background:transparent;color:#172337;text-align:left;font-size:11px}
+#ribbon .rgroup-more-item:hover{background:#e5ebf2}
+#ribbon .rgroup-more-item .more-icon{color:#9b783b;text-align:center}
+#ribbon .rgroup-more-item small{color:#64748b;font-size:9px}
+#ribbon .ribbon-search-results{display:none;position:absolute;z-index:10060;top:calc(100% + 3px);right:0;width:min(360px,90vw);max-height:55vh;overflow:auto;padding:5px;background:#f8fafc;border:1px solid #aebdce;border-radius:5px;box-shadow:0 12px 30px #08132155}
+#ribbon .ribbon-search-results.open{display:block}
+#ribbon .ribbon-search-result{display:grid;grid-template-columns:25px 1fr auto;align-items:center;gap:7px;width:100%;min-height:34px;padding:5px 7px;border:0;border-radius:3px;background:transparent;color:#172337;text-align:left;font-size:11px}
+#ribbon .ribbon-search-result:hover{background:#e5ebf2}
+#ribbon .ribbon-search-result small{color:#64748b;font-size:9px}
+#ribbon .ribbon-search-empty{padding:10px;color:#64748b;font-size:11px}
+@media(max-width:900px){
+ #ribbon .ribbon-panel{grid-template-columns:repeat(auto-fit,minmax(165px,1fr))!important;max-height:38vh!important}
+ #ribbon .moncad-ribbon-heading span{display:none}
+}
+@media(max-width:600px){
+ #ribbon .ribbon-search-row{gap:6px;padding:4px 6px}
+ #ribbon .moncad-ribbon-heading strong{font-size:9px}
+ #ribbon .ribbon-search-wrap{width:min(210px,58vw)}
+ #ribbon .ribbon-panel{grid-template-columns:repeat(2,minmax(0,1fr))!important;max-height:36vh!important;padding:4px!important;gap:4px!important}
+ #ribbon .ribbon-panel .rgroup{min-height:78px;padding:4px!important}
+ #ribbon .ribbon-panel .rtool{height:46px!important;min-height:46px!important}
 }
 </style>
 </body>
