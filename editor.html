@@ -445,24 +445,24 @@ html,body{height:100%;overflow:hidden;background:var(--cad-bg);color:var(--cad-t
 }
 </style>
 
-<style id="moncad-professional-all-tools-ribbon-v2">
-/* Persistent AutoCAD-inspired ribbon: every command group stays visible; scroll sideways to reach more. */
+<style id="moncad-professional-category-ribbon-v3">
+/* MONCAD ribbon v3: category tabs wrap on-screen; only the selected category's tools are shown. */
 #ribbon.ribbon{
   display:flex!important;flex-direction:column!important;align-items:stretch!important;
   width:100%!important;height:auto!important;min-height:0!important;max-height:none!important;
-  flex:0 0 auto!important;gap:0!important;padding:0!important;overflow:hidden!important;
+  flex:0 0 auto!important;gap:0!important;padding:0!important;overflow:visible!important;
   background:#202c3b!important;border-bottom:1px solid #101923!important;
 }
 #ribbon .ribbon-search-row{
-  display:flex!important;order:0!important;justify-content:flex-end!important;align-items:center!important;
+  display:flex!important;order:0!important;justify-content:space-between!important;align-items:center!important;
   min-height:27px!important;height:27px!important;padding:2px 8px!important;
   background:#e9eef4!important;border-bottom:1px solid #c5cfdb!important;
 }
+#ribbon .ribbon-tab-heading{font-size:9px!important;font-weight:bold!important;letter-spacing:1px!important;color:#52647a!important}
 #ribbon .ribbon-search-wrap{position:relative!important;width:min(220px,55vw)!important}
 #ribbon .ribbon-search-wrap input{
-  width:100%!important;height:22px!important;padding:2px 8px!important;
-  color:#172337!important;background:#fff!important;border:1px solid #aebdce!important;
-  border-radius:3px!important;font-size:10px!important;
+  width:100%!important;height:22px!important;padding:2px 8px!important;color:#172337!important;
+  background:#fff!important;border:1px solid #aebdce!important;border-radius:3px!important;font-size:10px!important;
 }
 #ribbon .ribbon-search-results{
   display:none;position:absolute;z-index:1000;right:0;top:25px;width:min(320px,90vw);
@@ -476,56 +476,63 @@ html,body{height:100%;overflow:hidden;background:var(--cad-bg);color:var(--cad-t
 }
 #ribbon .ribbon-search-result small{grid-column:2;color:#64748b;font-size:10px}
 #ribbon .ribbon-search-empty{padding:9px;color:#64748b;font-size:11px}
+#ribbon .moncad-ribbon-tabs{
+  display:grid!important;grid-template-columns:repeat(auto-fit,minmax(105px,1fr))!important;
+  align-items:stretch!important;gap:3px!important;width:100%!important;
+  padding:5px 6px!important;background:#dfe6ee!important;border-bottom:1px solid #aebdca!important;
+  overflow:visible!important;
+}
+#ribbon .moncad-ribbon-tab{
+  display:flex!important;align-items:center!important;justify-content:flex-start!important;gap:5px!important;
+  min-width:0!important;min-height:27px!important;padding:4px 6px!important;
+  border:1px solid #bdc9d6!important;border-radius:3px!important;background:#f5f7fa!important;
+  color:#33465c!important;font-size:9px!important;line-height:1.1!important;text-align:left!important;
+  white-space:normal!important;overflow-wrap:anywhere!important;
+}
+#ribbon .moncad-ribbon-tab-icon{flex:0 0 15px!important;text-align:center!important;font-size:12px!important;color:#a27f3f!important}
+#ribbon .moncad-ribbon-tab.active{
+  background:#263a55!important;border-color:#d6b56d!important;color:#fff!important;
+  box-shadow:inset 0 -2px 0 #d6b56d!important;
+}
 #ribbon .moncad-all-tools-panel{
-  display:flex!important;order:1!important;flex-wrap:nowrap!important;align-items:stretch!important;
-  width:100%!important;min-height:91px!important;max-height:91px!important;
-  padding:3px 5px 2px!important;gap:0!important;background:#263548!important;
-  overflow-x:auto!important;overflow-y:hidden!important;overscroll-behavior-x:contain!important;
-  scrollbar-width:thin!important;scrollbar-color:#b89a62 #263548!important;
-  touch-action:pan-x pan-y!important;
+  display:flex!important;order:2!important;flex-direction:column!important;align-items:stretch!important;
+  width:100%!important;min-height:75px!important;max-height:none!important;
+  padding:3px 6px 2px!important;gap:0!important;background:#263548!important;
+  overflow:visible!important;
 }
-#ribbon .moncad-all-tools-panel[hidden]{display:flex!important}
-#ribbon .moncad-ribbon-group{
-  display:flex!important;flex:0 0 auto!important;flex-direction:column!important;
-  justify-content:space-between!important;min-width:0!important;max-width:none!important;
-  padding:2px 5px 0!important;border-right:1px solid #526075!important;
-}
+#ribbon .moncad-ribbon-group{display:flex!important;flex-direction:column!important;align-items:stretch!important;min-width:0!important;padding:0!important}
 #ribbon .moncad-ribbon-group[hidden]{display:none!important}
 #ribbon .moncad-ribbon-group .rtools{
-  display:flex!important;flex:1 1 auto!important;flex-wrap:nowrap!important;
-  align-items:flex-start!important;justify-content:flex-start!important;gap:1px!important;
+  display:flex!important;flex-wrap:wrap!important;align-items:flex-start!important;justify-content:flex-start!important;gap:2px!important;
 }
 #ribbon .moncad-ribbon-group .rtool{
-  display:flex!important;flex:0 0 43px!important;width:43px!important;min-width:43px!important;
-  height:62px!important;min-height:62px!important;flex-direction:column!important;
-  align-items:center!important;justify-content:flex-start!important;gap:2px!important;
-  padding:4px 2px 2px!important;border:1px solid transparent!important;border-radius:3px!important;
-  background:transparent!important;color:#e8edf4!important;font-size:8px!important;
-  line-height:1.05!important;white-space:normal!important;text-align:center!important;
+  display:flex!important;flex:0 0 48px!important;width:48px!important;min-width:48px!important;
+  height:58px!important;min-height:58px!important;flex-direction:column!important;align-items:center!important;
+  justify-content:flex-start!important;gap:2px!important;padding:3px 2px!important;
+  border:1px solid transparent!important;border-radius:3px!important;background:transparent!important;
+  color:#e8edf4!important;font-size:8px!important;line-height:1.05!important;white-space:normal!important;text-align:center!important;
 }
-#ribbon .moncad-ribbon-group .rtool[hidden]{display:none!important}
 #ribbon .moncad-ribbon-group .rtool .ico{
   display:flex!important;align-items:center!important;justify-content:center!important;
-  width:28px!important;height:29px!important;font-size:19px!important;color:#e5c47c!important;line-height:1!important;
+  width:29px!important;height:29px!important;font-size:19px!important;color:#e5c47c!important;line-height:1!important;
 }
 #ribbon .moncad-ribbon-group .rtool .tool-caption{
-  display:block!important;width:100%!important;max-width:41px!important;max-height:22px!important;
+  display:block!important;width:100%!important;max-width:44px!important;max-height:22px!important;
   overflow:hidden!important;text-overflow:ellipsis!important;font-size:8px!important;line-height:1.05!important;
 }
-#ribbon .moncad-ribbon-group .rtool:hover,
-#ribbon .moncad-ribbon-group .rtool.active{background:#405773!important;border-color:#d6b56d!important}
+#ribbon .moncad-ribbon-group .rtool:hover,#ribbon .moncad-ribbon-group .rtool.active{
+  background:#405773!important;border-color:#d6b56d!important;
+}
 #ribbon .moncad-ribbon-group .rlabel{
   display:block!important;margin-top:2px!important;padding-top:2px!important;
-  border-top:1px solid #526075!important;color:#c3cfdd!important;
-  font-size:8px!important;text-align:center!important;white-space:nowrap!important;
+  border-top:1px solid #526075!important;color:#c3cfdd!important;font-size:8px!important;text-align:left!important;
 }
-#ribbon .moncad-all-tools-panel::-webkit-scrollbar{height:6px}
-#ribbon .moncad-all-tools-panel::-webkit-scrollbar-thumb{background:#9b8356;border-radius:6px}
+#rightpanel{display:none}
 @media(max-width:760px){
-  #ribbon .moncad-all-tools-panel{min-height:84px!important;max-height:84px!important;padding:2px!important}
-  #ribbon .moncad-ribbon-group .rtool{flex-basis:40px!important;width:40px!important;min-width:40px!important;height:57px!important}
-  #ribbon .moncad-ribbon-group .rtool .tool-caption{font-size:7px!important;max-width:38px!important}
-  #ribbon .moncad-ribbon-group{padding-left:3px!important;padding-right:3px!important}
+  #ribbon .moncad-ribbon-tabs{grid-template-columns:repeat(auto-fit,minmax(88px,1fr))!important;padding:4px!important;gap:2px!important}
+  #ribbon .moncad-ribbon-tab{min-height:29px!important;padding:4px!important;font-size:8px!important}
+  #ribbon .moncad-ribbon-group .rtool{flex-basis:43px!important;width:43px!important;min-width:43px!important;height:55px!important}
+  #ribbon .moncad-ribbon-group .rtool .tool-caption{font-size:7px!important;max-width:39px!important}
 }
 </style>
 
@@ -815,6 +822,9 @@ function buildRibbon() {
 
   const searchRow = document.createElement("div");
   searchRow.className = "ribbon-search-row";
+  const tabHeading = document.createElement("span");
+  tabHeading.className = "ribbon-tab-heading";
+  tabHeading.textContent = "WORKSPACE TOOLS";
   const searchWrap = document.createElement("div");
   searchWrap.className = "ribbon-search-wrap";
   const searchInput = document.createElement("input");
@@ -826,20 +836,68 @@ function buildRibbon() {
   searchResults.className = "ribbon-search-results";
   searchResults.setAttribute("role", "listbox");
   searchWrap.append(searchInput, searchResults);
-  searchRow.appendChild(searchWrap);
+  searchRow.append(tabHeading, searchWrap);
+
+  const tabs = document.createElement("div");
+  tabs.className = "moncad-ribbon-tabs";
+  tabs.setAttribute("role", "tablist");
+  tabs.setAttribute("aria-label", "MONCAD tool categories");
 
   const panel = document.createElement("div");
   panel.className = "ribbon-panel moncad-all-tools-panel";
   panel.id = "moncadRibbonPanel";
-  panel.hidden = false;
-  panel.setAttribute("aria-label", "All MONCAD CAD tools");
+  panel.setAttribute("aria-label", "Selected MONCAD tool category");
 
   const toolButtons = [];
+  const tabButtons = [];
+  const groupPanels = [];
+  let activeGroupIndex = 0;
+
+  function selectGroup(index) {
+    if (!Number.isInteger(index) || index < 0 || index >= toolGroups.length) return;
+    activeGroupIndex = index;
+    tabButtons.forEach((button, buttonIndex) => {
+      const selected = buttonIndex === index;
+      button.classList.toggle("active", selected);
+      button.setAttribute("aria-selected", String(selected));
+      button.tabIndex = selected ? 0 : -1;
+    });
+    groupPanels.forEach((groupPanel, panelIndex) => {
+      groupPanel.hidden = panelIndex !== index;
+    });
+    panel.dataset.activeGroup = toolGroups[index].name;
+  }
+
   toolGroups.forEach((group, groupIndex) => {
+    const tab = document.createElement("button");
+    tab.type = "button";
+    tab.className = "moncad-ribbon-tab";
+    tab.id = "moncadRibbonTab" + groupIndex;
+    tab.setAttribute("role", "tab");
+    tab.setAttribute("aria-controls", "moncadRibbonGroup" + groupIndex);
+    tab.setAttribute("aria-selected", "false");
+    tab.tabIndex = -1;
+    tab.innerHTML = '<span class="moncad-ribbon-tab-icon" aria-hidden="true">' + (group.icon || "•") + '</span><span class="moncad-ribbon-tab-label"></span>';
+    tab.querySelector(".moncad-ribbon-tab-label").textContent = group.name;
+    tab.addEventListener("click", () => selectGroup(groupIndex));
+    tab.addEventListener("keydown", event => {
+      if (event.key === "ArrowRight" || event.key === "ArrowLeft") {
+        event.preventDefault();
+        const delta = event.key === "ArrowRight" ? 1 : -1;
+        const next = (groupIndex + delta + toolGroups.length) % toolGroups.length;
+        selectGroup(next);
+        tabButtons[next].focus();
+      }
+    });
+    tabs.appendChild(tab);
+    tabButtons.push(tab);
+
     const groupElement = document.createElement("section");
     groupElement.className = "rgroup moncad-ribbon-group";
+    groupElement.id = "moncadRibbonGroup" + groupIndex;
     groupElement.dataset.groupName = group.name.toLowerCase();
-    groupElement.setAttribute("aria-label", group.name);
+    groupElement.setAttribute("role", "tabpanel");
+    groupElement.setAttribute("aria-labelledby", tab.id);
 
     const tools = document.createElement("div");
     tools.className = "rtools";
@@ -851,7 +909,8 @@ function buildRibbon() {
       button.setAttribute("aria-label", label);
       button.dataset.toolLabel = label.toLowerCase();
       button.dataset.toolGroup = group.name.toLowerCase();
-      button.innerHTML = `<span class="ico" aria-hidden="true">${icon}</span><span class="tool-caption">${label}</span>`;
+      button.innerHTML = '<span class="ico" aria-hidden="true">' + icon + '</span><span class="tool-caption"></span>';
+      button.querySelector(".tool-caption").textContent = label;
       button.addEventListener("click", () => activateTool(tool));
       tools.appendChild(button);
       toolButtons.push({button, group, groupIndex, icon, label, tool});
@@ -862,6 +921,7 @@ function buildRibbon() {
     caption.textContent = group.name;
     groupElement.append(tools, caption);
     panel.appendChild(groupElement);
+    groupPanels.push(groupElement);
   });
 
   searchInput.addEventListener("input", () => {
@@ -869,28 +929,24 @@ function buildRibbon() {
     searchResults.replaceChildren();
     if (!query) {
       searchResults.classList.remove("open");
-      panel.querySelectorAll(".rtool").forEach(button => button.hidden = false);
-      panel.querySelectorAll(".rgroup").forEach(group => group.hidden = false);
       return;
     }
-
     const matches = toolButtons.filter(item =>
       item.label.toLowerCase().includes(query) ||
       item.group.name.toLowerCase().includes(query)
     );
-    panel.querySelectorAll(".rgroup").forEach(group => group.hidden = true);
-    panel.querySelectorAll(".rtool").forEach(button => button.hidden = true);
-
     matches.slice(0, 30).forEach(match => {
       const result = document.createElement("button");
       result.type = "button";
       result.className = "ribbon-search-result";
-      result.innerHTML = `<span>${match.icon}</span><span>${match.label}</span><small>${match.group.name}</small>`;
+      result.innerHTML = '<span></span><span class="result-label"></span><small></small>';
+      result.children[0].textContent = match.icon;
+      result.querySelector(".result-label").textContent = match.label;
+      result.querySelector("small").textContent = match.group.name;
       result.addEventListener("click", () => {
+        selectGroup(match.groupIndex);
         searchInput.value = "";
         searchResults.classList.remove("open");
-        panel.querySelectorAll(".rgroup").forEach(group => group.hidden = false);
-        panel.querySelectorAll(".rtool").forEach(button => button.hidden = false);
         activateTool(match.tool);
       });
       searchResults.appendChild(result);
@@ -907,7 +963,7 @@ function buildRibbon() {
   searchInput.addEventListener("keydown", event => {
     if (event.key === "Escape") {
       searchInput.value = "";
-      searchInput.dispatchEvent(new Event("input"));
+      searchResults.classList.remove("open");
       searchInput.blur();
     }
   });
@@ -915,9 +971,10 @@ function buildRibbon() {
     if (!searchWrap.contains(event.target)) searchResults.classList.remove("open");
   });
 
-  ribbon.append(searchRow, panel);
+  ribbon.append(searchRow, tabs, panel);
   ribbon.classList.add("expanded");
-  ribbon.dataset.layout = "all-tools-visible";
+  ribbon.dataset.layout = "category-tabs-no-horizontal-scroll";
+  selectGroup(activeGroupIndex);
 }
 function applySelectedModifyCommand(command) {
   var selection = Array.isArray(selectedElements) && selectedElements.length
