@@ -980,22 +980,24 @@ Status key used in this map:
 | Express Tools | Express Tools — `planned-express` | Placeholder |
 | Command search | Search field exists in ribbon source | Present — needs browser verification; search currently indexes visible toolbar entries only |
 
-## 18. AutoCAD-style interface structure — development implementation
+## 18. AutoCAD Architecture-style interface structure — development implementation
 
-The earlier all-groups grid has been replaced with a conventional CAD application hierarchy in `editor.html` on `moncad-v5-development`:
+The editor follows the application-bar, menu-bar, ribbon, drawing-workspace and bottom-status hierarchy used by AutoCAD. The selected reference is the **AutoCAD Architecture** workspace rather than a generic CAD-inspired layout.
 
 1. **Application bar:** MONCAD emblem at the far left, Quick Access Toolbar beside it, application caption and supporting label at the right.
 2. **Menu bar:** a separate row directly below the application bar. Existing File, Edit, View, Architecture, Tools and Help menus remain in this row.
-3. **Ribbon tabs:** Home, Insert, Annotate, Parametric, View, Manage, Output and Architecture.
-4. **Ribbon panels:** selecting a tab displays only the command groups assigned to that tab, with group captions and local More menus.
+3. **Ribbon tabs:** Home, Insert, Annotate, Render, Parametric, View, Manage, Output, Add-ins, Collaborate, Vision Tools, Express Tools and Featured Apps.
+4. **Ribbon panels:** selecting a tab displays its assigned command panels. Panels retain their captions and group-local More menus.
 5. **Drawing workspace:** remains below the ribbon, with the existing editor workspace and properties panel.
-6. **Bottom command/status area:** the existing command/status controls remain at the bottom of the editor.
+6. **Bottom command/status area:** existing command/status controls remain at the bottom of the editor.
 
-The File & Drawing command family remains available through the File menu, Quick Access Toolbar and global command search; it is not duplicated as an additional Home ribbon panel.
+The AutoCAD Architecture reference places architectural object creation in a **Build** panel on the Home tab. MONCAD's existing `Architecture Objects` command group is therefore displayed with the panel caption **Build**. The File & Drawing command family remains available through the File menu, Quick Access Toolbar and global command search.
+
+Tabs with no assigned MONCAD command group display an explicit reserved-panel message rather than pretending that tools are implemented.
 
 ### MONCAD Smart Builder extension
 
-When the Architecture tab is selected, a separate **MONCAD SMART BUILDER** section appears directly beneath the Architecture ribbon panels. It currently lists eight planned commands:
+When the Home tab is selected, a separate **MONCAD SMART BUILDER** section appears directly beneath the Home ribbon panels, following the architectural Build panel. It currently lists eight planned commands:
 - Smart Wall Builder
 - Smart Room Builder
 - Smart Openings
@@ -1011,21 +1013,26 @@ These are visible planned entries only. They do not yet implement automated geom
 
 | Ribbon tab | Command groups displayed |
 |---|---|
-| Home | Draw; Modify; Selection & Layers |
+| Home | Build (original Architecture Objects group); Draw; Modify; Selection & Layers; Annotation & Dimensions; Measurement & Engineering; Spaces & Structure; Sections, Elevations & Details |
 | Insert | Blocks & Components; References & Project |
 | Annotate | Annotation & Dimensions |
+| Render | 3D Modelling & Visualisation |
 | Parametric | Parametric & Constraints |
-| View | 3D Modelling & Visualisation |
-| Manage | Measurement & Engineering; Collaboration & Utilities |
+| View | Reserved for future MONCAD view tools |
+| Manage | Reserved for future MONCAD management tools |
 | Output | Layout, Print & Publish |
-| Architecture | Architecture Objects; Spaces & Structure; Sections, Elevations & Details |
-| Architecture extension | MONCAD Smart Builder — eight planned commands shown below the Architecture panels |
+| Add-ins | Reserved for connected add-ins |
+| Collaborate | Collaboration & Utilities |
+| Vision Tools | Reserved for future MONCAD visualisation tools |
+| Express Tools | Reserved for future MONCAD utility tools |
+| Featured Apps | Reserved for future MONCAD app integrations |
+| Home extension | MONCAD Smart Builder — eight planned commands shown below the Home panels |
 
-The original 15 command groups and their 206 IDs are retained. Global command search indexes those 206 commands plus the eight Smart Builder entries (214 searchable entries in total). All 206 original IDs remain unique.
+The original 15 command groups and their 206 IDs are retained. Global command search indexes those 206 commands plus the eight Smart Builder entries (214 searchable entries in total).
 
 ## 20. Quick Access Toolbar and menu placement
 
-The top application bar now contains:
+The top application bar contains:
 - MONCAD logo/emblem
 - New Project
 - Open
@@ -1037,23 +1044,24 @@ The top application bar now contains:
 
 The menu bar is a distinct row below the application bar. This removes the previous arrangement where File/Edit/View and quick-action buttons were crowded beside the logo. The existing menu actions are retained; no live-site deployment was made.
 
-## 21. Static verification after AutoCAD-style layout update
+## 21. Static verification after AutoCAD Architecture-style layout update
 
 Latest source-level checks on `moncad-v5-development`:
 - 46 non-empty inline JavaScript blocks compiled successfully with zero syntax errors.
 - 15 original command groups remain in the source.
 - 206 original command entries remain, with 206 unique IDs and no duplicates.
 - Eight additional Smart Builder entries are explicitly marked as planned.
-- Eight ribbon tabs are defined: Home, Insert, Annotate, Parametric, View, Manage, Output and Architecture.
-- The Quick Access Toolbar, separate menu bar and Architecture-only Smart Builder section are present in the source.
+- Thirteen ribbon tabs are defined in the AutoCAD Architecture-style order listed above.
+- The Quick Access Toolbar, separate menu bar and Home-only Smart Builder section are present in the source.
+- The final layout stylesheet is placed after the legacy editor styles so the new workspace sizing and ribbon rules take precedence.
 - The existing editor remains on the development branch; `main` and the public website were not changed.
 
 ## 22. Remaining visual and interaction approval gates
 
 The implementation has passed static source checks only. It has **not** yet passed browser visual approval. Before calling the toolbar layout complete:
 1. Open the development editor in a browser and inspect the actual rendered layout.
-2. Compare the desktop arrangement against the agreed AutoCAD reference.
-3. Check the menu bar, Quick Access Toolbar, ribbon tabs, panels and Architecture/Smart Builder placement.
+2. Compare the desktop arrangement against the agreed AutoCAD Architecture reference.
+3. Check the menu bar, Quick Access Toolbar, ribbon tabs, panels, Build panel and Smart Builder placement.
 4. Check the drawing canvas and bottom command/status area are not clipped.
 5. Test every tab, More menu, menu dropdown, search result and Quick Access action.
 6. Inspect desktop and iPad/tablet widths and touch behavior.
@@ -1061,6 +1069,6 @@ The implementation has passed static source checks only. It has **not** yet pass
 
 Do not merge or deploy to `main` without explicit user approval. Do not describe planned or unverified commands as functional CAD tools.
 
-**Latest editor content SHA:** `d8b06837b8e91cc464d9f5fc6a7b40f3260a530c`.
+**Latest editor content SHA:** `75716db752749c930411c15b8b6ba11e1b8fe139`.
 
 **Current limitation:** no browser screenshot, runtime interaction test or real-device test has been completed. Static JavaScript compilation does not prove that the interface renders correctly or that drawing commands work.
