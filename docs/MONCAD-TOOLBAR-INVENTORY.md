@@ -1185,3 +1185,13 @@ The development branch now contains a source-level header layout update:
 - Kept the Log In / Sign Up screen, Developer Testing Access, and Skip controls. The welcome still advances automatically after approximately 5.2 seconds.
 - Kept this change on `moncad-v5-development` only. The live `main` branch and published website were not modified.
 - Validation status: source update committed. No browser screenshot or runtime animation/responsive test has been performed. The account form remains a visual prototype; secure authentication is not implemented.
+
+
+## 2026-12-07 — Add the original gold welcome poem
+
+- Added the user's original “The Art of Creating Tomorrow” poem to the welcome sequence, preserving the title, subtitle, stanza wording, and closing line.
+- Styled the poem with the existing MONCAD gold palette (#D6B56D) and added a gentle stanza-by-stanza reveal.
+- Kept the animated villa as the visual backdrop and retained the existing emblem, Continue, Skip, Log In / Sign Up, and Developer Testing Access flow.
+- Extended the welcome auto-transition from 5.2 seconds to 45 seconds so visitors have more time to read; visitors can still continue or skip sooner.
+- Committed to moncad-v5-development only. The live main branch and published website were not changed.
+- Validation status: source checks confirm the poem's title, subtitle, final line, all ten stanza blocks, gold palette, villa, login/signup controls, developer testing link, and 45-second transition are present. No browser visual, animation, or responsive-layout runtime test has yet been performed.
