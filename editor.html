@@ -434,6 +434,7 @@ html,body{height:100%;overflow:hidden;background:var(--cad-bg);color:var(--cad-t
 #ribbon .ribbon-panel .rtool span:not(.ico){display:block!important;max-width:54px!important;overflow:hidden!important;text-overflow:ellipsis!important}
 #ribbon .ribbon-panel .rtool:hover,#ribbon .ribbon-panel .rtool.active{background:#4a607a!important;border-color:#d6b56d!important}
 #ribbon .ribbon-panel .rtool.is-planned{border-style:dashed!important;border-color:#8e7956!important}
+#ribbon .ribbon-panel .rtool.is-partial{border-style:solid!important;border-color:#c7a45d!important}
 #ribbon .ribbon-panel .rlabel{display:block!important;margin-top:3px!important;color:#c3cfdd!important;font-size:9px!important;text-align:center!important}
 #ribbon .ribbon-tabs::-webkit-scrollbar,#ribbon .ribbon-panel::-webkit-scrollbar{height:5px}
 #ribbon .ribbon-tabs::-webkit-scrollbar-thumb,#ribbon .ribbon-panel::-webkit-scrollbar-thumb{background:#9b8356;border-radius:6px}
@@ -1163,6 +1164,8 @@ function buildRibbon() {
   panel.setAttribute("aria-label", "All MONCAD command groups");
 
   const allTools = [];
+  const partialToolIds = new Set(["planned-layers","planned-snap","planned-properties","planned-zoom-in","planned-zoom-out","planned-fit","planned-styles"]);
+  const commandStatus = tool => tool.startsWith("planned-") ? (partialToolIds.has(tool) ? "partial" : "planned") : "needs-verification";
   toolGroups.forEach((group, groupIndex) => {
     const groupElement = document.createElement("section");
     groupElement.className = "rgroup moncad-ribbon-group";
@@ -1181,10 +1184,12 @@ function buildRibbon() {
       const button = document.createElement("button");
       button.className = "rtool";
       button.type = "button";
-      button.title = tool.startsWith("planned-") ? label + " — planned; not implemented yet" : label + " — needs functional verification";
-      button.setAttribute("aria-label", label + (tool.startsWith("planned-") ? ", planned tool" : ", needs verification"));
-      button.dataset.commandStatus = tool.startsWith("planned-") ? "planned" : "needs-verification";
-      if (tool.startsWith("planned-")) button.classList.add("is-planned");
+      const status = commandStatus(tool);
+      button.title = label + (status === "planned" ? " — planned; not implemented yet" : status === "partial" ? " — partial interface; needs verification" : " — needs functional verification");
+      button.setAttribute("aria-label", label + (status === "planned" ? ", planned tool" : status === "partial" ? ", partial tool" : ", needs verification"));
+      button.dataset.commandStatus = status;
+      if (status === "planned") button.classList.add("is-planned");
+      if (status === "partial") button.classList.add("is-partial");
       button.dataset.toolLabel = label.toLowerCase();
       button.dataset.toolGroup = group.name.toLowerCase();
       button.dataset.toolId = tool;
@@ -1217,7 +1222,7 @@ function buildRibbon() {
         item.innerHTML = '<span class="more-icon"></span><span class="more-label"></span><small></small>';
         item.querySelector(".more-icon").textContent = icon;
         item.querySelector(".more-label").textContent = label;
-        item.querySelector("small").textContent = tool.startsWith("planned-") ? "Not implemented" : "Needs testing";
+        item.querySelector("small").textContent = commandStatus(tool) === "planned" ? "Not implemented" : commandStatus(tool) === "partial" ? "Partial · verify" : "Needs testing";
         item.addEventListener("click", () => {
           menu.hidden = true;
           moreButton.setAttribute("aria-expanded","false");
@@ -1261,7 +1266,7 @@ function buildRibbon() {
       result.innerHTML = '<span class="search-result-icon"></span><span class="result-label"></span><small></small>';
       result.querySelector(".search-result-icon").textContent = match.icon;
       result.querySelector(".result-label").textContent = match.label;
-      result.querySelector("small").textContent = match.group.name + (match.tool.startsWith("planned-") ? " · Planned" : " · Verify");
+      result.querySelector("small").textContent = match.group.name + (commandStatus(match.tool) === "planned" ? " · Planned" : commandStatus(match.tool) === "partial" ? " · Partial" : " · Verify");
       result.addEventListener("click", () => {
         searchResults.classList.remove("open");
         searchInput.value = "";
