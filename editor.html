@@ -686,7 +686,7 @@ const toolGroups = [
   {name:"Dimensions", icon:"↔", tools:[["↔","Horizontal","dim-horizontal"],["↕","Vertical","dim-vertical"],["⟋","Aligned","dim-aligned"],["▤","Auto 4 Sides","auto-dimension"]]},
   {name:"Annotation & Text", icon:"T", tools:[["T","Text / Notes","planned-annotation"]]},
   {name:"Constraints & Parameters", icon:"∝", tools:[["∝","Constraints","planned-constraints"]]},
-  {name:"Inquiry", icon:"?", tools:[["?","Measure / Inquiry","planned-inquiry"]]},
+  {name:"Utilities", icon:"?", tools:[["?","Measure / Inquiry","planned-inquiry"]]},
   {name:"Navigation & View", icon:"⌕", tools:[["✋","Pan View","pan"],["＋","Zoom In","planned-zoom-in"],["－","Zoom Out","planned-zoom-out"],["▣","Fit Drawing","planned-fit"]]},
   {name:"Orbit", icon:"⟳", tools:[["⟳","Orbit View","planned-orbit"]]},
   {name:"Visual Styles", icon:"◉", tools:[["◉","Visual Styles","planned-visual-styles"]]},
@@ -866,10 +866,10 @@ function buildRibbon() {
   mainTabs.innerHTML = "";
 
   const mainRibbonTabs = [
-    {name:"HOME", groups:["Draw","Modify","Advanced Modify","Properties","Object Snap","Selection & Groups","Clipboard"]},
+    {name:"HOME", groups:["Draw","Modify","Advanced Modify","Object Snap","Properties","Selection & Groups","Utilities","Clipboard"]},
     {name:"INSERT", groups:["References","Blocks & Components","3D Modeling"]},
     {name:"LAYERS", groups:["Layers"]},
-    {name:"ANNOTATE", groups:["Dimensions","Annotation & Text","Constraints & Parameters","Inquiry"]},
+    {name:"ANNOTATE", groups:["Dimensions","Annotation & Text","Constraints & Parameters"]},
     {name:"VIEW", groups:["Navigation & View","Orbit","Visual Styles","Lights & Render","UCS"]},
     {name:"MANAGE", groups:["Styles","Modeling","Project Management","Collaboration","Express Tools"]},
     {name:"OUTPUT", groups:["Layout & Sheets","Output & Publishing"]}
