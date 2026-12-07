@@ -1,0 +1,428 @@
+# MONCAD Toolbar Inventory and Layout Audit
+
+**Status:** Working baseline audit — review required  
+**Repository:** `emzlove/MONCAD`  
+**Branch:** `moncad-v5-development`  
+**Scope:** Standard AutoCAD command families + AutoCAD Architecture toolset families  
+**Audit rule:** A visible button or non-placeholder identifier is not proof that its command works. Functional status requires browser testing against defined acceptance criteria.
+
+## 1. Purpose and decisions already agreed
+
+MONCAD's toolbar is to be arranged before further CAD command implementation.
+
+User-approved design direction:
+- Use standard AutoCAD and AutoCAD Architecture as the reference baseline.
+- Keep command groups together in a compact top toolbar/ribbon.
+- Do not make users open a long right-hand panel to find ordinary drawing tools.
+- Do not hide major command families behind a category/tab switch as the final desktop arrangement.
+- Keep the drawing canvas as large as practical.
+- Support touch-sized controls and responsive wrapping on iPad/tablet screens.
+- Keep this work on `moncad-v5-development`; do not merge or deploy to `main` without approval.
+
+## 2. Important source inspection finding
+
+The current `editor.html` contains multiple historical, competing ribbon CSS systems. The later rules still include category tabs, a selected-category panel, horizontal scrolling, and overrides that hide/show different toolbar systems. Therefore the current source is not yet a clean, verified implementation of the agreed all-groups-visible layout.
+
+Examples found in the current stylesheet:
+- `#ribbon .ribbon-tabs` uses a tab strip with horizontal scrolling.
+- `#ribbon .ribbon-panel[hidden]` is hidden in some rules, while other later rules force panels visible.
+- A legacy `.cad-ribbon-group` system hides buttons after the fourth item in some groups.
+- Later CSS re-enables the tab/panel system.
+- The right properties panel is explicitly styled as a visible, fixed-width panel in a later workspace stylesheet.
+
+**Action:** do not add another override layer yet. Consolidate the toolbar structure and CSS only after the inventory and grouping are reviewed.
+
+## 3. Existing MONCAD toolbar — static code inventory
+
+The latest inspected development-branch source contains **27 groups and 59 button entries**. This is a source-code count, not a count of working commands.
+
+| Existing group | Button entries | Initial classification |
+|---|---:|---|
+| Draw | 14 | Existing entries; each needs functional verification |
+| Modify | 6 | Existing entries; each needs functional verification |
+| Advanced Modify | 5 | Includes Trim, Extend, Offset, Fillet, Chamfer; behavior not certified |
+| Selection & Groups | 1 | Placeholder |
+| Clipboard | 1 | Placeholder |
+| Layers | 1 | Placeholder |
+| Object Snap | 1 | Placeholder |
+| Properties | 1 | Placeholder |
+| Dimensions | 4 | Existing entries; each needs functional verification |
+| Annotation & Text | 1 | Placeholder |
+| Constraints & Parameters | 1 | Placeholder |
+| Blocks & Components | 5 | Group exists; some entries are placeholder/planned |
+| References | 1 | Placeholder |
+| 3D Modeling | 1 | Placeholder |
+| Modeling | 1 | Placeholder |
+| Navigation & View | 4 | Group exists; zoom/view actions require verification |
+| Orbit | 1 | Placeholder |
+| Visual Styles | 1 | Placeholder |
+| Lights & Render | 1 | Placeholder |
+| UCS | 1 | Placeholder |
+| Styles | 1 | Placeholder |
+| Utilities | 1 | Placeholder |
+| Express Tools | 1 | Placeholder |
+| Project Management | 1 | Placeholder |
+| Collaboration | 1 | Placeholder |
+| Layout & Sheets | 1 | Placeholder |
+| Output & Publishing | 1 | Placeholder |
+| **Total** | **59** | **27 groups** |
+
+Current broad count from the code review:
+- **24 of 59** entries use `planned-*` placeholder identifiers.
+- **35 of 59** entries use non-placeholder identifiers.
+- The 35 non-placeholder entries are **not** certified as functional. They remain **needs verification** until tested.
+- A group containing several labels is not necessarily a complete implementation of the corresponding AutoCAD command family.
+
+### 3.1 Known current Draw entries
+
+Line, Rectangle, Circle, Arc, Curve, Polygon, Double Line, Wall, Room, Door, Window, Stairs, Column, Select.
+
+### 3.2 Known current Modify entries
+
+Move, Rotate, Copy, Resize, Mirror, Delete.
+
+### 3.3 Known current Advanced Modify entries
+
+Trim, Extend, Offset, Fillet, Chamfer.
+
+### 3.4 Known current Dimensions entries
+
+Horizontal, Vertical, Aligned, Auto 4 Sides.
+
+### 3.5 Known current Blocks & Components entries
+
+Blocks/Components, Furniture Library, Bedroom, Dining, Kitchen.
+
+### 3.6 Known current Navigation & View entries
+
+Pan View, Zoom In, Zoom Out, Fit Drawing.
+
+## 4. Standard AutoCAD baseline command-family checklist
+
+This is a practical baseline checklist of major command families and representative commands, not a claim that every AutoCAD command, system variable, Express Tool, add-in, or version-specific feature has been enumerated.
+
+### A. Drawing and file management
+- New, Open, Save, Save As, Close
+- Drawing tabs and multiple open drawings
+- Recover, Drawing Recovery Manager
+- Audit, Recover, Purge
+- Drawing properties, units, limits, templates
+- Import, export, and supported interchange formats
+
+### B. Draw and geometry creation
+- Line, Polyline, 3D Polyline, Construction Line/Ray, Multiline
+- Circle, Arc, Rectangle, Polygon, Ellipse
+- Spline, Point, Donut, Helix
+- Boundary and Region
+- Hatch and Gradient
+- Revision cloud
+- Sketch/freehand where supported
+
+### C. Modify geometry
+- Move, Copy, Rotate, Scale, Stretch, Mirror
+- Offset, Trim, Extend
+- Fillet, Chamfer
+- Array (rectangular, polar, path)
+- Break, Join, Explode
+- Lengthen, Align, Reverse
+- Pedit and object conversion
+- Delete/Erase
+
+### D. Selection and grouping
+- Select, window/crossing selection
+- Quick Select, selection filters
+- Group, ungroup
+- Isolate objects, hide objects, end isolation
+- Selection cycling
+- Similar-object selection
+- Named selection sets where supported
+
+### E. Layers and object properties
+- Layer Properties Manager
+- Create, rename, delete layers
+- On/off, freeze/thaw, lock/unlock
+- Layer isolate/unisolate
+- Layer states and restore
+- Set current layer
+- Match layer
+- Color, linetype, lineweight, transparency
+- Properties palette, Quick Properties
+- Match Properties
+
+### F. Precision and drafting aids
+- Object snaps: endpoint, midpoint, center, node, quadrant, intersection, extension, insertion, perpendicular, tangent, nearest, apparent intersection, parallel
+- Object snap tracking
+- Ortho, Polar Tracking
+- Grid, snap, dynamic input
+- Coordinate entry: absolute, relative, polar
+- Units and precision controls
+- Temporary tracking and reference points
+
+### G. Annotation and text
+- Text, MText
+- Text styles
+- Leaders, multileaders
+- Multileader styles
+- Tables and table styles
+- Fields
+- Spell check
+- Text find/replace and alignment utilities
+
+### H. Dimensions
+- Linear, aligned, angular
+- Radius, diameter, arc length
+- Ordinate
+- Baseline, continue
+- Jogged dimensions where supported
+- Dimension styles
+- Dimension edit, reassociate, inspect
+- Dimension variables and tolerances
+
+### I. Blocks and attributes
+- Create block, insert block
+- Write block/export block
+- Block editor and in-place block editing
+- Redefine block
+- Dynamic blocks and parameters/actions
+- Attributes, attribute definition/editing
+- Attribute extraction and management
+- Tool palettes/content libraries
+
+### J. External references and underlays
+- External References palette
+- Attach/detach/reload/unload/bind
+- DWG references
+- Image references
+- PDF underlay
+- DGN underlay
+- Clip and adjust references
+- Path management and reference status
+
+### K. Parametric tools
+- Geometric constraints
+- Dimensional constraints
+- Constraint settings and display
+- Parameters manager
+- Infer constraints and constraint editing
+
+### L. Inquiry and measurement
+- Distance, area, radius, angle
+- Point ID and coordinate inspection
+- List/entity data
+- Quick Measure
+- Mass properties
+- Measure/measure geometry
+- Drawing and object diagnostics
+
+### M. View and navigation
+- Pan, Zoom In/Out, Zoom Extents/Fit, Zoom Window
+- 2D navigation and 3D orbit
+- Named views and View Manager
+- Viewports and viewport controls
+- UCS and UCS management
+- ViewCube/navigation bar equivalents
+- Visual styles and display settings
+
+### N. 3D modelling and solids
+- Box, cylinder, sphere, cone, wedge, torus
+- Extrude, Presspull, Revolve, Sweep, Loft
+- Union, Subtract, Intersect
+- Slice, Section, Shell, Thicken
+- 3D Move, Rotate, Align, Mirror, Array
+- Solid editing and conversion
+- Surface and mesh tools where in scope
+
+### O. Materials, lighting, cameras and rendering
+- Material browser/assignment
+- Material mapping and texture controls
+- Lights and light properties
+- Cameras and camera views
+- Visual styles
+- Render settings and rendering output
+
+### P. Layout and output
+- Model/layout tabs
+- Paper space and viewports
+- Page setup and plot styles
+- Plot/print preview
+- Plot and batch publish
+- PDF export and supported vector output
+- Sheet sets and drawing package management
+
+### Q. Compare, collaboration and utilities
+- Drawing compare
+- Markup/import markup
+- Shared views or equivalent review links
+- Drawing history/versioning
+- Data links
+- Cleanup and drawing utilities
+- Express Tools (separate sub-inventory required)
+- Customization, aliases, tool palettes and command search
+
+## 5. AutoCAD Architecture baseline tool-family checklist
+
+Architecture tools are not simply standard CAD buttons with architectural labels. Many are style-driven objects with object properties, relationships, documentation, and schedules.
+
+### A. Architectural objects
+- Walls and wall styles
+- Curtain walls and curtain wall units
+- Doors and door styles
+- Windows and window styles
+- Door/window assemblies
+- Openings
+- Slabs and slab styles
+- Roofs and roof slabs
+- Ceiling grids
+- Stairs and stair towers
+- Railings
+
+### B. Spaces and room planning
+- Spaces and space styles
+- Space boundaries
+- Space evaluation
+- Area calculations and room data
+- Space layouts
+- Display themes / colour-fill plans
+
+### C. Structural and building elements
+- Structural members
+- Columns and column grids
+- Structural framing tools
+- Mass elements and mass groups
+- Convert mass elements to solids and supported reverse conversions
+
+### D. Architectural documentation and detailing
+- AEC dimensions
+- Sections and elevations
+- Section/elevation callouts
+- Detail components and detail component manager
+- Keynotes, leaders, text, legends
+- Title marks and drawing annotations
+- Hatching, gradients, masking blocks
+- Shrink-wrap and other documentation helpers
+
+### E. Scheduling and data
+- Property sets and property data
+- Tags and schedule tags
+- Schedule tables
+- Door, window, wall and other object schedules
+- Property Data Browser
+- Renumber tools
+- Data extraction and reporting
+
+### F. Project structure and coordination
+- Project Navigator
+- Constructs
+- Levels
+- Divisions
+- Project standards and drawing management
+- External reference coordination
+
+### G. Architecture tool catalog categories
+- Architectural Object Tools
+- Drafting Tools
+- Helper Tools
+- Measurement Tools
+- Modeling Tools
+- Parametric Layout and Anchoring Tools
+- Scheduling and Reporting Tools
+- Visualization tools/catalogs
+
+## 6. Initial comparison: what MONCAD visibly covers versus baseline
+
+| Baseline family | Current MONCAD coverage seen in toolbar | Audit result |
+|---|---|---|
+| Draw / geometry | Draw group with 14 entries | Partial; many geometry primitives absent from known list |
+| Modify | Modify + Advanced Modify, 11 entries | Partial; many transform/edit commands not listed |
+| Selection | Selection & Groups | Placeholder; command coverage missing |
+| Clipboard | Clipboard | Placeholder |
+| Layers | Layers | Placeholder |
+| Precision aids | Object Snap | Placeholder; no full snap/tracking/coordinate control inventory yet |
+| Properties | Properties | Placeholder |
+| Annotation | Annotation & Text | Placeholder |
+| Dimensions | 4 dimension entries | Partial; dimension families/styles/editing missing |
+| Hatching | Not identified as a dedicated group | Missing from current group list |
+| Blocks / attributes | Blocks & Components, 5 entries | Partial; attributes, editor, WBLOCK, dynamic blocks not established |
+| External references | References | Placeholder |
+| Parametric | Constraints & Parameters | Placeholder |
+| Inquiry / measurement | Utilities / planned measurement entry | Placeholder / incomplete |
+| View / navigation | Navigation & View, Orbit, UCS | Partial; multiple entries are placeholders |
+| 3D solids | 3D Modeling and Modeling | Placeholder / incomplete |
+| Materials / render | Visual Styles, Lights & Render | Placeholder |
+| Layout / output | Layout & Sheets, Output & Publishing | Placeholder |
+| Collaboration / compare | Collaboration | Placeholder |
+| Architecture objects | Wall, Room, Door, Window, Stairs, Column | Partial; style-driven object behavior and other object families not established |
+| Architecture spaces | Room is present | Partial; space boundaries, evaluation, themes and data absent |
+| Architecture detailing | No complete section/elevation/detail/schedule family identified | Missing / not established |
+| Architecture project data | Project Management | Placeholder |
+| Architecture tool catalog | Furniture Library and component shortcuts | Partial; no complete catalog/tool palette equivalent established |
+
+## 7. Proposed top-level MONCAD toolbar groups for review
+
+The following 15 groups are the proposed organization for the compact, always-visible top ribbon. These are organizational headings, not a statement that every listed command has already been implemented.
+
+1. **File & Drawing** — New, Open, Save, Save As, Recover, Audit, Purge, Import/Export
+2. **Draw** — 2D primitives, curves, boundaries, hatches
+3. **Modify** — Move, Copy, Rotate, Scale, Stretch, Mirror, Offset, Trim, Extend, Fillet, Chamfer, Array, Break, Join
+4. **Selection & Layers** — Selection modes, groups, isolation, layers, object properties, snaps and drafting aids
+5. **Annotation & Dimensions** — Text, leaders, tables, dimensions, styles
+6. **Blocks & Components** — Blocks, attributes, reusable symbols, component libraries
+7. **Architecture Objects** — Walls, doors, windows, openings, curtain walls, slabs, roofs, ceilings
+8. **Spaces & Structure** — Rooms/spaces, stairs, railings, columns, structural members, grids
+9. **Sections, Elevations & Details** — Sections, elevations, callouts, detail components, keynotes, legends, schedules
+10. **3D Modelling & Visualisation** — Solids, surfaces, massing, materials, lights, cameras, render
+11. **Parametric & Constraints** — Geometric/dimensional constraints, parameters, layout curves/grids, anchors
+12. **References & Project** — DWG/PDF/image references, project navigator, constructs, levels, divisions
+13. **Measurement & Engineering** — Distance, area, point ID, mass properties, space evaluation, engineering inquiries
+14. **Layout, Print & Publish** — Sheets, paper space, viewports, page setup, plot, PDF and drawing packages
+15. **Collaboration & Utilities** — Compare, markup, review, drawing history, data links, cleanup, Express Tools
+
+**Layout rule:** On desktop, these groups should be visible together in one top ribbon without a category-tab switch. Use compact icon clusters, short captions, group separators and sensible wrapping. On narrower tablet/mobile widths, allow the ribbon to wrap vertically rather than hiding commands in a long right-side panel. We must check the resulting canvas height and touch target sizes in a real browser.
+
+## 8. Required status vocabulary
+
+Every command in the detailed audit must use one of these statuses:
+
+- **Missing** — no corresponding MONCAD toolbar entry or workflow identified.
+- **Placeholder** — a button exists but is explicitly a planned/stub item.
+- **Present — needs verification** — a non-placeholder entry exists, but no complete test has established correct behavior.
+- **Working — tested** — passed a documented test in the target browser.
+- **Out of scope / later phase** — deliberately excluded from the current release, with reason recorded.
+
+Do not label a command "complete" because its icon is visible or its click handler opens a dialog.
+
+## 9. Toolbar acceptance criteria before CAD function work resumes
+
+1. All approved top-level groups are visible together in the desktop top toolbar.
+2. No category tab is required to reveal a major command group.
+3. Ordinary CAD commands are not hidden in a tall right-side properties panel.
+4. The ribbon does not require horizontal scrolling on the agreed desktop test viewport.
+5. The ribbon wraps cleanly at tablet widths and remains touch-usable.
+6. Group labels and icons remain readable; no important buttons are silently hidden by CSS.
+7. The drawing canvas remains usable and receives the available remaining height.
+8. Properties/inspector controls can be opened when needed without permanently consuming the workspace.
+9. Browser screenshots are reviewed at desktop and tablet widths before layout approval.
+10. No changes are deployed to the public `main` branch until the user explicitly approves.
+
+## 10. Next audit steps
+
+1. Enumerate the exact current button IDs and labels from the development-branch source.
+2. Expand the baseline checklist into individual command rows and map each to a MONCAD entry or mark it missing.
+3. Identify which Architecture tools need native object models, style systems, schedules, or project data rather than simple drawing primitives.
+4. Present the mapped checklist and proposed 15-group layout for user review.
+5. Only after approval, consolidate the ribbon HTML/CSS into one authoritative implementation.
+6. Verify the layout with actual browser screenshots before starting CAD command-function implementation.
+
+## 11. Reference sources
+
+Autodesk documentation consulted for this baseline:
+- AutoCAD 2026 Basics and ribbon / command-window overview: https://help.autodesk.com/view/ACD/2026/ENU/?guid=GUID-5B6347C1-B458-4336-AB2A-C16AF161B755
+- AutoCAD 2026 Foundations workflow: https://help.autodesk.com/view/ACD/2026/ENU/?contextId=ACD_FOUNDATIONS_LANDING
+- AutoCAD Architecture 2026 Help: https://help.autodesk.com/view/ARCHDESK/2026/ENU/
+- AutoCAD Architecture tool catalog categories: https://help.autodesk.com/cloudhelp/2026/ENU/AutoCAD-Architecture/files/GUID-9A13F593-27C1-4150-88D0-3B89F79FDE25.htm
+- AutoCAD Architecture tool palettes: https://help.autodesk.com/cloudhelp/2026/ENU/AutoCAD-Architecture/files/GUID-91E5C61F-F1CC-4390-AE83-D6549F9E0275.htm
+- AutoCAD Architecture styles: https://help.autodesk.com/cloudhelp/2026/ENU/AutoCAD-Architecture/files/GUID-BBEF10AC-3C40-4AEA-97C5-957DDA128E48.htm
+- AutoCAD Architecture schedules: https://help.autodesk.com/cloudhelp/2026/ENU/AutoCAD-Architecture/files/GUID-77F8B132-6A45-483B-AB92-AD3BD5D47660.htm
+- AutoCAD Architecture design workflow: https://help.autodesk.com/cloudhelp/2026/ENU/AutoCAD-Architecture/files/GUID-87E95B64-8B25-4C3F-B401-4270B2F38ACE.htm
+
+This audit is an initial command-family baseline. It is not a claim of a complete one-for-one inventory of every Autodesk command or every version-specific tool.
