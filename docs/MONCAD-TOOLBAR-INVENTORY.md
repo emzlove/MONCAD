@@ -978,7 +978,7 @@ Status key used in this map:
 | Data links / external data | No dedicated entries identified | Later phase |
 | Cleanup / audit / purge utilities | No dedicated entries identified | Missing from toolbar |
 | Express Tools | Express Tools — `planned-express` | Placeholder |
-| Command search | Search field exists in ribbon source | Present — needs browser verification; search currently indexes visible toolbar entries only |
+| Command search | Search field indexes every command in all 15 source groups plus eight Smart Builder entries, including commands currently inside More menus | Present in source — 214 entries; browser interaction still needs verification |
 
 ## 18. AutoCAD Architecture-style interface structure — development implementation
 
@@ -1072,3 +1072,35 @@ Do not merge or deploy to `main` without explicit user approval. Do not describe
 **Latest editor content SHA:** `75716db752749c930411c15b8b6ba11e1b8fe139`.
 
 **Current limitation:** no browser screenshot, runtime interaction test or real-device test has been completed. Static JavaScript compilation does not prove that the interface renders correctly or that drawing commands work.
+
+
+## 23. Ribbon interaction-wiring audit — 2026-12-07
+
+A fresh source inspection was performed on `editor.html` in `moncad-v5-development` (content SHA `75716db752749c930411c15b8b6ba11e1b8fe139`). This is a source audit, not a browser or device test.
+
+### Confirmed in source
+- All 13 ribbon tab buttons are created with click handlers. Left/right arrow keys move focus and activate the adjacent tab.
+- Selecting a tab rebuilds its command panel from the mapped command groups. The Home tab alone displays the MONCAD Smart Builder strip.
+- The More control opens a group-local overflow menu; selecting an item calls the same `activateTool()` dispatcher as a primary ribbon button. Outside click and Escape close the More menus.
+- Command search builds its index from every tool in all 15 command groups, then adds the eight Smart Builder entries. This includes commands hidden inside More menus; it is not limited to currently visible buttons. The total remains 214 entries (206 original commands + 8 Smart Builder entries).
+- Search-result selection changes to the relevant ribbon tab where one exists, then calls `activateTool()`.
+- The Quick Access Toolbar creates New, Open, Save, Undo, Redo, Print and Properties buttons with explicit click handlers.
+- The six top-level menu dropdowns are built from `menuDefinitions`, and each item calls `handleMenuAction()`.
+
+### Issues and limitations found
+- The View menu labels Zoom In, Zoom Out, Fit Drawing, Show Grid and Show Snap, but `handleMenuAction()` does not contain dedicated branches for all these labels. Several currently fall through to the generic status message instead of performing the advertised action.
+- The Architecture menu entries (Rooms, Walls, Doors, Windows, Stairs, Furniture Library and Materials) and Tools menu entries (Drawing Tools, Dimensions, Layers, Room Recognition and Cost Estimate) do not all have dedicated menu-action branches. Furniture and Dimensions happen to match generic text checks; the remaining labels can fall through without opening the intended tool.
+- Edit menu Copy and Select All do not have dedicated menu-action branches in the inspected dispatcher; Duplicate and Delete are handled through generic text matching, while Copy and Select All are not.
+- The ribbon's Command Search entry has the ID `command-search`, but no dedicated branch was found in `activateTool()`; it falls through to the generic tool-state path rather than focusing the search field.
+- Empty View, Manage, Add-ins, Vision Tools, Express Tools and Featured Apps tabs display reserved-panel messages. They are navigable tabs, but they are not populated with working panels yet.
+- The eight Smart Builder buttons intentionally call the generic planned-command response. They are visible roadmap entries, not implemented geometry or engineering automation.
+- The 44 non-`planned-*` command IDs still require individual functional validation. The source wiring alone does not certify CAD behavior.
+
+### Validation status
+- **Source wiring:** inspected; the handlers above are present.
+- **Browser rendering and runtime interaction:** not yet tested.
+- **Desktop and iPad/touch behavior:** not yet tested.
+- **CAD geometry correctness:** not established by this ribbon audit.
+- **Production readiness:** not established.
+
+No changes were made to `main` or the public GitHub Pages deployment.
