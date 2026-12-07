@@ -12217,7 +12217,7 @@ function moncadPrintDrawingSheet() {
 (function(){
   var logo=document.getElementById("moncadOfficialEmblem");
   if(!logo)return;
-  fetch("assets/moncad-emblem.b64",{cache:"force-cache"})
+  fetch("assets/moncad-official-emblem.webp.b64",{cache:"force-cache"})
     .then(function(response){if(!response.ok)throw new Error("Logo asset unavailable");return response.text();})
     .then(function(encoded){logo.src="data:image/webp;base64,"+encoded.trim();})
     .catch(function(error){console.error("MONCAD official emblem could not load:",error);});
