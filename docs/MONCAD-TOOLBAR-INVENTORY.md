@@ -1175,3 +1175,13 @@ The development branch now contains a source-level header layout update:
 - Preserved the existing editor as the destination; no duplicate studio-selection screen was added and `editor.html` was not modified in this change.
 - Change committed to `moncad-v5-development` only. The live `main` branch and published site were not changed.
 - Validation status: source was committed; no browser visual, animation, responsive-layout, form, or navigation runtime test has yet been performed. Authentication remains unimplemented pending selection/configuration of a secure backend.
+
+
+## 2026-12-07 — Restore the animated villa in the welcome sequence
+
+- Restored the large modern two-storey villa as the main visual centerpiece of the MONCAD welcome screen, rather than relying on the emblem and wordmark alone.
+- Added an inline architectural SVG scene with a glass-and-steel villa, roof and facade lines, landscaped edges, entrance steps, and a foreground reflecting pool.
+- Added a blueprint line-drawing animation followed by a subtle illuminated finish; the official gold M emblem, MONCAD wordmark, and “WELCOME TO MONCAD” appear after the villa begins forming.
+- Kept the Log In / Sign Up screen, Developer Testing Access, and Skip controls. The welcome still advances automatically after approximately 5.2 seconds.
+- Kept this change on `moncad-v5-development` only. The live `main` branch and published website were not modified.
+- Validation status: source update committed. No browser screenshot or runtime animation/responsive test has been performed. The account form remains a visual prototype; secure authentication is not implemented.
