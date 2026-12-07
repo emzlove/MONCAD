@@ -1104,3 +1104,10 @@ A fresh source inspection was performed on `editor.html` in `moncad-v5-developme
 - **Production readiness:** not established.
 
 No changes were made to `main` or the public GitHub Pages deployment.
+
+
+## Ribbon visibility correction (2026-12-07)
+- The Home ribbon previously showed only each group's primary commands and placed remaining commands behind a `More` dropdown.
+- Updated the renderer on `moncad-v5-development` to render every command directly in its group; the `More` dropdown is no longer generated.
+- The ribbon panel can still scroll horizontally when the available screen width is smaller than the combined tool groups. This is intentional overflow for narrow screens, not a hidden-command menu.
+- This is a source change only. Browser visual testing and iPad/desktop layout approval remain pending.
