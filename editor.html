@@ -570,6 +570,39 @@ body{display:flex;flex-direction:column}
 @media(max-width:650px){.brand.moncad-editor-header{height:44px;min-height:44px;flex-basis:44px}.brand-emblem{width:34px;flex-basis:34px}.brand-emblem svg{width:33px}.moncad-main-tab{font-size:8px;letter-spacing:0;padding:0 2px}#menus .menu>button{font-size:8px;padding:5px 3px}}
 </style>
 
+<style id="moncad-autocad-home-ribbon-v1">
+/* HOME ribbon: drawing commands first, grouped in a compact AutoCAD-inspired panel. */
+#ribbon .ribbon-panel[data-active-main-tab="HOME"] .moncad-ribbon-group[data-group-name="Draw"]{
+  flex:1 1 390px!important;
+  min-width:300px!important;
+}
+#ribbon .ribbon-panel[data-active-main-tab="HOME"] .moncad-ribbon-group[data-group-name="Draw"] .rtools{
+  display:grid!important;
+  grid-template-columns:repeat(auto-fit,minmax(48px,1fr))!important;
+  gap:3px!important;
+}
+#ribbon .ribbon-panel[data-active-main-tab="HOME"] .moncad-ribbon-group[data-group-name="Draw"] .rtool{
+  min-width:0!important;
+  width:100%!important;
+  height:40px!important;
+  padding:3px 4px!important;
+}
+#ribbon .ribbon-panel[data-active-main-tab="HOME"] .moncad-ribbon-group[data-group-name="Modify"],
+#ribbon .ribbon-panel[data-active-main-tab="HOME"] .moncad-ribbon-group[data-group-name="Advanced Modify"]{
+  flex:0 1 auto!important;
+}
+#ribbon .ribbon-panel[data-active-main-tab="HOME"]{
+  max-height:145px!important;
+  overflow-x:hidden!important;
+  overflow-y:auto!important;
+}
+@media(max-width:699px){
+  #ribbon .ribbon-panel[data-active-main-tab="HOME"] .moncad-ribbon-group[data-group-name="Draw"]{
+    min-width:100%!important;
+  }
+  #ribbon .ribbon-panel[data-active-main-tab="HOME"]{max-height:170px!important;}
+}
+</style>
 </head>
 
 <body>
@@ -672,7 +705,7 @@ const SCALE = 45;
 const GRID_SIZE = 20;
 
 const toolGroups = [
-  {name:"Draw", icon:"✎", tools:[["↖","Select","select"],["╱","Line","line"],["⌁","Curve","curve"],["▭","Rectangle","rectangle"],["↔","Double Line","double-line"],["○","Circle","circle"],["⬡","Polygon","advanced-polygon"],["⌒","Arc","advanced-arc"],["▰","Wall","wall"],["▢","Room","room"],["🚪","Door","door"],["▥","Window","window"],["▤","Stairs","stairs"],["▦","Column","column"]]},
+  {name:"Draw", icon:"✎", tools:[["╱","Line","line"],["▭","Rectangle","rectangle"],["○","Circle","circle"],["⌒","Arc","advanced-arc"],["⌁","Curve","curve"],["⬡","Polygon","advanced-polygon"],["↔","Double Line","double-line"],["▰","Wall","wall"],["▢","Room","room"],["🚪","Door","door"],["▥","Window","window"],["▤","Stairs","stairs"],["▦","Column","column"],["↖","Select","select"]]},
   {name:"Modify", icon:"✥", tools:[["✥","Move","move"],["↻","Rotate","rotate"],["▣","Copy","copy"],["↔","Resize","resize"],["⇋","Mirror","mirror"],["⌫","Delete","delete"]]},
   {name:"Advanced Modify", icon:"⌁", tools:[["⌁","Trim","geometry-trim"],["↗","Extend","geometry-extend"],["⇄","Offset","geometry-offset"],["⌒","Fillet","geometry-fillet"],["◢","Chamfer","geometry-chamfer"]]},
   {name:"Properties", icon:"⚙", tools:[["⚙","Element Properties","planned-properties"]]},
