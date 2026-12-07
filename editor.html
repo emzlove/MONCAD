@@ -1254,7 +1254,7 @@ function buildRibbon() {
     section.setAttribute("aria-label",group.name);
     const tools = document.createElement("div");
     tools.className = "rtools";
-    const primaryCount = group.tools.length; // Keep every command visible in its panel; no More dropdown hiding tools.
+    const primaryCount = Math.max(1,Math.min(Number(group.primary)||3,group.tools.length));
     group.tools.forEach(([icon,label,tool],index) => {
       if (index < primaryCount) tools.appendChild(makeCommandButton(icon,label,tool,false));
     });
@@ -29031,6 +29031,15 @@ body{display:flex!important;flex-direction:column!important;background:#111a26!i
  #ribbon .moncad-smart-builder-title{flex-basis:auto!important}
  #ribbon .moncad-smart-builder-tools{width:100%!important}
 }
+/* Dropdown stacking: keep More menus above the Smart Builder row. */
+#ribbon{position:relative!important;z-index:30!important;isolation:isolate!important;overflow:visible!important}
+#ribbon .ribbon-panel{position:relative!important;z-index:40!important;overflow:visible!important}
+#ribbon .rgroup{position:relative!important;z-index:41!important}
+#ribbon .rgroup:focus-within,#ribbon .rgroup:hover{z-index:100!important}
+#ribbon .rgroup-more-wrap{position:relative!important;z-index:1000!important}
+#ribbon .rgroup-more-button{position:relative!important;z-index:1001!important}
+#ribbon .rgroup-more-menu{position:absolute!important;top:calc(100% + 2px)!important;left:0!important;z-index:10000!important;max-height:60vh!important;overflow-y:auto!important}
+#ribbon .moncad-smart-builder{position:relative!important;z-index:1!important}
 #ribbon .ribbon-empty-panel{display:flex!important;flex:1 1 auto!important;align-items:center!important;justify-content:center!important;min-width:220px!important;color:#aebdce!important;font-size:10px!important;font-style:italic!important}
 </style>
 </body>
