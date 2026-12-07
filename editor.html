@@ -683,6 +683,26 @@ body{display:flex;flex-direction:column}
  .brand.moncad-editor-header .ribbon-search-row{flex-basis:105px!important;width:105px!important;min-width:80px!important}
 }
 </style>
+<style id="moncad-show-all-active-ribbon-tools-v5">
+/* Show every command panel for the selected ribbon tab at once, like a CAD ribbon. */
+#ribbon.ribbon{max-height:none!important;height:auto!important;overflow:visible!important;flex:0 0 auto!important}
+#ribbon .ribbon-panel{display:flex!important;flex:0 0 auto!important;flex-flow:row wrap!important;align-items:stretch!important;align-content:flex-start!important;justify-content:flex-start!important;width:100%!important;min-height:76px!important;height:auto!important;max-height:none!important;overflow:visible!important;gap:0!important;padding:4px 6px 2px!important}
+#ribbon .ribbon-panel .moncad-ribbon-group{display:flex!important;flex:0 0 auto!important;flex-direction:column!important;align-items:stretch!important;justify-content:space-between!important;width:auto!important;min-width:0!important;max-width:none!important;height:auto!important;min-height:73px!important;margin:0!important;padding:1px 7px 2px!important;border-right:1px solid #526176!important}
+#ribbon .ribbon-panel .moncad-ribbon-group[hidden]{display:none!important}
+#ribbon .ribbon-panel .rtools{display:grid!important;grid-template-columns:repeat(3,minmax(36px,1fr))!important;grid-auto-rows:32px!important;align-content:start!important;justify-content:start!important;gap:2px!important;width:max-content!important;max-width:100%!important}
+#ribbon .ribbon-panel .moncad-ribbon-group[data-group-name="Draw"]{min-width:0!important}
+#ribbon .ribbon-panel .moncad-ribbon-group[data-group-name="Draw"] .rtools{grid-template-columns:repeat(7,minmax(36px,1fr))!important}
+#ribbon .ribbon-panel .rtool{display:flex!important;flex-direction:column!important;align-items:center!important;justify-content:center!important;gap:0!important;width:40px!important;min-width:36px!important;height:32px!important;padding:0 1px!important;border-radius:2px!important;font-size:7px!important;line-height:1!important;white-space:nowrap!important}
+#ribbon .ribbon-panel .rtool .ico{font-size:14px!important;line-height:15px!important}
+#ribbon .ribbon-panel .rtool .tool-caption{display:block!important;max-width:100%!important;overflow:hidden!important;text-overflow:ellipsis!important;font-size:7px!important;line-height:8px!important}
+#ribbon .ribbon-panel .rlabel{display:block!important;margin-top:2px!important;padding-top:2px!important;border-top:1px solid #405168!important;font-size:7px!important;line-height:9px!important;text-align:center!important;white-space:nowrap!important}
+@media(max-width:760px){
+ #ribbon .ribbon-panel{flex-wrap:wrap!important;overflow:visible!important}
+ #ribbon .ribbon-panel .moncad-ribbon-group{padding-left:4px!important;padding-right:4px!important}
+ #ribbon .ribbon-panel .rtool{width:36px!important;min-width:34px!important}
+ #ribbon .ribbon-panel .moncad-ribbon-group[data-group-name="Draw"] .rtools{grid-template-columns:repeat(4,minmax(34px,1fr))!important}
+}
+</style>
 </head>
 
 <body>
