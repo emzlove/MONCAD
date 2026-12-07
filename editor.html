@@ -28812,6 +28812,35 @@ var moncadArchitectureZone = "floorplan";
  #ribbon .ribbon-panel .rgroup{min-height:78px;padding:4px!important}
  #ribbon .ribbon-panel .rtool{height:46px!important;min-height:46px!important}
 }
+
+/* MONCAD toolbar finishing pass — responsive overflow, status clarity and keyboard access */
+#ribbon .ribbon-panel .rgroup{overflow:visible!important}
+#ribbon .ribbon-panel .rtool.is-planned{border-style:dashed!important;border-color:#78889a!important;background:#293b50!important}
+#ribbon .ribbon-panel .rtool.is-partial{border-color:#c49a4b!important;background:#51472f!important}
+#ribbon .ribbon-panel .rtool:focus-visible,
+#ribbon .rgroup-more-button:focus-visible,
+#ribbon .rgroup-more-item:focus-visible,
+#ribbon .ribbon-search-result:focus-visible{outline:2px solid #f0cf82!important;outline-offset:2px!important}
+#ribbon .rgroup-more-menu{overscroll-behavior:contain}
+#ribbon .ribbon-search-results{overscroll-behavior:contain}
+@media(max-width:900px){
+ #ribbon .ribbon-panel{grid-template-columns:repeat(auto-fit,minmax(160px,1fr))!important;max-height:none!important;overflow:visible!important}
+ #ribbon .ribbon-panel .rgroup{min-height:80px!important}
+}
+@media(min-width:601px) and (max-width:900px){
+ .app{min-height:340px!important}
+ #ribbon .ribbon-panel .rtool{min-height:46px!important}
+}
+@media(max-width:600px){
+ body{height:auto!important;min-height:100svh!important;overflow-x:hidden!important;overflow-y:auto!important}
+ #ribbon .ribbon-panel{grid-template-columns:repeat(2,minmax(0,1fr))!important;max-height:none!important;overflow:visible!important}
+ .app{height: min(62svh,560px)!important;min-height:390px!important;flex:0 0 auto!important}
+ .bottom{position:sticky;bottom:0;z-index:20}
+}
+@media(prefers-reduced-motion:reduce){
+ #ribbon *,#ribbon *::before{scroll-behavior:auto!important;transition:none!important}
+}
+
 </style>
 </body>
 </html>
