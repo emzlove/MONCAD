@@ -1163,3 +1163,15 @@ The development branch now contains a source-level header layout update:
 - Repaired the end of `moncadPrintDrawingSheet()`: the print HTML now closes with `</body></html>`, is written to the opened print window, and the document is closed before the status message is shown.
 - Re-ran static compilation of all inline JavaScript blocks in `editor.html`: 51 script blocks inspected; **zero syntax errors**.
 - This confirms JavaScript parse validity only. It does not yet prove that the print dialog, generated PDF, SVG geometry, page scaling, or title-block layout works correctly in a browser.
+
+
+## 2026-12-07 — Welcome, account-entry and developer-testing prototype
+
+- Replaced the previous marketing-style landing page in `index.html` with a welcome flow: blueprint-grid/line reveal, official gold MONCAD emblem, MONCAD wordmark, and “WELCOME TO MONCAD”.
+- The welcome flow advances to a Log In / Sign Up screen. Both forms are currently UI prototypes only; they do not authenticate users, create accounts, send credentials, or store passwords. A secure authentication backend has not yet been connected.
+- Added a clearly separated Developer Testing Access button that opens `editor.html?devTesting=1` so development checks do not require account registration or repeated logins.
+- Added Skip animation and Skip intro controls. The intro automatically advances after approximately 5.2 seconds; users can continue immediately.
+- The testing shortcut is a development convenience, not an access-control mechanism. It must be removed or securely disabled before public launch. Do not use it to access or store private user data.
+- Preserved the existing editor as the destination; no duplicate studio-selection screen was added and `editor.html` was not modified in this change.
+- Change committed to `moncad-v5-development` only. The live `main` branch and published site were not changed.
+- Validation status: source was committed; no browser visual, animation, responsive-layout, form, or navigation runtime test has yet been performed. Authentication remains unimplemented pending selection/configuration of a secure backend.
