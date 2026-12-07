@@ -675,31 +675,31 @@ const toolGroups = [
   {name:"Draw", icon:"✎", tools:[["↖","Select","select"],["╱","Line","line"],["⌁","Curve","curve"],["▭","Rectangle","rectangle"],["↔","Double Line","double-line"],["○","Circle","circle"],["⬡","Polygon","advanced-polygon"],["⌒","Arc","advanced-arc"],["▰","Wall","wall"],["▢","Room","room"],["🚪","Door","door"],["▥","Window","window"],["▤","Stairs","stairs"],["▦","Column","column"]]},
   {name:"Modify", icon:"✥", tools:[["✥","Move","move"],["↻","Rotate","rotate"],["▣","Copy","copy"],["↔","Resize","resize"],["⇋","Mirror","mirror"],["⌫","Delete","delete"]]},
   {name:"Advanced Modify", icon:"⌁", tools:[["⌁","Trim","geometry-trim"],["↗","Extend","geometry-extend"],["⇄","Offset","geometry-offset"],["⌒","Fillet","geometry-fillet"],["◢","Chamfer","geometry-chamfer"]]},
-  {name:"Layers", icon:"▤", tools:[["▤","Layer Manager","planned-layers"]]},
   {name:"Properties", icon:"⚙", tools:[["⚙","Element Properties","planned-properties"]]},
-  {name:"Styles", icon:"◈", tools:[["◈","Style Manager","planned-styles"]]},
-  {name:"Dimensions", icon:"↔", tools:[["↔","Horizontal","dim-horizontal"],["↕","Vertical","dim-vertical"],["⟋","Aligned","dim-aligned"],["▤","Auto 4 Sides","auto-dimension"]]},
   {name:"Object Snap", icon:"⌖", tools:[["⌖","Grid Snap","planned-snap"]]},
+  {name:"Selection & Groups", icon:"☷", tools:[["☷","Selection / Groups","planned-selection"]]},
+  {name:"Clipboard", icon:"▢", tools:[["▢","Clipboard","planned-clipboard"]]},
+  {name:"Layers", icon:"▤", tools:[["▤","Layer Manager","planned-layers"]]},
+  {name:"References", icon:"⌑", tools:[["⌑","Reference Manager","planned-references"]]},
+  {name:"Blocks & Components", icon:"▦", tools:[["▦","Blocks / Components","planned-blocks"],["🛋","Furniture Library","furniture"],["🛏","Bedroom","bedroom"],["🪑","Dining","dining"],["▦","Kitchen","kitchen"]]},
+  {name:"3D Modeling", icon:"◇", tools:[["◇","3D Preview","view3D"]]},
+  {name:"Dimensions", icon:"↔", tools:[["↔","Horizontal","dim-horizontal"],["↕","Vertical","dim-vertical"],["⟋","Aligned","dim-aligned"],["▤","Auto 4 Sides","auto-dimension"]]},
+  {name:"Annotation & Text", icon:"T", tools:[["T","Text / Notes","planned-annotation"]]},
+  {name:"Constraints & Parameters", icon:"∝", tools:[["∝","Constraints","planned-constraints"]]},
+  {name:"Inquiry", icon:"?", tools:[["?","Measure / Inquiry","planned-inquiry"]]},
   {name:"Navigation & View", icon:"⌕", tools:[["✋","Pan View","pan"],["＋","Zoom In","planned-zoom-in"],["－","Zoom Out","planned-zoom-out"],["▣","Fit Drawing","planned-fit"]]},
   {name:"Orbit", icon:"⟳", tools:[["⟳","Orbit View","planned-orbit"]]},
-  {name:"Inquiry", icon:"?", tools:[["?","Measure / Inquiry","planned-inquiry"]]},
-  {name:"References", icon:"⌑", tools:[["⌑","Reference Manager","planned-references"]]},
-  {name:"Express Tools", icon:"⚡", tools:[["⚡","Express Tools","planned-express"]]},
-  {name:"3D Modeling", icon:"◇", tools:[["◇","3D Preview","view3D"]]},
-  {name:"Modeling", icon:"▱", tools:[["▱","Modeling Tools","planned-modeling"]]},
   {name:"Visual Styles", icon:"◉", tools:[["◉","Visual Styles","planned-visual-styles"]]},
   {name:"Lights & Render", icon:"☼", tools:[["☼","Lighting / Render","planned-render"]]},
   {name:"UCS", icon:"⌗", tools:[["⌗","Coordinate System","planned-ucs"]]},
-  {name:"Annotation & Text", icon:"T", tools:[["T","Text / Notes","planned-annotation"]]},
-  {name:"Blocks & Components", icon:"▦", tools:[["▦","Blocks / Components","planned-blocks"],["🛋","Furniture Library","furniture"],["🛏","Bedroom","bedroom"],["🪑","Dining","dining"],["▦","Kitchen","kitchen"]]},
-  {name:"Selection & Groups", icon:"☷", tools:[["☷","Selection / Groups","planned-selection"]]},
-  {name:"Clipboard", icon:"▢", tools:[["▢","Clipboard","planned-clipboard"]]},
-  {name:"Layout & Sheets", icon:"▤", tools:[["▤","Layout / Sheets","planned-layout"]]},
-  {name:"Output & Publishing", icon:"⇧", tools:[["⇧","Publish / Export","planned-output"]]},
-  {name:"Constraints & Parameters", icon:"∝", tools:[["∝","Constraints","planned-constraints"]]},
+  {name:"Styles", icon:"◈", tools:[["◈","Style Manager","planned-styles"]]},
+  {name:"Modeling", icon:"▱", tools:[["▱","Modeling Tools","planned-modeling"]]},
   {name:"Project Management", icon:"▣", tools:[["▣","Project Manager","planned-project-manager"]]},
   {name:"Collaboration", icon:"♧", tools:[["♧","Collaboration","planned-collaboration"]]},
-];
+  {name:"Express Tools", icon:"⚡", tools:[["⚡","Express Tools","planned-express"]]},
+  {name:"Layout & Sheets", icon:"▤", tools:[["▤","Layout / Sheets","planned-layout"]]},
+  {name:"Output & Publishing", icon:"⇧", tools:[["⇧","Publish / Export","planned-output"]]}
+];;
 
 /* =========================================
    MAIN MENU
@@ -866,12 +866,12 @@ function buildRibbon() {
   mainTabs.innerHTML = "";
 
   const mainRibbonTabs = [
-    {name:"HOME", groups:["Draw","Modify","Advanced Modify","Properties","Styles","Object Snap","Selection & Groups","Clipboard","Inquiry","Express Tools"]},
+    {name:"HOME", groups:["Draw","Modify","Advanced Modify","Properties","Object Snap","Selection & Groups","Clipboard"]},
     {name:"INSERT", groups:["References","Blocks & Components","3D Modeling"]},
     {name:"LAYERS", groups:["Layers"]},
-    {name:"ANNOTATE", groups:["Dimensions","Annotation & Text","Constraints & Parameters"]},
+    {name:"ANNOTATE", groups:["Dimensions","Annotation & Text","Constraints & Parameters","Inquiry"]},
     {name:"VIEW", groups:["Navigation & View","Orbit","Visual Styles","Lights & Render","UCS"]},
-    {name:"MANAGE", groups:["Modeling","Project Management","Collaboration"]},
+    {name:"MANAGE", groups:["Styles","Modeling","Project Management","Collaboration","Express Tools"]},
     {name:"OUTPUT", groups:["Layout & Sheets","Output & Publishing"]}
   ];
 
