@@ -595,3 +595,77 @@ The following baseline commands have no dedicated matching button identified in 
 - Layout curves/grids and object/node/cell/volume anchors
 
 These gaps are candidates for toolbar placement and phased implementation. Before calling any command "missing from MONCAD entirely", inspect menu definitions, keyboard shortcuts, event handlers and related modules.
+
+
+## 15. App-wide menu and shortcut cross-check
+
+A command absent from the `toolGroups` array may still be exposed elsewhere in the editor. The current `menuDefinitions` and `handleMenuAction()` were inspected to avoid incorrectly marking menu-accessible workflows as wholly absent.
+
+### File menu entries found
+- New Project
+- Open / Import MONCAD Drawing
+- Edit Existing Drawing
+- Save Project
+- Save As Project
+- Export Project File
+- Rename Project
+- Duplicate Project
+- Manage Projects
+- Version History
+- Recover Work
+- Export Drawing PNG
+- Print Drawing
+
+The source has dispatch paths for project creation/save/save-as/export/rename/duplicate/manage/version-history/recovery, plus drawing import/export/print paths. These workflows still require individual end-to-end testing, including persistence, file compatibility, and failure recovery.
+
+### Edit menu entries found
+- Undo
+- Redo
+- Copy
+- Duplicate
+- Delete
+- Select All
+
+Undo/redo and duplicate/delete have code paths. "Copy" and "Select All" are listed in the menu, but the inspected `handleMenuAction()` does not contain dedicated branches for these labels; the generic fallback reports the menu action. They must therefore be treated as **menu entries without a verified command implementation**, not as working tools.
+
+### View menu entries found
+- Zoom In
+- Zoom Out
+- Fit Drawing
+- Show Grid
+- Show Snap
+
+The view menu contains these entries. The current `handleMenuAction()` does not show dedicated branches for every one of these exact labels in the inspected handler; the separate toolbar IDs for zoom and fit have handlers. Menu wiring must be verified independently.
+
+### Architecture menu entries found
+- Rooms
+- Walls
+- Doors
+- Windows
+- Stairs
+- Furniture Library
+- Materials
+
+The handler has a broad architecture route that switches to the Architecture studio; individual menu entries are not all shown to dispatch to their named object-creation workflows. Do not assume that the presence of these labels means each menu item creates the corresponding object.
+
+### Tools menu entries found
+- Drawing Tools
+- Dimensions
+- Layers
+- Room Recognition
+- Cost Estimate
+
+The inspected handler contains a generic fallback for several of these names; dedicated end-to-end actions are not established from the menu source alone.
+
+### Keyboard shortcuts found
+- Ctrl/Cmd+Z: Undo
+- Ctrl/Cmd+Y or Ctrl/Cmd+Shift+Z: Redo
+- Ctrl/Cmd+D: Duplicate selected object
+
+These shortcuts are implemented in a keydown handler that ignores typing inside form fields. They still need browser testing across supported platforms and input methods.
+
+**Audit implication:** keep two separate maps:
+1. **Toolbar inventory** — what appears in the command ribbon.
+2. **Application command inventory** — what is actually available through menus, shortcuts, panels, and other workflows.
+
+A menu label is not evidence of a working command; its dispatch path and outcome must be tested.
