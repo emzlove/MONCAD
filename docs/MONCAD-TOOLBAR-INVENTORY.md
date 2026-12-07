@@ -1011,9 +1011,9 @@ Static verification of the current development-branch source:
 - 206 command entries are registered across those groups.
 - All 59 IDs from the previous toolbar inventory are preserved.
 - All 206 command IDs are unique.
-- 162 entries are explicitly marked as planned/not yet implemented.
+- 155 entries are generic planned placeholders and are visibly marked as not yet implemented.
 - 7 existing `planned-*` IDs with basic interface handlers are marked partial rather than falsely labelled as finished: Layer Manager, Grid Snap, Element Properties, Zoom In, Zoom Out, Fit Drawing and Style Manager.
-- The remaining 37 non-planned entries are still **needs verification**; this is not a count of tested/working commands.
+- 44 entries have non-placeholder IDs and remain **needs verification**; this is not a count of tested/working commands.
 - Each group displays its primary commands directly and provides a group-local **More** menu for its additional commands. The global command search indexes all 206 entries.
 - Planned commands are visibly distinguished from partial and unverified commands; their click handlers still report planned status rather than pretending the missing engineering behavior exists.
 
@@ -1027,4 +1027,4 @@ Static verification of the current development-branch source:
 ### Verification still required
 The GitHub source has been updated and statically inspected, but this is **not yet browser-approved**. We still need to load the development branch in a browser or a temporary preview, check desktop and iPad/tablet widths, confirm the canvas remains usable, and test every visible button's dispatch. Do not merge or deploy to `main` until the user has reviewed the actual screenshots and explicitly approved.
 
-**Important:** adding a command entry to the ribbon does not implement the command's geometry, object model, persistence, or engineering calculations. The 162 planned entries are command placeholders; the 7 partial entries have only limited UI/handler behavior. Functional implementation and acceptance testing remain separate work.
+**Important:** adding a command entry to the ribbon does not implement the command's geometry, object model, persistence, or engineering calculations. The 162 planned entries are command placeholders; the 7 partial entries have only limited UI/handler behavior. Functional implementation and acceptance testing remain separate work. A static JavaScript syntax pass also succeeded for all 46 non-empty inline script blocks in the current HTML; this does not replace a browser/runtime test.
