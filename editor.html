@@ -1254,7 +1254,7 @@ function buildRibbon() {
     section.setAttribute("aria-label",group.name);
     const tools = document.createElement("div");
     tools.className = "rtools";
-    const primaryCount = Math.max(1,Math.min(Number(group.primary)||3,group.tools.length));
+    const primaryCount = group.tools.length; // Keep every command visible in its panel; no More dropdown hiding tools.
     group.tools.forEach(([icon,label,tool],index) => {
       if (index < primaryCount) tools.appendChild(makeCommandButton(icon,label,tool,false));
     });
