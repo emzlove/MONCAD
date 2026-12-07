@@ -756,20 +756,9 @@ body{display:flex;flex-direction:column}
 
 <body>
 <header class="brand moncad-editor-header" aria-label="MONCAD application bar">
-  <div class="brand-emblem" aria-label="MONCAD emblem" title="MONCAD">
-    <svg viewBox="0 0 100 76" role="img" aria-hidden="true">
-      <defs>
-        <linearGradient id="moncadGoldM" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#fff0b5"/><stop offset=".32" stop-color="#f2cc70"/><stop offset=".68" stop-color="#c18a32"/><stop offset="1" stop-color="#8e5b18"/></linearGradient>
-        <linearGradient id="moncadGoldArc" x1="0" y1="0" x2="1" y2="0"><stop offset="0" stop-color="#9a681f"/><stop offset=".5" stop-color="#ffe39a"/><stop offset="1" stop-color="#b47a27"/></linearGradient>
-      </defs>
-      <path d="M16 57V10L38 34L50 20L62 34L84 10V57" fill="none" stroke="url(#moncadGoldM)" stroke-width="8" stroke-linecap="square" stroke-linejoin="miter"/>
-      <path d="M5 62C24 76 70 76 95 57" fill="none" stroke="url(#moncadGoldArc)" stroke-width="5" stroke-linecap="round"/>
-      <path d="M13 63C34 72 68 71 89 58" fill="none" stroke="#fff0b5" stroke-width="1.2" opacity=".85"/>
-    </svg>
+  <div class="brand-emblem" aria-label="MONCAD architectural emblem" title="MONCAD">
+    <img src="assets/moncad-emblem.webp" alt="MONCAD gold architectural M emblem">
   </div>
-  <div class="moncad-quick-access" id="moncadQuickAccess" aria-label="Quick Access Toolbar"></div>
-  <div class="moncad-app-caption"><span>MON</span><b>CAD</b></div>
-  <div class="brand-right">Architectural Design Platform</div>
 </header>
 <nav class="menus moncad-menu-bar" id="menus" aria-label="Application menu bar"></nav>
 <div class="ribbon" id="ribbon"></div>
@@ -12223,6 +12212,57 @@ function moncadPrintDrawingSheet() {
 })();
 </script>
 
+
+<style id="moncad-reference-header-2026">
+/* Match the user's approved MONCAD workspace reference. */
+.brand.moncad-editor-header{
+  display:flex!important;align-items:center!important;justify-content:flex-start!important;
+  height:64px!important;min-height:64px!important;flex:0 0 64px!important;
+  gap:0!important;padding:4px 14px!important;background:#071426!important;
+  border-bottom:2px solid #d6b56d!important;overflow:visible!important;
+}
+.brand.moncad-editor-header .brand-emblem{
+  width:116px!important;height:54px!important;flex:0 0 116px!important;
+  display:flex!important;align-items:center!important;justify-content:flex-start!important;
+}
+.brand.moncad-editor-header .brand-emblem img{
+  display:block!important;width:108px!important;height:54px!important;object-fit:contain!important;
+  object-position:left center!important;filter:drop-shadow(0 1px 4px #0008)!important;
+}
+.brand.moncad-editor-header .moncad-quick-access,
+.brand.moncad-editor-header .moncad-app-caption,
+.brand.moncad-editor-header .brand-right{display:none!important}
+.brand.moncad-editor-header .ribbon-tabs{
+  display:flex!important;flex:1 1 auto!important;min-width:0!important;overflow-x:auto!important;
+  align-items:stretch!important;justify-content:flex-start!important;height:54px!important;
+  background:transparent!important;border:0!important;scrollbar-width:thin!important;
+}
+.brand.moncad-editor-header .ribbon-tab{
+  flex:0 0 auto!important;min-width:72px!important;height:54px!important;padding:0 11px!important;
+  border:0!important;border-left:1px solid #263b56!important;border-radius:0!important;
+  background:transparent!important;color:#e7edf5!important;font-size:10px!important;font-weight:600!important;
+  white-space:nowrap!important;
+}
+.brand.moncad-editor-header .ribbon-tab.active{
+  background:linear-gradient(180deg,#d9a64e,#9c6723)!important;color:#111b2a!important;
+  box-shadow:inset 0 -3px #fff0bc!important;
+}
+.brand.moncad-editor-header .ribbon-tab:hover{background:#1d3049!important}
+#menus.moncad-menu-bar{
+  display:flex!important;align-items:center!important;min-height:40px!important;height:40px!important;
+  flex:0 0 40px!important;padding:0 12px!important;background:#071426!important;
+  border-bottom:1px solid #344962!important;
+}
+#menus.moncad-menu-bar .ribbon-search-wrap{margin-left:auto!important}
+#ribbon .ribbon-tabs{display:none!important}
+@media(max-width:760px){
+ .brand.moncad-editor-header{height:58px!important;min-height:58px!important;flex-basis:58px!important;padding:3px 7px!important}
+ .brand.moncad-editor-header .brand-emblem{width:76px!important;flex-basis:76px!important}
+ .brand.moncad-editor-header .brand-emblem img{width:72px!important;height:48px!important}
+ .brand.moncad-editor-header .ribbon-tab{min-width:62px!important;padding:0 7px!important;font-size:9px!important}
+ #menus.moncad-menu-bar{min-height:36px!important;height:36px!important;flex-basis:36px!important}
+}
+</style>
 </body></html>";
 
   printWindow.document.open();
