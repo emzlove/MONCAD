@@ -1295,7 +1295,6 @@ function buildRibbon() {
     document.addEventListener("click", event => {
       const activeRibbon = document.getElementById("ribbon");
       if (!activeRibbon || !activeRibbon.contains(event.target)) {
-        const activeSearch = document.getElementById("moncadToolbarSearch");
         const activeResults = activeRibbon && activeRibbon.querySelector(".ribbon-search-results");
         if (activeResults) activeResults.classList.remove("open");
         document.querySelectorAll(".rgroup-more-menu").forEach(menu => { menu.hidden = true; });
