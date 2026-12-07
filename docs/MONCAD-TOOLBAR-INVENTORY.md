@@ -530,9 +530,9 @@ The current `toolGroups` array was read directly from `editor.html` on `moncad-v
 
 - Total entries: **59**.
 - Generic planned-command placeholders: **17**.
-- Planned-prefix entries with a basic handler/UI action: **6** (Layers, Grid Snap, Properties, Zoom In, Zoom Out, Fit Drawing, and Style Manager are actually **7** entries; count corrected to **7**).
+- Planned-prefix entries with a basic handler/UI action: **7** (Layers, Grid Snap, Properties, Zoom In, Zoom Out, Fit Drawing, and Style Manager).
 - Non-`planned-*` IDs: **35**.
-- Entries that require functional testing: **41** (35 non-placeholder IDs + 6 basic-handler entries). The line above enumerates seven basic-handler entries; therefore the correct verification total is **42** (35 + 7). No entry is currently labelled Working — tested by this static source audit.
+- Entries that require functional testing: **42** (35 non-placeholder IDs + 7 basic-handler entries). No entry is currently labelled Working — tested by this static source audit.
 
 **Important correction to the earlier summary:** 24 entries have a `planned-*` ID prefix, but only 17 currently fall through to the generic "planned for a future stage" message. Seven `planned-*` entries have specific handlers. This means the earlier 24-placeholder count was an overstatement of true generic placeholders. The table above is the more precise classification.
 
