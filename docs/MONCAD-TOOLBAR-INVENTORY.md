@@ -980,84 +980,87 @@ Status key used in this map:
 | Express Tools | Express Tools — `planned-express` | Placeholder |
 | Command search | Search field exists in ribbon source | Present — needs browser verification; search currently indexes visible toolbar entries only |
 
-## 18. Implemented layout rules
+## 18. AutoCAD-style interface structure — development implementation
 
-The 15-group toolbar is now implemented in the development branch as one responsive grid:
-- All 15 major groups render together; no major group is hidden behind a category tab.
-- Each group shows its three primary commands and keeps additional commands in its own **More** menu.
-- Global command search indexes all registered commands.
-- The grid wraps to additional rows instead of using a horizontal ribbon scrollbar.
-- The Properties inspector remains separate from ordinary drawing commands.
-- Planned and partial controls are visually distinguished; their status text must not be interpreted as proof of working CAD behavior.
+The earlier all-groups grid has been replaced with a conventional CAD application hierarchy in `editor.html` on `moncad-v5-development`:
 
-Responsive rules:
-- Desktop: groups use an auto-fitting grid, with all cards visible in the same ribbon.
-- Tablet: groups wrap into additional rows; the ribbon is not height-capped.
-- Narrow mobile: the page can scroll vertically so the complete toolbar and a usable canvas area are both reachable.
+1. **Application bar:** MONCAD emblem at the far left, Quick Access Toolbar beside it, application caption and supporting label at the right.
+2. **Menu bar:** a separate row directly below the application bar. Existing File, Edit, View, Architecture, Tools and Help menus remain in this row.
+3. **Ribbon tabs:** Home, Insert, Annotate, Parametric, View, Manage, Output and Architecture.
+4. **Ribbon panels:** selecting a tab displays only the command groups assigned to that tab, with group captions and local More menus.
+5. **Drawing workspace:** remains below the ribbon, with the existing editor workspace and properties panel.
+6. **Bottom command/status area:** the existing command/status controls remain at the bottom of the editor.
 
-## 19. Toolbar completion and approval gates
+The File & Drawing command family remains available through the File menu, Quick Access Toolbar and global command search; it is not duplicated as an additional Home ribbon panel.
 
-The toolbar structure is implemented, but it is not yet visually approved. Completion requires:
-1. Browser preview at desktop and iPad/tablet widths.
-2. Confirm all 15 groups and all More menus are visible and reachable.
-3. Confirm search results open the correct command and report honest status.
-4. Confirm the drawing canvas remains usable at each target width.
-5. Check keyboard focus, menu dismissal and touch target behavior.
-6. Record actual screenshots and any remaining layout corrections.
+### MONCAD Smart Builder extension
 
-Only after these toolbar checks and the user's visual approval should functional CAD command testing begin. No geometry command is to be described as complete until its acceptance tests pass. Do not merge or deploy to `main` without explicit user approval.
+When the Architecture tab is selected, a separate **MONCAD SMART BUILDER** section appears directly beneath the Architecture ribbon panels. It currently lists eight planned commands:
+- Smart Wall Builder
+- Smart Room Builder
+- Smart Openings
+- Foundation Builder
+- Structural Grid
+- Quantity Takeoff
+- Material Estimator
+- Building Wizard
 
-## 20. Toolbar implementation update — development branch
+These are visible planned entries only. They do not yet implement automated geometry, structural design, quantity calculations or estimating.
 
-**Implementation status:** first complete 15-group toolbar structure committed to `editor.html` on `moncad-v5-development`. The public `main` branch and live website have not been changed.
+## 19. Ribbon tab-to-group mapping
 
-Static verification of the current development-branch source:
-- 15 top-level groups are created together in one responsive grid; the category-tab strip is hidden.
-- 206 command entries are registered across those groups.
-- All 59 IDs from the previous toolbar inventory are preserved.
-- All 206 command IDs are unique.
-- 155 entries are generic planned placeholders and are visibly marked as not yet implemented.
-- 7 existing `planned-*` IDs with basic interface handlers are marked partial rather than falsely labelled as finished: Layer Manager, Grid Snap, Element Properties, Zoom In, Zoom Out, Fit Drawing and Style Manager.
-- 44 entries have non-placeholder IDs and remain **needs verification**; this is not a count of tested/working commands.
-- Each group displays its primary commands directly and provides a group-local **More** menu for its additional commands. The global command search indexes all 206 entries.
-- Planned commands are visibly distinguished from partial and unverified commands; their click handlers still report planned status rather than pretending the missing engineering behavior exists.
+| Ribbon tab | Command groups displayed |
+|---|---|
+| Home | Draw; Modify; Selection & Layers |
+| Insert | Blocks & Components; References & Project |
+| Annotate | Annotation & Dimensions |
+| Parametric | Parametric & Constraints |
+| View | 3D Modelling & Visualisation |
+| Manage | Measurement & Engineering; Collaboration & Utilities |
+| Output | Layout, Print & Publish |
+| Architecture | Architecture Objects; Spaces & Structure; Sections, Elevations & Details |
+| Architecture extension | MONCAD Smart Builder — eight planned commands shown below the Architecture panels |
 
-### Current visual implementation rules
-- No major command category is hidden behind HOME/INSERT/ANNOTATE-style tabs.
-- All 15 group cards are in the same wrapped grid, without a horizontal ribbon scrollbar.
-- Each group keeps its additional commands in its own local More menu; the global search is a supplement.
-- The grid wraps for narrower screens and touch targets remain larger than ordinary text links.
-- The Properties inspector remains separate from the toolbar and is not used as a container for ordinary drawing commands.
+The original 15 command groups and their 206 IDs are retained. Global command search indexes those 206 commands plus the eight Smart Builder entries (214 searchable entries in total). All 206 original IDs remain unique.
 
-### Verification still required
-The GitHub source has been updated and statically inspected, but this is **not yet browser-approved**. We still need to load the development branch in a browser or a temporary preview, check desktop and iPad/tablet widths, confirm the canvas remains usable, and test every visible button's dispatch. Do not merge or deploy to `main` until the user has reviewed the actual screenshots and explicitly approved.
+## 20. Quick Access Toolbar and menu placement
 
-**Important:** adding a command entry to the ribbon does not implement the command's geometry, object model, persistence, or engineering calculations. The 162 planned entries are command placeholders; the 7 partial entries have only limited UI/handler behavior. Functional implementation and acceptance testing remain separate work. A static JavaScript syntax pass also succeeded for all 46 non-empty inline script blocks in the current HTML; this does not replace a browser/runtime test.
+The top application bar now contains:
+- MONCAD logo/emblem
+- New Project
+- Open
+- Save
+- Undo
+- Redo
+- Print
+- Properties shortcut
 
+The menu bar is a distinct row below the application bar. This removes the previous arrangement where File/Edit/View and quick-action buttons were crowded beside the logo. The existing menu actions are retained; no live-site deployment was made.
 
-## 21. Toolbar responsive finishing pass — 2026-12-07
+## 21. Static verification after AutoCAD-style layout update
 
-A follow-up CSS pass was committed to `moncad-v5-development` after reviewing the final cascade:
-- Removed the tablet-width ribbon height cap so wrapped groups are not clipped by the 38vh limit.
-- Preserved the all-groups grid and the two-column narrow-mobile layout.
-- Added a vertically scrollable narrow-mobile page with a defined canvas viewport, so toolbar content does not permanently consume the entire viewport.
-- Added visible focus outlines for keyboard navigation and clearer visual distinction for planned versus partial controls.
-- Kept dropdown menus scrollable and prevented their internal scroll from chaining to the page.
+Latest source-level checks on `moncad-v5-development`:
+- 46 non-empty inline JavaScript blocks compiled successfully with zero syntax errors.
+- 15 original command groups remain in the source.
+- 206 original command entries remain, with 206 unique IDs and no duplicates.
+- Eight additional Smart Builder entries are explicitly marked as planned.
+- Eight ribbon tabs are defined: Home, Insert, Annotate, Parametric, View, Manage, Output and Architecture.
+- The Quick Access Toolbar, separate menu bar and Architecture-only Smart Builder section are present in the source.
+- The existing editor remains on the development branch; `main` and the public website were not changed.
 
-This is source-level refinement only. Browser screenshots and runtime interaction checks are still required; no claim of visual approval is made.
+## 22. Remaining visual and interaction approval gates
 
+The implementation has passed static source checks only. It has **not** yet passed browser visual approval. Before calling the toolbar layout complete:
+1. Open the development editor in a browser and inspect the actual rendered layout.
+2. Compare the desktop arrangement against the agreed AutoCAD reference.
+3. Check the menu bar, Quick Access Toolbar, ribbon tabs, panels and Architecture/Smart Builder placement.
+4. Check the drawing canvas and bottom command/status area are not clipped.
+5. Test every tab, More menu, menu dropdown, search result and Quick Access action.
+6. Inspect desktop and iPad/tablet widths and touch behavior.
+7. Record screenshots and user approval before considering merge or deployment.
 
-## 22. Ribbon interaction and static validation update — 2026-12-07
+Do not merge or deploy to `main` without explicit user approval. Do not describe planned or unverified commands as functional CAD tools.
 
-The ribbon initialization was reviewed after noting that `buildRibbon()` is invoked more than once in the current page. The outside-click and Escape-key dismissal handlers now bind once and query the current ribbon elements, avoiding stale references after a rebuild. The command heading also explains the visual status key for primary buttons.
+**Latest editor content SHA:** `d8b06837b8e91cc464d9f5fc6a7b40f3260a530c`.
 
-Latest static check against `editor.html` on `moncad-v5-development`:
-- 46 non-empty inline JavaScript blocks compiled successfully; 0 syntax errors.
-- 15 command groups and 206 command entries found.
-- 206 unique command IDs; 0 duplicates.
-- All eight File & Drawing quick-action IDs are present.
-- Tablet ribbon height cap removal, narrow-mobile vertical scrolling, focus styling, Escape handling and single dismissal binding are present in source.
-
-Latest editor content SHA: `fb3da49c73d8012322eab2f6bce94ff68fcdabfc`.
-
-**Limit:** these are source/static checks, not a live browser test. No screenshot, visual sign-off, or real-device touch test has been completed. The toolbar remains on the development branch and has not been deployed to `main`.
+**Current limitation:** no browser screenshot, runtime interaction test or real-device test has been completed. Static JavaScript compilation does not prove that the interface renders correctly or that drawing commands work.
