@@ -1125,3 +1125,14 @@ The development branch now contains a source-level header layout update:
 - Changes are committed only to `moncad-v5-development`; `main` and the public live website were not changed.
 
 **Validation status:** Source checks confirm that the gold emblem, ribbon-tab repositioning, separate menu row, relocated command search, More dropdown code, and Smart Builder code are present. This is not yet browser-verified. Desktop and iPad layout, tab interaction, dropdown stacking, and search behavior still require visual/runtime testing in a development preview.
+
+## Approved MONCAD reference artwork — 2026-12-07
+
+- The user supplied the approved full MONCAD logo and workspace reference images in the conversation.
+- The editor header now references the approved gold architectural M emblem only; the MONCAD wordmark and Quick Access area have been removed from the workspace header.
+- Ribbon tabs remain beside the emblem; File/Edit/View/Architecture/Tools/Help remain in the second menu row, with command search on that row.
+- The approved emblem was added as `assets/moncad-emblem.b64` (WebP payload encoded as text) and is loaded into the header image by the small loader in `editor.html`.
+- The More dropdown and Smart Builder markup/logic were preserved.
+- Responsive header sizing and horizontal ribbon-tab scrolling were added for smaller screens.
+- This is a source-level implementation only. The branch has not yet been visually tested in a browser, and the welcome/landing screen has not yet been rebuilt around the complete logo and villa reference artwork.
+- Development branch: `moncad-v5-development`. The live `main` branch was not changed.
