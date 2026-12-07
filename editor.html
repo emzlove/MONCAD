@@ -1144,7 +1144,7 @@ function buildRibbon() {
   searchRow.className = "ribbon-search-row";
   const heading = document.createElement("div");
   heading.className = "moncad-ribbon-heading";
-  heading.innerHTML = '<strong>MONCAD COMMANDS</strong><span>15 tool groups · all groups available together</span>';
+  heading.innerHTML = '<strong>MONCAD COMMANDS</strong><span>15 groups · all visible · dashed = planned · gold = partial · neutral = verify</span>';
   const searchWrap = document.createElement("div");
   searchWrap.className = "ribbon-search-wrap";
   const searchInput = document.createElement("input");
@@ -1290,13 +1290,33 @@ function buildRibbon() {
       searchInput.blur();
     }
   });
-  document.addEventListener("click", event => {
-    if (!ribbon.contains(event.target)) {
-      searchResults.classList.remove("open");
+  if (!document.documentElement.dataset.moncadRibbonDismissBound) {
+    document.documentElement.dataset.moncadRibbonDismissBound = "true";
+    document.addEventListener("click", event => {
+      const activeRibbon = document.getElementById("ribbon");
+      if (!activeRibbon || !activeRibbon.contains(event.target)) {
+        const activeSearch = document.getElementById("moncadToolbarSearch");
+        const activeResults = activeRibbon && activeRibbon.querySelector(".ribbon-search-results");
+        if (activeResults) activeResults.classList.remove("open");
+        document.querySelectorAll(".rgroup-more-menu").forEach(menu => { menu.hidden = true; });
+        document.querySelectorAll(".rgroup-more-button").forEach(button => button.setAttribute("aria-expanded","false"));
+      }
+    });
+    document.addEventListener("keydown", event => {
+      if (event.key !== "Escape") return;
+      const activeRibbon = document.getElementById("ribbon");
+      if (!activeRibbon) return;
+      const activeResults = activeRibbon.querySelector(".ribbon-search-results");
+      const activeSearch = activeRibbon.querySelector("#moncadToolbarSearch");
+      if (activeResults) activeResults.classList.remove("open");
       document.querySelectorAll(".rgroup-more-menu").forEach(menu => { menu.hidden = true; });
       document.querySelectorAll(".rgroup-more-button").forEach(button => button.setAttribute("aria-expanded","false"));
-    }
-  });
+      if (activeSearch && document.activeElement === activeSearch) {
+        activeSearch.value = "";
+        activeSearch.blur();
+      }
+    });
+  }
 
   ribbon.append(searchRow,panel);
   ribbon.classList.add("expanded");
