@@ -12274,6 +12274,21 @@ function moncadPrintDrawingSheet() {
  #menus.moncad-menu-bar{min-height:36px!important;height:36px!important;flex-basis:36px!important}
 }
 </style>
+
+<style id="moncad-editor-emblem-only-guard">
+/* The approved workspace header uses the emblem alone; keep ribbon tabs beside it. */
+.brand.moncad-editor-header .moncad-app-caption,
+.brand.moncad-editor-header .moncad-quick-access{display:none!important}
+.brand.moncad-editor-header{gap:6px!important}
+.brand.moncad-editor-header .brand-emblem{flex:0 0 62px!important;width:62px!important;height:46px!important}
+.brand.moncad-editor-header .brand-emblem img{display:block!important;width:58px!important;height:44px!important;object-fit:contain!important}
+.brand.moncad-editor-header .ribbon-tabs{flex:1 1 auto!important;min-width:0!important;overflow-x:auto!important;scrollbar-width:thin!important}
+@media(max-width:650px){
+ .brand.moncad-editor-header .brand-emblem{flex-basis:48px!important;width:48px!important}
+ .brand.moncad-editor-header .brand-emblem img{width:46px!important;height:42px!important}
+}
+</style>
+
 </body></html>";
 
   printWindow.document.open();
@@ -28179,7 +28194,7 @@ moncad30BuildWorkspace();
 })();
 </script>
 
-<style id="moncad-workflow-modals-v1">
+<style id="moncad-workflow-modals-style-v1">
 #moncadWorkflowLaunchers{display:grid;grid-template-columns:1fr;gap:9px;padding:12px;margin:8px;border:1px solid #b89655;border-radius:9px;background:#f3f6fa}
 #moncadWorkflowLaunchers .moncad-launch-title{font-size:11px;font-weight:800;letter-spacing:.7px;color:#26384e;margin-bottom:2px}
 #moncadWorkflowLaunchers .moncad-launch-subtitle{font-size:10px;line-height:1.45;color:#53647a;margin:0 0 3px}
