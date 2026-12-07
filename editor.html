@@ -433,6 +433,7 @@ html,body{height:100%;overflow:hidden;background:var(--cad-bg);color:var(--cad-t
 #ribbon .ribbon-panel .rtool .ico{display:flex!important;align-items:center!important;justify-content:center!important;font-size:19px!important;color:#e5c47c!important;line-height:1!important}
 #ribbon .ribbon-panel .rtool span:not(.ico){display:block!important;max-width:54px!important;overflow:hidden!important;text-overflow:ellipsis!important}
 #ribbon .ribbon-panel .rtool:hover,#ribbon .ribbon-panel .rtool.active{background:#4a607a!important;border-color:#d6b56d!important}
+#ribbon .ribbon-panel .rtool.is-planned{border-style:dashed!important;border-color:#8e7956!important}
 #ribbon .ribbon-panel .rlabel{display:block!important;margin-top:3px!important;color:#c3cfdd!important;font-size:9px!important;text-align:center!important}
 #ribbon .ribbon-tabs::-webkit-scrollbar,#ribbon .ribbon-panel::-webkit-scrollbar{height:5px}
 #ribbon .ribbon-tabs::-webkit-scrollbar-thumb,#ribbon .ribbon-panel::-webkit-scrollbar-thumb{background:#9b8356;border-radius:6px}
@@ -957,7 +958,7 @@ const toolGroups = [
   ]},
   {name:"Layout, Print & Publish",icon:"⇧",primary:3,tools:[
     ["▤","Layout / Sheets","planned-layout"],["⇧","Publish / Export","planned-output"],["🖨","Print Drawing","quick-print"],
-    ["▧","Export PNG","quick-export-png"],["▣","Paper Space / Viewports","planned-paper-space"],
+    ["▧","Batch Publish","planned-batch-publish"],["▣","Paper Space / Viewports","planned-paper-space"],
     ["⚙","Page Setup","planned-page-setup"],["▤","Plot Styles / Preview","planned-plot-preview"],
     ["PDF","Export PDF","planned-export-pdf"],["▦","Sheet Sets / Packages","planned-sheet-sets"]
   ]},
@@ -1180,8 +1181,10 @@ function buildRibbon() {
       const button = document.createElement("button");
       button.className = "rtool";
       button.type = "button";
-      button.title = label;
-      button.setAttribute("aria-label", label);
+      button.title = tool.startsWith("planned-") ? label + " — planned; not implemented yet" : label + " — needs functional verification";
+      button.setAttribute("aria-label", label + (tool.startsWith("planned-") ? ", planned tool" : ", needs verification"));
+      button.dataset.commandStatus = tool.startsWith("planned-") ? "planned" : "needs-verification";
+      if (tool.startsWith("planned-")) button.classList.add("is-planned");
       button.dataset.toolLabel = label.toLowerCase();
       button.dataset.toolGroup = group.name.toLowerCase();
       button.dataset.toolId = tool;
@@ -1214,7 +1217,7 @@ function buildRibbon() {
         item.innerHTML = '<span class="more-icon"></span><span class="more-label"></span><small></small>';
         item.querySelector(".more-icon").textContent = icon;
         item.querySelector(".more-label").textContent = label;
-        item.querySelector("small").textContent = tool.startsWith("planned-") ? "Planned tool" : "Command";
+        item.querySelector("small").textContent = tool.startsWith("planned-") ? "Not implemented" : "Needs testing";
         item.addEventListener("click", () => {
           menu.hidden = true;
           moreButton.setAttribute("aria-expanded","false");
@@ -1258,7 +1261,7 @@ function buildRibbon() {
       result.innerHTML = '<span class="search-result-icon"></span><span class="result-label"></span><small></small>';
       result.querySelector(".search-result-icon").textContent = match.icon;
       result.querySelector(".result-label").textContent = match.label;
-      result.querySelector("small").textContent = match.group.name;
+      result.querySelector("small").textContent = match.group.name + (match.tool.startsWith("planned-") ? " · Planned" : " · Verify");
       result.addEventListener("click", () => {
         searchResults.classList.remove("open");
         searchInput.value = "";
@@ -25791,7 +25794,7 @@ function moncad30Print() {
   #ribbon .ribbon-panel{max-height:86px!important}
   #ribbon .ribbon-panel .rtool{flex-basis:40px!important;width:40px!important;min-width:38px!important}
   .app{grid-template-columns:minmax(0,1fr)!important}
-  .rightpanel{position:relative!important;width:100%!important;max-height:38vh!important;overflow:auto!important}
+  .rightpanel{position:relative!important;width:100%!important;max-height:none!important;overflow:auto!important}
 }
 </style>
 
@@ -28769,7 +28772,7 @@ var moncadArchitectureZone = "floorplan";
 #ribbon .moncad-ribbon-heading span{font-size:10px;color:#64748b;letter-spacing:0}
 #ribbon .ribbon-search-wrap{position:relative;width:min(270px,42vw);flex:0 0 auto}
 #ribbon .ribbon-search-wrap input{width:100%;height:27px;padding:4px 9px;background:#fff;color:#172337;border:1px solid #aebdce;border-radius:4px;font-size:11px}
-#ribbon .ribbon-panel{display:grid!important;grid-template-columns:repeat(auto-fit,minmax(178px,1fr))!important;align-items:stretch!important;gap:5px!important;width:100%!important;min-height:0!important;max-height:42vh!important;overflow-y:auto!important;overflow-x:hidden!important;padding:6px!important;background:#263548!important}
+#ribbon .ribbon-panel{display:grid!important;grid-template-columns:repeat(auto-fit,minmax(178px,1fr))!important;align-items:stretch!important;gap:5px!important;width:100%!important;min-height:0!important;max-height:none!important;overflow:visible!important;padding:6px!important;background:#263548!important}
 #ribbon .ribbon-panel .rgroup{position:relative;display:flex!important;flex-direction:column!important;justify-content:space-between!important;min-width:0!important;max-width:none!important;min-height:82px!important;padding:5px 6px 4px!important;border:1px solid #465a70!important;border-radius:5px!important;background:#30445b!important}
 #ribbon .ribbon-panel .rtools{display:flex!important;flex-wrap:nowrap!important;align-items:center!important;justify-content:flex-start!important;gap:3px!important;min-width:0!important}
 #ribbon .ribbon-panel .rtool{display:flex!important;flex:1 1 0!important;width:auto!important;min-width:0!important;max-width:66px!important;height:49px!important;min-height:49px!important;flex-direction:column!important;align-items:center!important;justify-content:center!important;gap:3px!important;padding:3px 2px!important;border:1px solid transparent!important;border-radius:4px!important;background:#3a5069!important;color:#f1f5f9!important;font-size:9px!important;line-height:1.05!important;white-space:normal!important;text-align:center!important}
@@ -28800,7 +28803,7 @@ var moncadArchitectureZone = "floorplan";
  #ribbon .ribbon-search-row{gap:6px;padding:4px 6px}
  #ribbon .moncad-ribbon-heading strong{font-size:9px}
  #ribbon .ribbon-search-wrap{width:min(210px,58vw)}
- #ribbon .ribbon-panel{grid-template-columns:repeat(2,minmax(0,1fr))!important;max-height:36vh!important;padding:4px!important;gap:4px!important}
+ #ribbon .ribbon-panel{grid-template-columns:repeat(2,minmax(0,1fr))!important;max-height:none!important;padding:4px!important;gap:4px!important}
  #ribbon .ribbon-panel .rgroup{min-height:78px;padding:4px!important}
  #ribbon .ribbon-panel .rtool{height:46px!important;min-height:46px!important}
 }
