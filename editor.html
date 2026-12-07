@@ -663,6 +663,26 @@ body{display:flex;flex-direction:column}
  #ribbon .ribbon-panel{overflow-x:auto!important}
 }
 </style>
+<style id="moncad-autocad-topbar-refinement-v4">
+/* Put command search in the application bar; quick actions sit beside the emblem. */
+.brand.moncad-editor-header{gap:8px!important}
+.brand.moncad-editor-header #menus{flex:1 1 auto!important;min-width:0!important}
+#menus .menu-actions{order:-1!important;flex:0 0 auto!important;margin:0 9px 0 0!important;padding-right:8px!important;border-right:1px solid #526176!important}
+#menus .menu-actions button{background:#263548!important;border:1px solid #43546a!important;border-radius:3px!important;color:#e6edf5!important}
+#menus .menu-actions button:hover{background:#3a4d64!important}
+.brand.moncad-editor-header .ribbon-search-row{order:5!important;display:flex!important;flex:0 0 190px!important;width:190px!important;min-width:110px!important;height:25px!important;min-height:25px!important;align-items:center!important;justify-content:flex-end!important;padding:0!important;margin-left:5px!important;background:transparent!important}
+.brand.moncad-editor-header .ribbon-search-wrap{width:100%!important;max-width:190px!important}
+.brand.moncad-editor-header .ribbon-search-wrap input{width:100%!important;height:23px!important;padding:2px 7px!important;border:1px solid #526176!important;border-radius:3px!important;background:#172331!important;color:#edf3fa!important;font-size:10px!important}
+.brand.moncad-editor-header .ribbon-search-results{z-index:10000!important}
+#ribbon .ribbon-search-row{display:none!important}
+@media(max-width:760px){
+ .brand.moncad-editor-header .ribbon-search-row{flex-basis:130px!important;width:130px!important;min-width:90px!important}
+ #menus .menu-actions{margin-right:4px!important;padding-right:4px!important}
+}
+@media(max-width:520px){
+ .brand.moncad-editor-header .ribbon-search-row{flex-basis:105px!important;width:105px!important;min-width:80px!important}
+}
+</style>
 </head>
 
 <body>
@@ -1116,7 +1136,9 @@ function buildRibbon() {
     if (!searchWrap.contains(event.target)) searchResults.classList.remove("open");
   });
 
-  ribbon.append(searchRow, panel);
+  const applicationHeader = document.querySelector(".brand.moncad-editor-header");
+  if (applicationHeader) applicationHeader.appendChild(searchRow);
+  ribbon.appendChild(panel);
   ribbon.classList.add("expanded");
   ribbon.dataset.layout = "main-cad-tabs";
   selectMainTab(activeMainTab);
