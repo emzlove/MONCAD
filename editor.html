@@ -12475,6 +12475,10 @@ function moncadPrintDrawingSheet() {
   function selectDockTab(id){
     Object.keys(shelves).forEach(function(key){shelves[key].hidden=key!==id;});
     tabs.querySelectorAll("button").forEach(function(button){button.classList.toggle("active",button.dataset.dockTab===id);});
+    if(id==="MANAGE"){
+      var propertyDetails=shelves.MANAGE.querySelector("details");
+      if(propertyDetails)propertyDetails.open=true;
+    }
     content.hidden=false;dock.hidden=false;dock.dataset.activeTab=id;
   }
   function moncadDockCategory(node){
