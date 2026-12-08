@@ -865,7 +865,17 @@ header.brand.moncad-editor-header .ribbon-tab{
     <button type="button" id="moncad2DEditNewDrawing">Edit New Drawing</button>
     <button type="button" id="moncad2DEditExistingDrawing">Edit Existing Drawing</button>
     <button type="button" id="moncad2DImportExistingDrawing">Import Existing Drawings</button>
-    <button type="button" id="moncad2DImportPdf">Import PDF</button>
+    <div class="moncad-2d-menu-parent moncad-pdf-menu-parent">
+      <button type="button" id="moncad2DImportPdf" aria-haspopup="true" aria-expanded="false">Import PDF <span>›</span></button>
+      <div class="moncad-2d-submenu moncad-pdf-submenu" id="moncadPdfSubmenu" hidden>
+        <button type="button" data-pdf-action="import">Import PDF Drawing</button>
+        <button type="button" data-pdf-action="edit">Edit PDF Drawing</button>
+        <button type="button" data-pdf-action="extract">Extract PDF</button>
+        <button type="button" data-pdf-action="convert">Convert PDF to editable CAD</button>
+        <button type="button" data-pdf-action="page">PDF Page Selection</button>
+        <button type="button" data-pdf-action="calibrate">PDF Scale & Calibration</button>
+      </div>
+    </div>
   </div>
 </div>
 <button data-studio="fashion">Fashion Studio</button>
@@ -1132,8 +1142,13 @@ const menuDefinitions = {
 };
 
 function togglePropertiesPanel() {
+  if (currentStudio !== "architecture") return;
+  if (typeof moncadOpenToolDock === "function") {
+    moncadOpenToolDock("MANAGE");
+    return;
+  }
   const panel = document.getElementById("rightpanel");
-  if (!panel || currentStudio !== "architecture") return;
+  if (!panel) return;
   const isOpen = panel.dataset.open === "true";
   panel.dataset.open = isOpen ? "false" : "true";
   panel.style.display = isOpen ? "none" : "flex";
@@ -1735,14 +1750,8 @@ function activateTool(tool) {
     return;
   }
   if (tool === "planned-styles") {
-    var stylePanel = document.getElementById("rightpanel");
-    if (stylePanel) {
-      stylePanel.dataset.open = "true";
-      stylePanel.style.display = "flex";
-      var styleDetails = stylePanel.querySelector("details");
-      if (styleDetails) styleDetails.open = true;
-    }
     buildMoncadStyleManager();
+    if (typeof moncadOpenToolDock === "function") moncadOpenToolDock("MANAGE");
     var styleSection = document.getElementById("moncadStyleManager");
     if (styleSection) styleSection.scrollIntoView({behavior:"smooth",block:"center"});
     setStatus(selectedElement || selectedElements.length ? "Style Manager opened — adjust the selected object styles." : "Style Manager opened — select an object to begin.");
@@ -12379,7 +12388,148 @@ function moncadPrintDrawingSheet() {
     "</div>" +
 
     "<script>window.onload=function(){window.print();};<\/script>" +
-    "</body></html>";
+    "
+<style id="moncad-toolbar-tool-dock-v1">
+/* Move architectural settings and panels into ribbon-associated tool shelves. */
+#rightpanel{display:none!important;width:0!important;min-width:0!important;max-width:0!important;flex:0 0 0!important;overflow:hidden!important;border:0!important;padding:0!important;margin:0!important}
+#moncadToolDock{display:flex;flex:0 0 auto;flex-direction:column;gap:0;max-height:190px;min-height:0;background:#1c2b3d;border-bottom:1px solid #65758a;color:#edf3fa;position:relative;z-index:20}
+#moncadToolDock[hidden]{display:none!important}
+#moncadToolDock .moncad-tool-dock-head{display:flex;align-items:center;gap:5px;min-height:30px;padding:3px 8px;background:#172436;border-bottom:1px solid #3c5068}
+#moncadToolDock .moncad-tool-dock-title{font-size:9px;font-weight:700;letter-spacing:.8px;color:#d6b56d;margin-right:8px;white-space:nowrap}
+#moncadToolDock .moncad-tool-dock-tabs{display:flex;align-items:center;gap:3px;overflow-x:auto;flex:1;scrollbar-width:thin}
+#moncadToolDock .moncad-tool-dock-tabs button{flex:0 0 auto;min-height:24px;padding:3px 9px;border:1px solid #52647a;border-radius:3px;background:#26394f;color:#dce5ef;font-size:9px}
+#moncadToolDock .moncad-tool-dock-tabs button.active{background:#d6b56d;color:#172337;border-color:#f0d18a;font-weight:700}
+#moncadToolDock .moncad-tool-dock-close{flex:0 0 auto;min-width:25px;height:24px;border:1px solid #52647a;border-radius:3px;background:#26394f;color:#fff}
+#moncadToolDock .moncad-tool-dock-content{display:flex;align-items:stretch;gap:8px;min-height:0;max-height:155px;padding:7px;overflow:auto;overscroll-behavior:contain}
+#moncadToolDock .moncad-tool-dock-content[hidden]{display:none!important}
+#moncadToolDock .moncad-tool-shelf{display:flex;flex:0 0 auto;align-items:stretch;gap:8px;min-width:100%}
+#moncadToolDock .moncad-tool-card{flex:0 0 auto;min-width:190px;max-width:270px;max-height:135px;overflow:auto;padding:7px 9px;border:1px solid #4b6078;border-radius:4px;background:#293d54;color:#edf3fa;font-size:10px}
+#moncadToolDock .moncad-tool-card h3{margin:0 0 6px;color:#e5c47c;font-size:10px;letter-spacing:.3px}
+#moncadToolDock .moncad-tool-card .small{color:#c2cfdd}
+#moncadToolDock .moncad-tool-card .field{grid-template-columns:1fr 85px;gap:5px;color:#e2e9f1}
+#moncadToolDock .moncad-tool-card .field input,#moncadToolDock .moncad-tool-card input:not([type=checkbox]),#moncadToolDock .moncad-tool-card select{max-width:100%;min-width:0;padding:5px;background:#f8fafc;color:#172337;border:1px solid #8b9bb0;border-radius:3px;font-size:10px}
+#moncadToolDock .moncad-tool-card .fullbtn{width:auto;min-width:95px;max-width:100%;padding:6px 8px;margin:3px 3px 3px 0;background:#40566f;color:#fff;border:1px solid #6b8098;font-size:10px}
+#moncadToolDock .moncad-tool-card .fullbtn.primary{background:#d6b56d;color:#172337;border-color:#f0d18a}
+#moncadToolDock .moncad-tool-card details{max-height:none}
+#moncadToolDock .moncad-tool-card summary{color:#e5c47c;font-size:10px}
+#moncadToolDock .moncad-tool-card .panel-section{padding:5px 0;border-bottom:1px solid #4b6078}
+#moncadToolDock .moncad-tool-card .property-editor{grid-template-columns:repeat(2,minmax(100px,1fr))}
+#moncadToolDock .moncad-tool-card .property-editor input{width:100%}
+#moncadToolDock .moncad-tool-card .alignment-grid button{min-height:28px;font-size:9px}
+@media(max-width:650px){
+ #moncadToolDock{max-height:185px}
+ #moncadToolDock .moncad-tool-dock-head{padding:3px 5px}
+ #moncadToolDock .moncad-tool-dock-title{font-size:8px;margin-right:2px}
+ #moncadToolDock .moncad-tool-dock-tabs button{padding:3px 6px;font-size:8px}
+ #moncadToolDock .moncad-tool-dock-content{max-height:150px;padding:5px}
+ #moncadToolDock .moncad-tool-card{min-width:165px;max-width:225px;padding:6px}
+}
+.moncad-pdf-menu-parent{position:relative!important}
+.moncad-pdf-menu-parent>.moncad-2d-submenu{left:calc(100% - 2px)!important;top:0!important}
+@media(max-width:620px){.moncad-pdf-menu-parent>.moncad-2d-submenu{left:0!important;top:100%!important}}
+</style>
+<script id="moncad-toolbar-tool-dock-v1">
+(function(){
+  "use strict";
+  var host=document.getElementById("rightpanel");
+  var ribbon=document.getElementById("ribbon");
+  var app=document.querySelector(".app");
+  if(!host||!ribbon||!app||document.getElementById("moncadToolDock"))return;
+  var dock=document.createElement("section");
+  dock.id="moncadToolDock";
+  dock.setAttribute("aria-label","Architectural toolbar settings and properties");
+  var head=document.createElement("div");
+  head.className="moncad-tool-dock-head";
+  var title=document.createElement("span");
+  title.className="moncad-tool-dock-title";
+  title.textContent="TOOL SETTINGS";
+  var tabs=document.createElement("nav");
+  tabs.className="moncad-tool-dock-tabs";
+  tabs.setAttribute("aria-label","Tool settings categories");
+  var close=document.createElement("button");
+  close.type="button";close.className="moncad-tool-dock-close";close.textContent="×";close.title="Hide tool settings";
+  head.append(title,tabs,close);
+  var content=document.createElement("div");
+  content.className="moncad-tool-dock-content";
+  var categories=[
+    ["HOME","Home"],["INSERT","Insert"],["ANNOTATE","Annotate"],
+    ["RENDER","Render"],["MANAGE","Manage"],["OUTPUT","Output"]
+  ];
+  var shelves={};
+  categories.forEach(function(entry){
+    var shelf=document.createElement("div");
+    shelf.className="moncad-tool-shelf";
+    shelf.dataset.dockTab=entry[0];
+    shelf.hidden=true;
+    shelves[entry[0]]=shelf;
+    content.appendChild(shelf);
+    var button=document.createElement("button");
+    button.type="button";button.dataset.dockTab=entry[0];button.textContent=entry[1];
+    button.addEventListener("click",function(){selectDockTab(entry[0]);});
+    tabs.appendChild(button);
+  });
+  dock.append(head,content);
+  ribbon.insertAdjacentElement("afterend",dock);
+  function selectDockTab(id){
+    Object.keys(shelves).forEach(function(key){shelves[key].hidden=key!==id;});
+    tabs.querySelectorAll("button").forEach(function(button){button.classList.toggle("active",button.dataset.dockTab===id);});
+    content.hidden=false;dock.hidden=false;dock.dataset.activeTab=id;
+  }
+  function moncadDockCategory(node){
+    var id=(node.id||"").toLowerCase();
+    var heading=(node.querySelector("h3")||{}).textContent||"";
+    var label=(id+" "+heading).toLowerCase();
+    if(/drawing.?sheet|print|publish|export|project.?tools|estimate|price.?library|bom/.test(label))return "OUTPUT";
+    if(/annotation|dimension|measurement/.test(label))return "ANNOTATE";
+    if(/material|finish|visualization|3d|render|ceiling/.test(label))return "RENDER";
+    if(/component|furniture|opening|import|pdf|dxf|block/.test(label))return "INSERT";
+    if(/layer|style|inspector|property|floor.?panel|building.?view|advanced.?tools|selected object/.test(label))return "MANAGE";
+    return "HOME";
+  }
+  function moveNode(node){
+    if(!node||node===host||node.classList&&node.classList.contains("panel-head"))return;
+    if(node.dataset&&node.dataset.moncadDocked==="true")return;
+    var category=moncadDockCategory(node);
+    var card=document.createElement("section");
+    card.className="moncad-tool-card";
+    card.dataset.sourcePanel=node.id||"architectural-tools";
+    if(node.id==="moncadCreateNewDrawing"){
+      var createTitle=node.querySelector("h3");
+      if(createTitle)createTitle.textContent="CREATE DRAWING · QUICK DIMENSIONS";
+    }
+    card.appendChild(node);
+    shelves[category].appendChild(card);
+    if(node.dataset)node.dataset.moncadDocked="true";
+    if(!dock.hidden&&dock.dataset.activeTab===category)card.hidden=false;
+  }
+  Array.from(host.children).forEach(moveNode);
+  var observer=new MutationObserver(function(records){
+    records.forEach(function(record){
+      record.addedNodes.forEach(function(node){
+        if(node.nodeType===1)moveNode(node);
+      });
+    });
+  });
+  observer.observe(host,{childList:true});
+  close.addEventListener("click",function(){dock.hidden=true;});
+  window.moncadOpenToolDock=function(category){
+    var id=categories.some(function(item){return item[0]===category;})?category:"MANAGE";
+    selectDockTab(id);
+    if(typeof resizeCanvas==="function")requestAnimationFrame(resizeCanvas);
+  };
+  document.querySelectorAll(".ribbon-tab").forEach(function(button){
+    button.addEventListener("click",function(){
+      var id=button.dataset.tabId;
+      if(shelves[id])selectDockTab(id);
+      else if(id==="PARAMETRIC"||id==="VIEW"||id==="ADDINS"||id==="COLLABORATE"||id==="VISION"||id==="EXPRESS"||id==="FEATURED")dock.hidden=true;
+    });
+  });
+  selectDockTab("HOME");
+  if(typeof resizeCanvas==="function")requestAnimationFrame(resizeCanvas);
+})();
+</script>
+
+</body></html>";
 
   printWindow.document.open();
   printWindow.document.write(html);
@@ -28492,11 +28642,45 @@ moncad30BuildWorkspace();
     closeWorkflowMenu();switchStudio("architecture");editModal.open();
   });
   var importPdf=document.getElementById("moncad2DImportPdf");
-  if(importPdf)importPdf.addEventListener("click",function(){
-    closeWorkflowMenu();switchStudio("architecture");
-    if(pdfModal){pdfModal.open();return;}
-    window.alert("The PDF importer did not initialize. Please refresh the editor and try again. If it still does not appear, report this to the MONCAD development team.");
-  });
+  var pdfSubmenu=document.getElementById("moncadPdfSubmenu");
+  if(importPdf&&pdfSubmenu){
+    importPdf.addEventListener("click",function(event){
+      event.stopPropagation();
+      var opening=pdfSubmenu.hidden;
+      pdfSubmenu.hidden=!opening;
+      importPdf.setAttribute("aria-expanded",String(opening));
+    });
+    pdfSubmenu.querySelectorAll("[data-pdf-action]").forEach(function(actionButton){
+      actionButton.addEventListener("click",function(){
+        var action=actionButton.dataset.pdfAction;
+        pdfSubmenu.hidden=true;
+        importPdf.setAttribute("aria-expanded","false");
+        closeWorkflowMenu();switchStudio("architecture");
+        if(!pdfModal){
+          window.alert("The PDF importer did not initialize. Please refresh the editor and try again.");
+          return;
+        }
+        pdfModal.open();
+        var status=document.getElementById("moncadPdfStatus");
+        if(action==="extract"){
+          var analyze=document.getElementById("moncadPdfAnalyze");
+          if(analyze)analyze.click();
+          else if(status)status.textContent="Load a PDF and select a page, then choose Analyze PDF page to inspect its content.";
+        }else if(action==="convert"){
+          var convert=document.getElementById("moncadPdfConvert");
+          if(convert)convert.click();
+        }else if(action==="page"){
+          var page=document.getElementById("moncadPdfPage");
+          if(page)page.focus();
+        }else if(action==="calibrate"){
+          var calibrate=document.getElementById("moncadPdfCalibrate");
+          if(calibrate)calibrate.click();
+        }else if(action==="edit"&&status){
+          status.textContent="Load a PDF or choose an existing PDF reference to edit its page, placement, opacity and scale. CAD geometry remains separate.";
+        }
+      });
+    });
+  }
   document.addEventListener("click",function(event){
     if(!event.target.closest || !event.target.closest(".moncad-2d-workflow"))closeWorkflowMenu();
   });
