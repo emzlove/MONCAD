@@ -810,6 +810,27 @@ header.brand.moncad-editor-header .ribbon-tab{
 }
 </style>
 
+
+<style id="moncad-2d-workflow-dropdown-v1">
+/* Move drawing workflow entry points from the right panel into a 2D dropdown. */
+.studio-tabs{position:relative!important;display:flex!important;align-items:center!important;gap:5px!important;overflow:visible!important;z-index:60!important}
+.moncad-2d-workflow{position:relative!important;display:flex!important;align-items:center!important;align-self:stretch!important}
+.moncad-2d-workflow-toggle{height:100%!important;min-width:30px!important;padding:0 9px!important;border:0!important;border-left:1px solid #52647a!important;background:#263c5b!important;color:#f0d18a!important;font-weight:700!important}
+.moncad-2d-workflow-menu{position:absolute!important;top:calc(100% + 2px)!important;left:0!important;min-width:235px!important;max-width:min(300px,85vw)!important;padding:5px!important;background:#172638!important;border:1px solid #9a8050!important;border-radius:5px!important;box-shadow:0 10px 24px #0007!important;z-index:1000!important}
+.moncad-2d-workflow-menu[hidden],.moncad-2d-submenu[hidden]{display:none!important}
+.moncad-2d-workflow-menu>button,.moncad-2d-menu-parent>button,.moncad-2d-submenu>button{display:flex!important;align-items:center!important;justify-content:space-between!important;gap:12px!important;width:100%!important;min-height:36px!important;padding:8px 10px!important;border:0!important;border-radius:3px!important;background:transparent!important;color:#edf3fa!important;text-align:left!important;font-size:12px!important;white-space:nowrap!important}
+.moncad-2d-workflow-menu>button:hover,.moncad-2d-menu-parent>button:hover,.moncad-2d-submenu>button:not(:disabled):hover{background:#304762!important;color:#f3d58f!important}
+.moncad-2d-menu-parent{position:relative!important}
+.moncad-2d-menu-parent>button span{margin-left:auto;color:#d6b56d;font-size:19px}
+.moncad-2d-submenu{position:absolute!important;left:calc(100% - 2px)!important;top:0!important;min-width:205px!important;max-height:70vh!important;overflow:auto!important;padding:5px!important;background:#172638!important;border:1px solid #9a8050!important;border-radius:5px!important;box-shadow:0 10px 24px #0007!important;z-index:1001!important}
+.moncad-2d-submenu>button:disabled{opacity:.45!important;cursor:not-allowed!important}
+.moncad-2d-submenu small{margin-left:auto;color:#d6b56d;font-size:9px}
+@media(max-width:620px){
+ .moncad-2d-submenu{left:0!important;top:100%!important}
+ .moncad-2d-workflow-menu{min-width:220px!important}
+}
+</style>
+
 </head>
 
 <body>
@@ -823,7 +844,33 @@ header.brand.moncad-editor-header .ribbon-tab{
 <div class="app">
 <aside class="leftbar" id="leftbar"></aside>
 <main class="workspace">
-<div class="studio-tabs"><button class="active" data-studio="architecture">Architecture Studio</button><button data-studio="fashion">Fashion Studio</button><button data-studio="academy">Learning Academy</button></div>
+<div class="studio-tabs">
+<button class="active" data-studio="architecture">2D</button>
+<div class="moncad-2d-workflow">
+  <button type="button" id="moncad2DWorkflowToggle" class="moncad-2d-workflow-toggle" aria-haspopup="true" aria-expanded="false" aria-controls="moncad2DWorkflowMenu">▾</button>
+  <div id="moncad2DWorkflowMenu" class="moncad-2d-workflow-menu" hidden>
+    <div class="moncad-2d-menu-parent">
+      <button type="button" id="moncad2DCreateMenu" aria-haspopup="true" aria-expanded="false">Create New Drawing <span>›</span></button>
+      <div class="moncad-2d-submenu" id="moncad2DCreateSubmenu" hidden>
+        <button type="button" data-drawing-type="Floor Plan">Floor Plan</button>
+        <button type="button" data-drawing-type="Foundation Plan" disabled>Foundation Plan <small>Planned</small></button>
+        <button type="button" data-drawing-type="Side Elevation" disabled>Side Elevation <small>Planned</small></button>
+        <button type="button" data-drawing-type="Front Elevation" disabled>Front Elevation <small>Planned</small></button>
+        <button type="button" data-drawing-type="Section Drawing" disabled>Section Drawing <small>Planned</small></button>
+        <button type="button" data-drawing-type="Site Plan" disabled>Site Plan <small>Planned</small></button>
+        <button type="button" data-drawing-type="Electrical Plan" disabled>Electrical Plan <small>Planned</small></button>
+        <button type="button" data-drawing-type="Plumbing Plan" disabled>Plumbing Plan <small>Planned</small></button>
+      </div>
+    </div>
+    <button type="button" id="moncad2DEditNewDrawing">Edit New Drawing</button>
+    <button type="button" id="moncad2DEditExistingDrawing">Edit Existing Drawing</button>
+    <button type="button" id="moncad2DImportExistingDrawing">Import Existing Drawings</button>
+    <button type="button" id="moncad2DImportPdf">Import PDF</button>
+  </div>
+</div>
+<button data-studio="fashion">Fashion Studio</button>
+<button data-studio="academy">Learning Academy</button>
+</div>
 <div class="canvas-area">
 <div class="canvas-wrap active" id="architecture"><canvas id="designCanvas"></canvas></div>
 <div class="canvas-wrap" id="fashion"><div class="fashion-layout"><div class="fashion-tools"><h3>Fashion Studio</h3><label class="field">Design name<input id="fashionProjectName" placeholder="Example: Evening Dress"></label><button class="fullbtn" id="fashionSketch">Add sketch guide</button><button class="fullbtn primary" id="saveFashion">Save Draft</button><div class="fashion-history" id="fashionHistory"></div></div><div class="fashion-main"><h2>Fashion Design Workspace</h2><p class="small">Use this area to develop fashion concepts, measurements and garment notes. Draft saves are stored locally on this browser.</p><div class="fashion-canvas-wrap"><canvas id="fashionCanvas" width="650" height="520"></canvas></div><div class="panel-section"><h3>Measurements & Notes</h3><textarea id="fashionNotes" style="width:100%;min-height:90px" placeholder="Measurements, materials, pattern notes..."></textarea></div></div></div></div>
@@ -2488,7 +2535,7 @@ function switchStudio(name) {
     panel.classList.toggle("active", panel.id === name);
   });
 
-  document.querySelectorAll(".studio-tabs button").forEach(function(tab) {
+  document.querySelectorAll(".studio-tabs button[data-studio]").forEach(function(tab) {
     tab.classList.toggle("active", tab.dataset.studio === name);
   });
 
@@ -2513,7 +2560,7 @@ function switchStudio(name) {
   }
 }
 
-document.querySelectorAll(".studio-tabs button").forEach(function(tab) {
+document.querySelectorAll(".studio-tabs button[data-studio]").forEach(function(tab) {
   tab.addEventListener("click", function() {
     switchStudio(tab.dataset.studio);
   });
@@ -28348,15 +28395,8 @@ moncad30BuildWorkspace();
   var importSection=document.getElementById("moncadFloorPlanImport");
   if(!panel||!createSection||!importSection)return;
 
-  var launchers=document.createElement("section");
-  launchers.id="moncadWorkflowLaunchers";
-  launchers.innerHTML=
-    "<div class='moncad-launch-title'>DRAWING WORKFLOWS</div>"+
-    "<p class='moncad-launch-subtitle'>Choose what you want to do. The details will open in a separate window.</p>"+
-    "<button type='button' class='fullbtn primary' id='moncadOpenCreateDrawing'>＋ Create New Drawing</button>"+
-    "<button type='button' class='fullbtn' id='moncadOpenEditDrawing'>▣ Edit Existing Floor Plan (DXF)</button>"+
-    "<button type='button' class='fullbtn' id='moncadOpenPdfImport' style='border:1px solid #b89655;background:#26384e;color:#f0d18a;'>⇧ Import PDF Floor Plan</button>";
-  panel.insertBefore(launchers,createSection);
+  // Workflow actions now live in the 2D dropdown beside the studio tabs.
+  // Detailed forms remain in their existing dialogs so no drawing logic is discarded.
 
   function makeModal(id,title,content,note){
     var overlay=document.createElement("div");
@@ -28395,7 +28435,7 @@ moncad30BuildWorkspace();
     "Enter the room dimensions and wall details, then choose Create New Drawing. Your existing drawing is not cleared by opening this window."
   );
   var editModal=makeModal(
-    "moncadEditDrawingModal","EDIT EXISTING FLOOR PLAN · DXF",importSection,
+    "moncadEditDrawingModal","IMPORT / EDIT EXISTING DRAWING · DXF",importSection,
     "Current capability: import and inspect supported DXF geometry and review possible room boundaries. Editing imported room or wall dimensions with a preview-and-apply step is a separate engineering feature and is not enabled yet."
   );
   var pdfSection=document.getElementById("moncadPdfReferenceImport");
@@ -28407,11 +28447,58 @@ moncad30BuildWorkspace();
     );
   }
 
-  document.getElementById("moncadOpenCreateDrawing").addEventListener("click",createModal.open);
-  document.getElementById("moncadOpenEditDrawing").addEventListener("click",editModal.open);
-  document.getElementById("moncadOpenPdfImport").addEventListener("click",function(){
+  var workflowMenu=document.getElementById("moncad2DWorkflowMenu");
+  var workflowToggle=document.getElementById("moncad2DWorkflowToggle");
+  var createMenu=document.getElementById("moncad2DCreateMenu");
+  var createSubmenu=document.getElementById("moncad2DCreateSubmenu");
+  function closeWorkflowMenu(){
+    if(workflowMenu)workflowMenu.hidden=true;
+    if(workflowToggle)workflowToggle.setAttribute("aria-expanded","false");
+    if(createSubmenu)createSubmenu.hidden=true;
+    if(createMenu)createMenu.setAttribute("aria-expanded","false");
+  }
+  if(workflowToggle)workflowToggle.addEventListener("click",function(event){
+    event.stopPropagation();
+    var opening=workflowMenu.hidden;
+    closeWorkflowMenu();
+    workflowMenu.hidden=!opening;
+    workflowToggle.setAttribute("aria-expanded",String(opening));
+  });
+  if(createMenu)createMenu.addEventListener("click",function(event){
+    event.stopPropagation();
+    var opening=createSubmenu.hidden;
+    createSubmenu.hidden=!opening;
+    createMenu.setAttribute("aria-expanded",String(opening));
+  });
+  if(createSubmenu){
+    createSubmenu.querySelector('[data-drawing-type="Floor Plan"]').addEventListener("click",function(){
+      closeWorkflowMenu();
+      switchStudio("architecture");
+      createModal.open();
+    });
+  }
+  var editNew=document.getElementById("moncad2DEditNewDrawing");
+  if(editNew)editNew.addEventListener("click",function(){
+    closeWorkflowMenu();
+    switchStudio("architecture");
+    setStatus("2D workspace ready. Continue editing the current drawing; no existing geometry was cleared.");
+  });
+  var editExisting=document.getElementById("moncad2DEditExistingDrawing");
+  if(editExisting)editExisting.addEventListener("click",function(){
+    closeWorkflowMenu();switchStudio("architecture");editModal.open();
+  });
+  var importExisting=document.getElementById("moncad2DImportExistingDrawing");
+  if(importExisting)importExisting.addEventListener("click",function(){
+    closeWorkflowMenu();switchStudio("architecture");editModal.open();
+  });
+  var importPdf=document.getElementById("moncad2DImportPdf");
+  if(importPdf)importPdf.addEventListener("click",function(){
+    closeWorkflowMenu();switchStudio("architecture");
     if(pdfModal){pdfModal.open();return;}
     window.alert("The PDF importer did not initialize. Please refresh the editor and try again. If it still does not appear, report this to the MONCAD development team.");
+  });
+  document.addEventListener("click",function(event){
+    if(!event.target.closest || !event.target.closest(".moncad-2d-workflow"))closeWorkflowMenu();
   });
   document.addEventListener("keydown",function(event){
     if(event.key==="Escape"){
