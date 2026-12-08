@@ -1240,12 +1240,12 @@ function buildRibbon() {
 
   function renderGroup(group) {
     const section = document.createElement("section");
-    section.className = "rgroup moncad-ribbon-group";
+    section.className = "rgroup moncad-ribbon-group cad-ribbon-group";
     section.dataset.groupName = group.name;
     section.setAttribute("role","group");
     section.setAttribute("aria-label",group.name);
     const tools = document.createElement("div");
-    tools.className = "rtools";
+    tools.className = "rtools cad-ribbon-tools";
     const primaryCount = Math.max(1,Math.min(Number(group.primary)||3,group.tools.length));
     group.tools.forEach(([icon,label,tool],index) => {
       if (index < primaryCount) tools.appendChild(makeCommandButton(icon,label,tool,false));
@@ -1810,16 +1810,25 @@ function buildLeftbar() {
 ========================================= */
 
 function resizeCanvas() {
+  if (!canvas || !ctx || !canvas.parentElement) return false;
+
   const rect = canvas.parentElement.getBoundingClientRect();
+  /* A hidden/inactive studio can report zero dimensions during startup.
+     Keep the existing drawing buffer until the workspace has real size. */
+  if (rect.width < 2 || rect.height < 2) return false;
 
-  const ratio = window.devicePixelRatio || 1;
+  const ratio = Math.max(1, window.devicePixelRatio || 1);
+  const pixelWidth = Math.max(1, Math.round(rect.width * ratio));
+  const pixelHeight = Math.max(1, Math.round(rect.height * ratio));
 
-  canvas.width = Math.max(1, Math.round(rect.width * ratio));
-  canvas.height = Math.max(1, Math.round(rect.height * ratio));
+  if (canvas.width !== pixelWidth || canvas.height !== pixelHeight) {
+    canvas.width = pixelWidth;
+    canvas.height = pixelHeight;
+  }
 
   ctx.setTransform(ratio, 0, 0, ratio, 0, 0);
-
   renderCanvas();
+  return true;
 }
 
 function moncadPointSegmentProjection(point,a,b){
@@ -2345,9 +2354,19 @@ if (initialPropertiesPanel) {
 }
 const initialLeftbar = document.getElementById("leftbar");
 if (initialLeftbar) initialLeftbar.style.display = "none";
-resizeCanvas();
-
+/* Wait for the browser to finish laying out the workspace before sizing
+   the drawing surface. ResizeObserver also handles later panel/layout changes. */
+requestAnimationFrame(function () {
+  resizeCanvas();
+  if (typeof switchStudio === "function") switchStudio("architecture");
+});
 window.addEventListener("resize", resizeCanvas);
+if (typeof ResizeObserver !== "undefined" && canvas && canvas.parentElement) {
+  var moncadCanvasResizeObserver = new ResizeObserver(function () {
+    resizeCanvas();
+  });
+  moncadCanvasResizeObserver.observe(canvas.parentElement);
+}
 
 </script>
 
