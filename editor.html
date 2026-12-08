@@ -2553,10 +2553,12 @@ function switchStudio(name) {
   var ribbon = document.getElementById("ribbon");
   var leftbar = document.getElementById("leftbar");
   var rightpanel = document.getElementById("rightpanel");
+  var toolDock = document.getElementById("moncadToolDock");
 
   if (ribbon) ribbon.style.display = name === "architecture" ? "flex" : "none";
   if (leftbar) leftbar.style.display = "none";
-  if (rightpanel) rightpanel.style.display = (name === "architecture" && rightpanel.dataset.open === "true") ? "flex" : "none";
+  if (rightpanel) rightpanel.style.display = "none";
+  if (toolDock) toolDock.hidden = name !== "architecture";
 
   if (name === "architecture") {
     resizeCanvas();
