@@ -752,6 +752,64 @@ body{display:flex;flex-direction:column}
 
 
 
+
+<style id="moncad-autocad-header-ribbon-fix">
+/* AutoCAD-inspired MONCAD layout: emblem + File menus + workspace tabs on row one;
+   selected-tab commands and Smart Builder remain below. */
+body{display:flex!important;flex-direction:column!important;min-height:100vh}
+header.brand.moncad-editor-header{
+  box-sizing:border-box!important;display:flex!important;flex-direction:row!important;
+  align-items:stretch!important;gap:8px!important;width:100%!important;
+  height:44px!important;min-height:44px!important;flex:0 0 44px!important;
+  padding:0 10px!important;overflow:hidden!important;
+}
+header.brand.moncad-editor-header .brand-emblem{
+  display:flex!important;align-items:center!important;justify-content:center!important;
+  flex:0 0 42px!important;width:42px!important;min-width:42px!important;
+  height:44px!important;margin:0!important;
+}
+header.brand.moncad-editor-header .brand-emblem img{
+  display:block!important;max-width:38px!important;max-height:38px!important;
+  object-fit:contain!important;
+}
+header.brand.moncad-editor-header #menus{
+  display:flex!important;flex:0 0 auto!important;flex-wrap:nowrap!important;
+  align-items:stretch!important;min-width:max-content!important;max-width:none!important;
+  min-height:44px!important;height:44px!important;overflow:visible!important;
+}
+header.brand.moncad-editor-header #menus .menu{flex:0 0 auto!important}
+header.brand.moncad-editor-header #menus .menu>button{height:44px!important;white-space:nowrap!important}
+header.brand.moncad-editor-header .ribbon-tabs{
+  display:flex!important;flex:1 1 auto!important;min-width:0!important;
+  min-height:44px!important;height:44px!important;overflow-x:auto!important;
+  overflow-y:hidden!important;white-space:nowrap!important;
+  border:0!important;background:transparent!important;
+}
+header.brand.moncad-editor-header .ribbon-tab{
+  flex:0 0 auto!important;min-height:44px!important;height:44px!important;
+  padding:0 11px!important;white-space:nowrap!important;
+}
+#ribbon.ribbon{
+  display:flex!important;flex:0 0 auto!important;flex-direction:column!important;
+  width:100%!important;min-height:0!important;height:auto!important;
+  padding:0!important;overflow:visible!important;
+}
+#ribbon .ribbon-search-row{
+  order:0!important;display:flex!important;min-height:34px!important;
+  padding:3px 9px!important;justify-content:space-between!important;
+}
+#ribbon .ribbon-panel{order:1!important;min-height:66px!important}
+#ribbon .moncad-smart-builder{order:2!important}
+.app{flex:1 1 0!important;min-height:0!important;height:auto!important}
+@media(max-width:900px){
+  header.brand.moncad-editor-header{gap:4px!important;padding:0 5px!important}
+  header.brand.moncad-editor-header .brand-emblem{flex-basis:34px!important;width:34px!important;min-width:34px!important}
+  header.brand.moncad-editor-header .brand-emblem img{max-width:32px!important;max-height:32px!important}
+  header.brand.moncad-editor-header #menus .menu>button{padding:0 8px!important;font-size:11px!important}
+  header.brand.moncad-editor-header .ribbon-tab{padding:0 9px!important;font-size:11px!important}
+}
+</style>
+
 </head>
 
 <body>
@@ -759,8 +817,8 @@ body{display:flex;flex-direction:column}
   <div class="brand-emblem" aria-label="MONCAD architectural emblem" title="MONCAD">
     <img src="" id="moncadOfficialEmblem" alt="MONCAD gold architectural M emblem">
   </div>
+  <nav class="menus moncad-menu-bar" id="menus" aria-label="Application menu bar"></nav>
 </header>
-<nav class="menus moncad-menu-bar" id="menus" aria-label="Application menu bar"></nav>
 <div class="ribbon" id="ribbon"></div>
 <div class="app">
 <aside class="leftbar" id="leftbar"></aside>
@@ -1404,7 +1462,9 @@ function buildRibbon() {
     });
   }
 
-  ribbon.append(searchRow,tabBar,panel,smartBuilder);
+  const appHeader = document.querySelector(".moncad-editor-header");
+  if (appHeader) appHeader.appendChild(tabBar);
+  ribbon.append(searchRow,panel,smartBuilder);
   smartBuilder.hidden = true;
   selectTab("HOME");
   ribbon.dataset.layout = "autocad-style-tabs";
