@@ -39,8 +39,8 @@ This ledger separates code presence from verified behavior. "Present" means code
 |---|---|---|
 | Room / building envelope generation | Current Smart Builder path exercised in Playwright: 10 m × 10 m envelope, 100 m² area, 2.80 m height, 0.15 m wall thickness, and four internal rooms | Basic generation acceptance test passed; room editing, resize, rotate and more complex layouts remain |
 | Linked room dimensions | 16 associative wall-chain / overall dimension objects generated for the envelope; four wall thickness / clear-span / wall thickness chains plus four overall dimensions | Initial generation verified; displayed measurement formatting and edit/resize/rotate refresh still need validation |
-| TRIM | Geometry helper suite includes finite intersections, clicked-away-side behavior, arc splits, multi-boundary selection and room-wall protection | Helper regression suite passed as part of 96/96; live canvas interaction and undo/redo not yet validated |
-| EXTEND | Geometry helper suite includes finite boundary checks, endpoint choice, multi-boundary selection and arc boundaries | Helper regression suite passed as part of 96/96; live canvas interaction and undo/redo not yet validated |
+| TRIM | Geometry helper suite includes finite intersections, clicked-away-side behavior, arc splits, multi-boundary selection and room-wall protection; real canvas clicks now resolve generated child walls and safely reject independent edits | Connected-wall pointer protection validated; successful free-line TRIM, edge cases, undo/redo and linked-dimension refresh remain |
+| EXTEND | Geometry helper suite includes finite boundary checks, endpoint choice, multi-boundary selection and arc boundaries; real canvas clicks now resolve generated child walls and safely reject independent edits | Connected-wall pointer protection validated; successful free-line EXTEND, edge cases, undo/redo and linked-dimension refresh remain |
 | OFFSET / FILLET / CHAMFER / JOIN | Included in the 96-case geometry regression suite | Helper tests passed; live interaction, wall junctions and history behavior still need validation |
 | Snapping / wall topology | Smart Builder generated four connected wall segments; geometry recognition suite passed 10/10 | Basic topology generation tested; endpoint/intersection snapping and live wall-edit cases remain |
 | Coordinated floor/foundation/roof/elevation sheets | Roadmap and partial builder logic exist | Not complete |
@@ -65,6 +65,7 @@ This ledger separates code presence from verified behavior. "Present" means code
 - [x] Generate a 10 m × 10 m building envelope in Smart Builder; verify stored 10 m × 10 m dimensions and 100 m² area.
 - [x] Verify generated external wall height 2.80 m and thickness 0.15 m.
 - [x] Verify four connected 10 m wall segments and 16 associative wall-chain / overall dimension objects.
+- [x] Verify real TRIM and EXTEND pointer clicks identify all four generated room walls and safely reject independent edits without changing wall endpoints or connected joints.
 - [ ] Verify dimension labels visually and test dimension refresh after edit, resize and rotate.
 - [ ] Test TRIM and EXTEND on crossing, endpoint-touching, parallel, overlapping, and connected-wall cases.
 - [ ] Verify snapping and dimensions after move, resize, rotate, undo, and redo.
