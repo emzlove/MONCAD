@@ -2774,9 +2774,13 @@ function moncadSelectionHitDistance(point,element,scale){
 function findElementAtPoint(point) {
   var best=null,bestDistance=Infinity;
   var scale=Math.max(Number(viewScale)||1,0.01),tieTolerance=0.5/scale;
-  /* Child-wall picking is enabled for ordinary selection only. Geometry
-     modification tools continue to target real top-level drawing entities. */
-  if(currentTool==="select"||currentTool==="move"){
+  /* Room-hosted child walls must remain discoverable while TRIM / EXTEND
+     is active so the command can reject them safely instead of accidentally
+     selecting an overlapping dimension, opening, or partition. */
+  var activeGeometryModify = typeof moncadPart11State !== "undefined" &&
+    (moncadPart11State.activeModifyTool === "trim" ||
+     moncadPart11State.activeModifyTool === "extend");
+  if(currentTool==="select"||currentTool==="move"||activeGeometryModify){
   /* Room wall segments are selectable child entities, not loose drawing
      objects. Their endpoints are transformed through the parent room. */
   for(var r=elements.length-1;r>=0;r--){
