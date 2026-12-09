@@ -12,7 +12,10 @@ This ledger separates code presence from verified behavior. "Present" means code
 - Extracted tool dock placement to `js/shared/tool-dock-host.js`.
 - Extracted the project material price library to `js/architecture/price-library.js`; it stores local user-entered overrides and is not a verified market-price feed.
 - Extracted non-destructive imported-linework recognition to `js/geometry/recognition.js`; it detects candidate connectivity, gaps, closed chains, intersections, and parallel pairs for review.
-- Added the geometry-recognition test suite to the Playwright browser smoke test. Source validation passed; the updated browser run was still in progress when this record was written.
+- Added geometry-recognition checks to the Playwright browser smoke test; **10/10 recognition tests passed**.
+- Extended the Playwright smoke test to exercise the current Smart Builder generation path and verify a 10 m × 10 m envelope, 100 m² area, 2.80 m wall height, 0.15 m wall thickness, four connected 10 m wall segments, and 16 associative wall-chain/overall dimension objects. All assertions passed.
+- Latest browser run also passed the existing **96/96 geometry regression checks**, welcome/account/editor navigation, and reported no uncaught browser JavaScript errors.
+- Added `docs/GEOMETRY_DEPENDENCY_MAP.md` to document geometry script locations, dependencies, load-order risks and the next validation sequence.
 - Kept each extracted script reference at their original positions in `editor.html` to preserve execution order.
 - GitHub source-validation workflow passed after each extraction, including the price-library extraction.
 - Playwright browser smoke test passed for welcome screen, account tabs, and editor launch after the price-library extraction. This smoke test does not exercise the price-library form or its save/export behavior. This does not validate drawing commands or engineering geometry.
@@ -33,12 +36,12 @@ This ledger separates code presence from verified behavior. "Present" means code
 
 | Feature | Current evidence | Status |
 |---|---|---|
-| Room generation from dimensions | `createRoomFromInputs` exists | Needs exact-dimension acceptance tests |
-| Linked room dimensions | Dimension creation/refresh logic exists | Needs edit/resize regression tests |
-| TRIM | Geometry routines and regression test entry point exist | Not yet accepted; test isolated and live drawing cases |
-| EXTEND | Geometry routines and regression test entry point exist | Not yet accepted; test isolated and live drawing cases |
-| OFFSET / FILLET / CHAMFER / JOIN | Included in geometry test coverage | Needs results reviewed and live interaction tests |
-| Snapping / wall topology | Related logic exists | Needs endpoint, intersection, and connected-wall tests |
+| Room / building envelope generation | Current Smart Builder path exercised in Playwright: 10 m × 10 m envelope, 100 m² area, 2.80 m height, 0.15 m wall thickness, and four internal rooms | Basic generation acceptance test passed; room editing, resize, rotate and more complex layouts remain |
+| Linked room dimensions | 16 associative wall-chain / overall dimension objects generated for the envelope; four wall thickness / clear-span / wall thickness chains plus four overall dimensions | Initial generation verified; displayed measurement formatting and edit/resize/rotate refresh still need validation |
+| TRIM | Geometry helper suite includes finite intersections, clicked-away-side behavior, arc splits, multi-boundary selection and room-wall protection | Helper regression suite passed as part of 96/96; live canvas interaction and undo/redo not yet validated |
+| EXTEND | Geometry helper suite includes finite boundary checks, endpoint choice, multi-boundary selection and arc boundaries | Helper regression suite passed as part of 96/96; live canvas interaction and undo/redo not yet validated |
+| OFFSET / FILLET / CHAMFER / JOIN | Included in the 96-case geometry regression suite | Helper tests passed; live interaction, wall junctions and history behavior still need validation |
+| Snapping / wall topology | Smart Builder generated four connected wall segments; geometry recognition suite passed 10/10 | Basic topology generation tested; endpoint/intersection snapping and live wall-edit cases remain |
 | Coordinated floor/foundation/roof/elevation sheets | Roadmap and partial builder logic exist | Not complete |
 | Electrical and plumbing plan generation | Product requirements defined | Not complete |
 | Quantity survey / waste allowance | Requirements defined | Not complete; calculation rules and validation required |
@@ -58,8 +61,10 @@ This ledger separates code presence from verified behavior. "Present" means code
 
 - [ ] Confirm welcome page and editor navigation in supported browsers.
 - [ ] Test registration, login, logout, session expiry, and protected routes against a real secure backend.
-- [ ] Create a 10 m × 10 m room; verify displayed and stored dimensions.
-- [ ] Verify wall height 2.80 m and thickness 0.15 m in project units.
+- [x] Generate a 10 m × 10 m building envelope in Smart Builder; verify stored 10 m × 10 m dimensions and 100 m² area.
+- [x] Verify generated external wall height 2.80 m and thickness 0.15 m.
+- [x] Verify four connected 10 m wall segments and 16 associative wall-chain / overall dimension objects.
+- [ ] Verify dimension labels visually and test dimension refresh after edit, resize and rotate.
 - [ ] Test TRIM and EXTEND on crossing, endpoint-touching, parallel, overlapping, and connected-wall cases.
 - [ ] Verify snapping and dimensions after move, resize, rotate, undo, and redo.
 - [ ] Test save/reopen and import/export using known sample files.
