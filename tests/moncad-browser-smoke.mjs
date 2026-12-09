@@ -25,6 +25,30 @@ try {
   await page.locator("#ribbon").waitFor({ state: "attached", timeout: 15000 });
   await page.locator("#designCanvas").waitFor({ state: "attached", timeout: 15000 });
 
+  const registryCheck = await page.evaluate(() => {
+    const registry = window.MONCAD_TOOL_REGISTRY;
+    if (!registry) return null;
+    const records = registry.list();
+    return {
+      summary: registry.summary(),
+      architecture: records.filter(item => item.studio === "architecture").length,
+      fashion: records.filter(item => item.studio === "fashion").length,
+      shared: records.filter(item => item.studio === "shared").length,
+      ribbonButtons: document.querySelectorAll("#ribbon .rtool[data-tool-id]").length,
+      buttonsWithRegistryMetadata: document.querySelectorAll("#ribbon .rtool[data-tool-implementation][data-tool-studio][data-tool-category]").length
+    };
+  });
+  assert(registryCheck, "MONCAD central tool registry did not load.");
+  assert(registryCheck.summary.total >= 220,
+    `Central registry is missing expected ribbon and studio entries: ${JSON.stringify(registryCheck)}`);
+  assert(registryCheck.architecture >= 150,
+    `Architecture command inventory is incomplete: ${JSON.stringify(registryCheck)}`);
+  assert(registryCheck.fashion >= 15,
+    `Fashion Studio controls were not discovered: ${JSON.stringify(registryCheck)}`);
+  assert(registryCheck.buttonsWithRegistryMetadata > 0,
+    `Ribbon buttons are missing central registry metadata: ${JSON.stringify(registryCheck)}`);
+  console.log("PASS: central tool registry loaded and indexed Architecture, Fashion and shared workspace controls.");
+
   const geometry = await page.evaluate(() => {
     if (typeof window.moncadRunGeometryTests !== "function") return null;
     return window.moncadRunGeometryTests();
