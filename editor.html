@@ -29995,7 +29995,7 @@ body{display:flex!important;flex-direction:column!important;background:#111a26!i
 #rightpanel>details{display:block!important;padding:7px!important}
 #rightpanel>details[open]{display:block!important}
 #rightpanel .panel-section{display:block!important}
-#moncadToolDock{display:none!important}
+#rightpanel #moncadToolDock{display:flex!important;position:relative!important;inset:auto!important;flex:1 1 auto!important;width:100%!important;min-width:0!important;max-width:none!important;min-height:0!important;max-height:none!important;flex-direction:column!important;overflow:hidden!important;border:0!important;border-radius:0!important;box-shadow:none!important;background:#202d3d!important}#rightpanel #moncadToolDock[hidden]{display:none!important}#rightpanel #moncadToolDock .moncad-tool-dock-head{flex:0 0 auto!important;background:#293b50!important;border-bottom:1px solid #526176!important}#rightpanel #moncadToolDock .moncad-tool-dock-content{flex:1 1 auto!important;min-height:0!important;overflow:auto!important}
 .bottom{display:flex!important;align-items:center!important;flex:0 0 31px!important;min-height:31px!important;gap:8px!important;overflow-x:auto!important;white-space:nowrap!important}
 @media(max-width:900px){
  #leftbar{flex-basis:42px!important;width:42px!important;min-width:42px!important;max-width:42px!important}
@@ -30009,5 +30009,13 @@ body{display:flex!important;flex-direction:column!important;background:#111a26!i
 }
 </style>
 
+<script id="moncad-dock-right-properties-host-v1">
+(function(){
+  "use strict";
+  var dock=document.getElementById("moncadToolDock");
+  var properties=document.getElementById("rightpanel");
+  if(dock&&properties&&dock.parentElement!==properties)properties.appendChild(dock);
+})();
+</script>
 </body>
 </html>
