@@ -1,0 +1,44 @@
+name: Validate MONCAD development
+
+on:
+  push:
+    branches:
+      - moncad-v5-development
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  validate:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Check out development branch
+        uses: actions/checkout@v4
+
+      - name: Set up Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: 22
+
+      - name: Check extracted shared JavaScript syntax
+        run: |
+          set -euo pipefail
+          node --check js/shared/welcome-fallback.js
+          node --check js/shared/official-emblem-loader.js
+
+      - name: Verify editor loads extracted modules
+        run: |
+          python3 - <<'PY'
+          from pathlib import Path
+          editor = Path("editor.html").read_text(encoding="utf-8")
+          required = [
+              'src="js/shared/welcome-fallback.js"',
+              'src="js/shared/official-emblem-loader.js"',
+          ]
+          for reference in required:
+              assert reference in editor, f"Missing editor script reference: {reference}"
+              module = Path(reference.split('"')[1])
+              assert module.is_file(), f"Missing referenced module: {module}"
+          print("Editor references and extracted shared modules verified.")
+          PY
