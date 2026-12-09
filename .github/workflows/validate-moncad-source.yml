@@ -1,0 +1,29 @@
+name: Validate MONCAD source
+
+on:
+  push:
+    branches:
+      - moncad-v5-development
+      - 'feature/**'
+  pull_request:
+    branches:
+      - moncad-v5-development
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  source-validation:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Check out source
+        uses: actions/checkout@v4
+
+      - name: Set up Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: 22
+
+      - name: Validate HTML script references and JavaScript syntax
+        run: node scripts/validate-moncad-source.mjs
