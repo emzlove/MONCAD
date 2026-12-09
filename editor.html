@@ -26867,15 +26867,7 @@ moncad30BuildWorkspace();
   animation: none !important;
 }
 </style>
-<script id="moncad-welcome-fallback">
-(function () {
-  function dismissWelcome() {
-    var screen = document.getElementById("welcomeScreen");
-    if (screen) screen.classList.add("hidden");
-  }
-  window.setTimeout(dismissWelcome, 12000);
-})();
-</script>
+<script src="js/shared/welcome-fallback.js"></script>
 
 
 <script id="moncad-four-side-wall-dimensions-v2">
