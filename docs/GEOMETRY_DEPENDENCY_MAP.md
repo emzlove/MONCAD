@@ -37,7 +37,8 @@ Script indices are the current order in `editor.html`, not permanent identifiers
 - `moncadCreateParallelOffset`, `moncadCreateLineFillet`, and `moncadCreateLineChamfer` are in the same advanced-tools block.
 - Room-owned walls are protected from direct TRIM/EXTEND when the selected wall carries its `parentRoom` reference. The canvas hit-test path attaches that reference to a room wall before it is returned as the selected hit.
 - `ensureRoomWallTopology` creates four child wall segments with stable IDs, `roomId`, side and joint IDs, local endpoints (`x1/y1/x2/y2`), wall height and thickness. It also refreshes hosted openings.
-- `createRoomFromInputs` converts wall thickness entered in centimetres to metres, creates the room, generates wall topology and adds four room dimensions.
+- The original `createRoomFromInputs` path converts wall thickness entered in centimetres to metres, creates a room, generates wall topology and adds four room dimensions. However, the later workflow-modal and Smart Builder scripts move the creation section into a modal and replace its contents with the Smart Builder interface. The current user-facing generation path is `#sbGenerate` / `generate()`, not the original simple form. Automated integration tests must exercise that current path.
+- The Smart Builder creates a building-envelope room (`moncadGeneratedShell`), generates its topology and four dimensions, then creates configured internal room objects and their dimensions/openings.
 - `addDimensionsForRoom` creates four dimensions linked by `roomId`; `refreshRoomDimensionsForSource` updates their endpoints and labels after room changes.
 
 ## Cross-block dependencies
