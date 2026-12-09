@@ -17,12 +17,16 @@
 ├── moncad-foundation-basement.js
 ├── moncad-basement-layout.js
 ├── assets/
+├── js/
+│   └── shared/
+│       ├── welcome-fallback.js
+│       └── official-emblem-loader.js
 ├── docs/
 ├── scripts/
 └── tests/
 ```
 
-The editor is still a large HTML application with many inline script blocks. Four JavaScript modules are already loaded at the end of the editor document. Do not move or rename these files until their import paths and global dependencies are mapped.
+The editor is still a large HTML application with many inline script blocks. Four legacy JavaScript modules are loaded at the end of the editor document. Two small self-contained inline scripts have now been extracted to `js/shared/` and remain loaded at their original positions in the document.
 
 ## Target organization
 
@@ -60,9 +64,16 @@ This is the intended destination, not a statement that all folders/modules alrea
 
 ## Existing external scripts (verified in editor.html)
 
+Shared modules extracted without changing their original execution positions:
+
+- `js/shared/welcome-fallback.js`
+- `js/shared/official-emblem-loader.js`
+
+Four legacy scripts remain at the repository root and are loaded in this order:
+
 - `moncad-drawing-generator.js`
 - `moncad-engineering-library.js`
 - `moncad-foundation-basement.js`
 - `moncad-basement-layout.js`
 
-These should be migrated into the target folders only after dependency and path checks. Update every reference atomically when a move is made.
+Do not relocate the legacy modules until their globals, DOM dependencies, and load-order requirements are mapped. Update every reference atomically when a move is made.
