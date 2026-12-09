@@ -25,7 +25,14 @@ try {
   await page.locator("#ribbon").waitFor({ state: "attached", timeout: 15000 });
   await page.locator("#designCanvas").waitFor({ state: "attached", timeout: 15000 });
 
-  await page.waitForTimeout(1500);
+  const geometry = await page.evaluate(() => {
+    if (typeof window.moncadRunGeometryTests !== "function") return null;
+    return window.moncadRunGeometryTests();
+  });
+  assert(geometry, "MONCAD geometry regression suite is not available in the editor.");
+  assert.equal(geometry.failed, 0, `Geometry regression failures (${geometry.failed}/${geometry.total}): ${geometry.cases.filter(test => !test.passed).map(test => test.name).join("; ")}`);
+
+  await page.waitForTimeout(500);
   assert.equal(pageErrors.length, 0, `Uncaught browser errors:\\n${pageErrors.join("\\n")}`);
 
   console.log("PASS: welcome page loaded.");
@@ -33,6 +40,7 @@ try {
   console.log("PASS: Sign Up and Log In tabs switch.");
   console.log("PASS: developer testing access opens editor.html.");
   console.log("PASS: editor ribbon and design canvas are present.");
+  console.log(`PASS: geometry regression suite (${geometry.passed}/${geometry.total}).`);
   console.log("PASS: no uncaught browser JavaScript errors.");
 } finally {
   await browser.close();
