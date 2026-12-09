@@ -2188,7 +2188,7 @@ function renderCanvas() {
     ctx.fillText(snapLabel,labelX+5*snapScale,labelY);
     ctx.restore();
   }
-  if (moncadAlignmentGuides && moncadAlignmentGuides.length) {
+  if (typeof moncadAlignmentGuides !== "undefined" && moncadAlignmentGuides && moncadAlignmentGuides.length) {
     ctx.save();
     ctx.strokeStyle = "#55d6be";
     ctx.lineWidth = 1.25/Math.max(viewScale,0.01);
