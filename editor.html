@@ -887,7 +887,7 @@ header.brand.moncad-editor-header .ribbon-tab{
 <div class="canvas-wrap" id="academy"><div class="academy-layout"><div class="academy-tools"><h2>Learning Academy</h2><p class="small">Guided learning inside MONCAD.</p></div><div class="academy-main"><h2>Learning Academy</h2><div class="academy-card"><h3>Architecture workspace basics</h3><p>Start with room dimensions, draw walls, add openings and place objects. Save your project often.</p><button class="fullbtn" onclick="switchStudio('architecture')">Return to Architecture Studio</button></div><div class="academy-card"><h3>Drawing tools</h3><p>Select a tool from the top ribbon or left toolbar. Use the canvas to draw. Grid and snap help align objects.</p></div><div class="academy-card"><h3>Projects and drafts</h3><p>Save a project backup as JSON, or keep a local draft in this browser. Local drafts are not cloud backups.</p></div><div class="academy-card"><h3>About materials</h3><p>MONCAD material estimates are conceptual and must be reviewed against local construction methods and professional specifications.</p></div></div></div></div>
 </div>
 </main>
-<aside class="rightpanel" id="rightpanel"><div class="panel-head">AUTOMATIC DRAWING</div><div class="panel-section" id="moncadCreateNewDrawing"><h3>CREATE NEW DRAWING</h3><div class="field">Room name<input id="roomName" type="text" value="Living Room" maxlength="40" placeholder="e.g. Living Room"></div><div class="field">Length (m)<input id="roomLength" type="number" value="5" min="0.1" step="0.1"></div><div class="field">Width (m)<input id="roomWidth" type="number" value="4" min="0.1" step="0.1"></div><div class="field">Wall height (m)<input id="wallHeight" type="number" value="3" min="0.1" step="0.1"></div><div class="field">Wall thickness (cm)<input id="wallThickness" type="number" value="15" min="1" step="1"></div><button class="fullbtn primary" id="createRoom">Create New Drawing</button><button class="fullbtn" id="addRoom">Add Room</button></div><details class="moncad-secondary-panel"><summary>Object properties & project tools</summary><div class="panel-section"><h3>Selected object</h3><div id="inspector" class="small">Select an object to view its properties.</div><button class="fullbtn" id="deleteSelected">Delete Selected</button><button class="fullbtn" id="duplicateSelected">Duplicate Selected</button></div><div class="panel-section"><h3>Insert objects</h3><select id="objectType" style="width:100%;padding:7px"><option value="furniture">Furniture</option><option value="door">Door</option><option value="window">Window</option><option value="column">Column</option><option value="stairs">Stairs</option><option value="fixture">Fixture</option></select><select id="objectPreset" style="width:100%;padding:7px;margin-top:7px"><option>Sofa</option><option>Bed</option><option>Dining table</option><option>Kitchen cabinet</option><option>Wardrobe</option><option>Desk</option><option>Toilet</option><option>Wash basin</option><option>Window</option><option>Door</option><option>Column</option><option>Stairs</option></select><button class="fullbtn" id="openFurniture">Open Furniture Library</button><button class="fullbtn" id="insertObject">Insert selected item at center</button></div><div class="panel-section"><h3>Materials estimate</h3><div id="estimate" class="small">Create a room to calculate a basic conceptual estimate.</div><button class="fullbtn" id="calculate">Recalculate</button><button class="fullbtn primary" id="exportBOMWorkbook">Export Excel BOM Workbook</button><button class="fullbtn" id="openPriceLibrary">Country-Based Material Price Library</button></div><div class="panel-section"><h3>Draft & project</h3><button class="fullbtn primary" id="saveProject">Save Draft</button><button class="fullbtn" id="exportProject">Export Project JSON</button><button class="fullbtn" id="importProject">Import Project JSON</button><button class="fullbtn" id="exportImage">Export Drawing PNG</button><input id="importFile" type="file" accept=".json,application/json" class="hidden"></div></details></aside>
+<aside class="rightpanel" id="rightpanel"><div class="panel-head">AUTOMATIC DRAWING</div><div class="panel-section" id="moncadCreateNewDrawing"><h3>CREATE NEW DRAWING</h3><div class="field">Room name<input id="roomName" type="text" value="Living Room" maxlength="40" placeholder="e.g. Living Room"></div><div class="field">Length (m)<input id="roomLength" type="number" value="5" min="0.1" step="0.1"></div><div class="field">Width (m)<input id="roomWidth" type="number" value="4" min="0.1" step="0.1"></div><div class="field">Wall height (m)<input id="wallHeight" type="number" value="3" min="0.1" step="0.1"></div><div class="field">Wall thickness (cm)<input id="wallThickness" type="number" value="15" min="1" step="1"></div><button class="fullbtn primary" id="createRoom">Create New Drawing</button><button class="fullbtn" id="addRoom">Add Room</button></div><details class="moncad-secondary-panel" open><summary>Object properties & project tools</summary><div class="panel-section"><h3>Selected object</h3><div id="inspector" class="small">Select an object to view its properties.</div><button class="fullbtn" id="deleteSelected">Delete Selected</button><button class="fullbtn" id="duplicateSelected">Duplicate Selected</button></div><div class="panel-section"><h3>Insert objects</h3><select id="objectType" style="width:100%;padding:7px"><option value="furniture">Furniture</option><option value="door">Door</option><option value="window">Window</option><option value="column">Column</option><option value="stairs">Stairs</option><option value="fixture">Fixture</option></select><select id="objectPreset" style="width:100%;padding:7px;margin-top:7px"><option>Sofa</option><option>Bed</option><option>Dining table</option><option>Kitchen cabinet</option><option>Wardrobe</option><option>Desk</option><option>Toilet</option><option>Wash basin</option><option>Window</option><option>Door</option><option>Column</option><option>Stairs</option></select><button class="fullbtn" id="openFurniture">Open Furniture Library</button><button class="fullbtn" id="insertObject">Insert selected item at center</button></div><div class="panel-section"><h3>Materials estimate</h3><div id="estimate" class="small">Create a room to calculate a basic conceptual estimate.</div><button class="fullbtn" id="calculate">Recalculate</button><button class="fullbtn primary" id="exportBOMWorkbook">Export Excel BOM Workbook</button><button class="fullbtn" id="openPriceLibrary">Country-Based Material Price Library</button></div><div class="panel-section"><h3>Draft & project</h3><button class="fullbtn primary" id="saveProject">Save Draft</button><button class="fullbtn" id="exportProject">Export Project JSON</button><button class="fullbtn" id="importProject">Import Project JSON</button><button class="fullbtn" id="exportImage">Export Drawing PNG</button><input id="importFile" type="file" accept=".json,application/json" class="hidden"></div></details></aside>
 </div>
 <footer class="bottom"><span id="toolStatus">Tool: Select</span><span>Coordinates:</span><span id="coords">0, 0</span><input id="command" placeholder="Command input (e.g. room, wall, undo)"/><button style="background:#263c5b;color:white;border:1px solid #465c78;padding:3px 7px" id="runCommand">Enter</button><button id="gridToggle" style="background:#263c5b;color:white;border:1px solid #465c78;padding:4px 7px">Grid ON</button><button id="snapToggle" style="background:#263c5b;color:white;border:1px solid #465c78;padding:4px 7px">Snap ON</button>
 <button id="objectSnapMenuToggle" style="background:#263c5b;color:white;border:1px solid #465c78;padding:4px 7px">OSNAP</button><span class="status">MONCAD V4 foundation · Local draft</span></footer>
@@ -1263,13 +1263,13 @@ function buildRibbon() {
   ribbon.replaceChildren();
 
   const tabs = [
-    {id:"HOME",label:"Home",groups:["Architecture Objects","Draw","Modify","Selection & Layers","Annotation & Dimensions","Measurement & Engineering","Spaces & Structure","Sections, Elevations & Details"]},
+    {id:"HOME",label:"Home",groups:["File & Drawing","Architecture Objects","Draw","Modify","Measurement & Engineering","Spaces & Structure","Sections, Elevations & Details"]},
     {id:"INSERT",label:"Insert",groups:["Blocks & Components","References & Project"]},
     {id:"ANNOTATE",label:"Annotate",groups:["Annotation & Dimensions"]},
     {id:"RENDER",label:"Render",groups:["3D Modelling & Visualisation"]},
     {id:"PARAMETRIC",label:"Parametric",groups:["Parametric & Constraints"]},
     {id:"VIEW",label:"View",groups:[]},
-    {id:"MANAGE",label:"Manage",groups:[]},
+    {id:"MANAGE",label:"Manage",groups:["Selection & Layers","Collaboration & Utilities"]},
     {id:"OUTPUT",label:"Output",groups:["Layout, Print & Publish"]},
     {id:"ADDINS",label:"Add-ins",groups:[]}
   ];  const searchRow = document.createElement("div");
@@ -1455,9 +1455,8 @@ function buildRibbon() {
       panel.appendChild(placeholder);
     }
     const isHome = tab.id === "HOME";
-    smartBuilder.hidden = !isHome;
+    smartBuilder.hidden = true;
     ribbon.dataset.activeTab = tab.id;
-    if (isHome) panel.insertAdjacentElement("afterend",smartBuilder);
   }
 
   tabs.forEach((tab,index) => {
@@ -1542,9 +1541,7 @@ function buildRibbon() {
     });
   }
 
-  const appHeader = document.querySelector(".moncad-editor-header");
-  if (appHeader) appHeader.appendChild(tabBar);
-  ribbon.append(searchRow,panel,smartBuilder);
+  ribbon.append(searchRow,tabBar,panel,smartBuilder);
   smartBuilder.hidden = true;
   selectTab("HOME");
   ribbon.dataset.layout = "autocad-style-tabs";
@@ -2509,10 +2506,10 @@ buildLeftbar();
 const initialPropertiesPanel = document.getElementById("rightpanel");
 if (initialPropertiesPanel) {
   initialPropertiesPanel.dataset.open = "false";
-  initialPropertiesPanel.style.display = "none";
+  initialPropertiesPanel.style.display = "flex";
 }
 const initialLeftbar = document.getElementById("leftbar");
-if (initialLeftbar) initialLeftbar.style.display = "none";
+if (initialLeftbar) initialLeftbar.style.display = "flex";
 /* Wait for the browser to finish laying out the workspace before sizing
    the drawing surface. ResizeObserver also handles later panel/layout changes. */
 requestAnimationFrame(function () {
@@ -2574,8 +2571,8 @@ function switchStudio(name) {
   var toolDock = document.getElementById("moncadToolDock");
 
   if (ribbon) ribbon.style.display = name === "architecture" ? "flex" : "none";
-  if (leftbar) leftbar.style.display = "none";
-  if (rightpanel) rightpanel.style.display = "none";
+  if (leftbar) leftbar.style.display = name === "architecture" ? "flex" : "none";
+  if (rightpanel) rightpanel.style.display = name === "architecture" ? "flex" : "none";
   if (toolDock) toolDock.hidden = name !== "architecture";
 
   if (name === "architecture") {
@@ -29978,6 +29975,39 @@ body{display:flex!important;flex-direction:column!important;background:#111a26!i
   };
 })();
 </script>
+
+
+<style id="moncad-autocad-shell-consolidation-v1">
+/* One fixed AutoCAD-style workspace shell. Existing commands and drawing logic remain intact. */
+#ribbon .ribbon-tabs{display:flex!important;order:0!important}
+#ribbon .ribbon-search-row{display:flex!important;order:2!important}
+#ribbon .ribbon-panel{display:flex!important;order:1!important}
+#ribbon .moncad-smart-builder{display:none!important}
+#leftbar{display:flex!important;flex:0 0 48px!important;width:48px!important;min-width:48px!important;max-width:48px!important;flex-direction:column!important;align-items:stretch!important;justify-content:flex-start!important;gap:5px!important;padding:7px 5px!important;background:#182536!important;border-right:1px solid #526176!important;overflow-y:auto!important}
+#leftbar button{display:flex!important;align-items:center!important;justify-content:center!important;width:36px!important;min-width:36px!important;height:36px!important;min-height:36px!important;margin:0 auto!important;border:1px solid #485b73!important;border-radius:4px!important;background:#2b3d53!important;color:#f0d18a!important;font-size:18px!important;cursor:pointer!important}
+#leftbar button:hover,#leftbar button.active{background:#465d78!important;border-color:#d6b56d!important}
+.app{display:flex!important;flex:1 1 0!important;min-height:0!important;height:auto!important;overflow:hidden!important}
+.workspace{display:flex!important;flex:1 1 auto!important;flex-direction:column!important;min-width:0!important;min-height:0!important;overflow:hidden!important}
+.canvas-area{display:flex!important;flex:1 1 auto!important;min-width:0!important;min-height:0!important;overflow:hidden!important}
+.canvas-wrap.active{display:flex!important;flex:1 1 auto!important;min-width:0!important;min-height:0!important}
+#rightpanel.rightpanel{display:flex!important;flex:0 0 260px!important;width:260px!important;min-width:230px!important;max-width:320px!important;flex-direction:column!important;overflow:auto!important;background:#202d3d!important;border-left:1px solid #526176!important}
+#rightpanel>.panel-section{display:block!important}
+#rightpanel>details{display:block!important;padding:7px!important}
+#rightpanel>details[open]{display:block!important}
+#rightpanel .panel-section{display:block!important}
+#moncadToolDock{display:none!important}
+.bottom{display:flex!important;align-items:center!important;flex:0 0 31px!important;min-height:31px!important;gap:8px!important;overflow-x:auto!important;white-space:nowrap!important}
+@media(max-width:900px){
+ #leftbar{flex-basis:42px!important;width:42px!important;min-width:42px!important;max-width:42px!important}
+ #leftbar button{width:32px!important;min-width:32px!important;height:32px!important;min-height:32px!important}
+ #rightpanel.rightpanel{flex-basis:220px!important;width:220px!important;min-width:205px!important}
+}
+@media(max-width:650px){
+ #leftbar{flex-basis:36px!important;width:36px!important;min-width:36px!important;max-width:36px!important;padding:5px 2px!important}
+ #leftbar button{width:30px!important;min-width:30px!important;height:30px!important;min-height:30px!important;font-size:15px!important}
+ #rightpanel.rightpanel{flex-basis:178px!important;width:178px!important;min-width:165px!important}
+}
+</style>
 
 </body>
 </html>
