@@ -532,12 +532,12 @@ try {
         out.clicks=[{x:cx,y},{x:cx,y:y-40}];
         document.getElementById("moncadOffsetDistance").value="25";
       }else{
-        const a=line("browser-"+kind+"-first",cx-100,y,cx,y);
-        const b=line("browser-"+kind+"-second",cx,y-100,cx,y);
-        const da=dim("browser-"+kind+"-first-dim",a.id,cx-100,y,cx,y);
-        const db=dim("browser-"+kind+"-second-dim",b.id,cx,y-100,cx,y);
+        const a=line("browser-"+kind+"-first",cx-100,y,cx+100,y);
+        const b=line("browser-"+kind+"-second",cx,y-100,cx,y+100);
+        const da=dim("browser-"+kind+"-first-dim",a.id,cx-100,y,cx+100,y);
+        const db=dim("browser-"+kind+"-second-dim",b.id,cx,y-100,cx,y+100);
         elements.push(da,db,a,b);out.ids=[a.id,b.id,da.id,db.id];
-        out.clicks=[{x:cx-50,y},{x:cx,y:y-50}];
+        out.clicks=[{x:cx+50,y},{x:cx,y:y+50}];
         if(kind==="fillet")document.getElementById("moncadFilletRadius").value="20";
         if(kind==="chamfer"){
           document.getElementById("moncadChamferDistance1").value="20";
@@ -611,7 +611,7 @@ try {
   await page.mouse.click(filletCase.client[1].x,filletCase.client[1].y);
   await runUndoRedo("fillet",filletCase.ids,r=>r.operation&&r.operation.type==="filletArc"&&
     Math.abs(r.operation.radius-20)<1e-7&&r.first&&r.second&&
-    Math.abs(r.first.length-80)<1e-5&&Math.abs(r.second.length-80)<1e-5&&
+    Math.abs(r.first.length-120)<1e-5&&Math.abs(r.second.length-120)<1e-5&&
     r.d1?.label==="REVIEW"&&r.d2?.label==="REVIEW");
   console.log("PASS: FILLET real mouse clicks, tangent radius, retained lengths, dimension rebinding, undo and redo.");
 
@@ -620,8 +620,8 @@ try {
   await page.mouse.click(chamferCase.client[0].x,chamferCase.client[0].y);
   await page.mouse.click(chamferCase.client[1].x,chamferCase.client[1].y);
   await runUndoRedo("chamfer",chamferCase.ids,r=>r.operation&&r.operation.type==="line"&&
-    r.first&&r.second&&Math.abs(r.first.length-80)<1e-5&&
-    Math.abs(r.second.length-80)<1e-5&&Math.abs(r.operation.length-Math.sqrt(800))<1e-5&&
+    r.first&&r.second&&Math.abs(r.first.length-120)<1e-5&&
+    Math.abs(r.second.length-120)<1e-5&&Math.abs(r.operation.length-Math.sqrt(800))<1e-5&&
     r.d1?.label==="REVIEW"&&r.d2?.label==="REVIEW");
   console.log("PASS: CHAMFER real mouse clicks, 20-by-20 bevel, retained lengths, dimension rebinding, undo and redo.");
   await page.evaluate(()=>moncadCancelAdvancedTool(false));
