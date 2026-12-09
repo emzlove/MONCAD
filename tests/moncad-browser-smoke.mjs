@@ -567,6 +567,9 @@ try {
         operation:op&&{id:op.id,type:op.type,radius:op.radius,length:len(op)}};
     },{kind,ids});
     assert(validate(after),"Unexpected "+kind.toUpperCase()+" result: "+JSON.stringify(after));
+    const historyBeforeUndo=await page.evaluate(ids=>({undoCount:undoHistory.length,redoCount:redoHistory.length,
+      top:undoHistory.length?JSON.parse(undoHistory[undoHistory.length-1]).elements.map(e=>e&&e.id).filter(Boolean).slice(-12):[],
+      expectedId:ids[0],status:document.getElementById("toolStatus")?.textContent||""}),ids);
     await page.keyboard.press("Control+z");
     const undone=await page.evaluate(({kind,ids})=>{
       const get=id=>elements.find(e=>e&&e.id===id);
@@ -574,7 +577,7 @@ try {
       return {first:!!get(ids[0]),second:!!get(ids[1]),d1:get(ids[2])?.sourceId,d2:get(ids[3])?.sourceId,
         op:elements.some(e=>e&&e.id&&e.id.startsWith(kind==="fillet"?"fillet-":"chamfer-"))};
     },{kind,ids});
-    if(kind==="offset")assert(undone.source&&!undone.copy,"OFFSET undo failed: "+JSON.stringify(undone));
+    if(kind==="offset")assert(undone.source&&!undone.copy,"OFFSET undo failed: "+JSON.stringify({undone,historyBeforeUndo,afterUndo:await page.evaluate(()=>({undoCount:undoHistory.length,redoCount:redoHistory.length,ids:elements.map(e=>e&&e.id).filter(Boolean).slice(-15),status:document.getElementById("toolStatus")?.textContent||""}))}));
     else{
       assert(undone.first&&undone.second&&!undone.op,"Undo failed for "+kind+": "+JSON.stringify(undone));
       assert.equal(undone.d1,ids[0]);assert.equal(undone.d2,ids[1]);
