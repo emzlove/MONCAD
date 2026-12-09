@@ -10545,14 +10545,9 @@ function moncadCreateLineFillet(firstItem,firstClick,secondItem,secondClick,radi
     var clone=Object.assign({},item);
     var p1=(seg.x1-intersection.x)*ray.x+(seg.y1-intersection.y)*ray.y;
     var p2=(seg.x2-intersection.x)*ray.x+(seg.y2-intersection.y)*ray.y;
-    var hasExplicitEnd=Number.isFinite(Number(clone.x2))&&Number.isFinite(Number(clone.y2));
-    if(p1>p2){
-      if(hasExplicitEnd){clone.x2=tangent.x;clone.y2=tangent.y;}
-      else {clone.width=tangent.x-seg.x1;clone.height=tangent.y-seg.y1;}
-    }else{
-      clone.x=tangent.x;clone.y=tangent.y;
-      if(!hasExplicitEnd){clone.width=seg.x2-tangent.x;clone.height=seg.y2-tangent.y;}
-    }
+    if(p1>p2){clone.x=tangent.x;clone.y=tangent.y;}
+    else if(Number.isFinite(Number(clone.x2))){clone.x2=tangent.x;clone.y2=tangent.y;}
+    else {clone.width=tangent.x-seg.x1;clone.height=tangent.y-seg.y1;}
     return clone;
   }
   var cross=u.x*v.y-u.y*v.x;
@@ -10577,21 +10572,7 @@ function moncadCreateLineChamfer(firstItem,firstClick,secondItem,secondClick,dis
   var dot=Math.max(-1,Math.min(1,u.x*v.x+u.y*v.y)),angle=Math.acos(dot);if(angle<1e-5||Math.PI-angle<1e-5)return {changed:false,message:"Selected directions must form a non-parallel corner."};
   if(distance1>u.available+1e-7||distance2>v.available+1e-7)return {changed:false,message:"Chamfer distances exceed the available lengths on the selected sides."};
   var a={x:intersection.x+u.x*distance1,y:intersection.y+u.y*distance1},b={x:intersection.x+v.x*distance2,y:intersection.y+v.y*distance2};
-  function trimmed(item,seg,ray,tangent){
-    var clone=Object.assign({},item);
-    var p1=(seg.x1-intersection.x)*ray.x+(seg.y1-intersection.y)*ray.y;
-    var p2=(seg.x2-intersection.x)*ray.x+(seg.y2-intersection.y)*ray.y;
-    var hasExplicitEnd=Number.isFinite(Number(clone.x2))&&Number.isFinite(Number(clone.y2));
-    if(p1>p2){
-      if(hasExplicitEnd){clone.x2=tangent.x;clone.y2=tangent.y;}
-      else {clone.width=tangent.x-seg.x1;clone.height=tangent.y-seg.y1;}
-    }else{
-      clone.x=tangent.x;clone.y=tangent.y;
-      if(!hasExplicitEnd){clone.width=seg.x2-tangent.x;clone.height=seg.y2-tangent.y;}
-    }
-    if(hasExplicitEnd){clone.width=clone.x2-clone.x;clone.height=clone.y2-clone.y;}
-    return clone;
-  }
+  function trimmed(item,seg,ray,tangent){var clone=Object.assign({},item),p1=(seg.x1-intersection.x)*ray.x+(seg.y1-intersection.y)*ray.y,p2=(seg.x2-intersection.x)*ray.x+(seg.y2-intersection.y)*ray.y;if(p1>p2){clone.x=tangent.x;clone.y=tangent.y;}else{clone.x2=tangent.x;clone.y2=tangent.y;}clone.width=clone.x2-clone.x;clone.height=clone.y2-clone.y;return clone;}
   var chamfer={id:"chamfer-"+Date.now()+"-"+Math.floor(Math.random()*100000),type:"line",name:"Chamfer",x:a.x,y:a.y,x2:b.x,y2:b.y,width:b.x-a.x,height:b.y-a.y,rotation:0,layer:activeLayer||"Walls"};
   return {changed:true,firstReplacement:trimmed(firstItem,first,u,a),secondReplacement:trimmed(secondItem,second,v,b),line:chamfer,intersection:intersection,pointA:a,pointB:b};
 }
