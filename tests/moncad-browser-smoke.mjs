@@ -275,9 +275,11 @@ try {
       trimTarget:client({x:x+150,y:y}),
       extendBoundary:client({x:x+180,y:y+105}),
       extendTarget:client({x:x+90,y:y+130}),
+      bounds: { left:rect.left, top:rect.top, right:rect.right, bottom:rect.bottom, width:rect.width, height:rect.height },
       x,y
     };
   });
+  console.log("Free geometry pointer coordinates: "+JSON.stringify({bounds:freeGeometry.bounds,boundary:freeGeometry.trimBoundary,target:freeGeometry.trimTarget}));
   await page.evaluate(() => moncadActivateAdvancedTool("trim"));
   await page.mouse.click(freeGeometry.trimBoundary.x,freeGeometry.trimBoundary.y);
   await page.mouse.click(freeGeometry.trimTarget.x,freeGeometry.trimTarget.y);
