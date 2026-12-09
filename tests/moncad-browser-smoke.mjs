@@ -126,8 +126,8 @@ try {
     const trimBlocked = [];
     const extendBlocked = [];
     try {
-      currentTool = "select";
       moncadActivateAdvancedTool("trim");
+      currentTool = "select";
       shell.wallSegments.forEach((wall, index) => {
         const midpoint = moncadTransformSourcePoint(shell, {
           x: (wall.x1 + wall.x2) / 2,
