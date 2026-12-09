@@ -1,43 +1,73 @@
-# Simple workflow for deploying static content to GitHub Pages
-name: Deploy static content to Pages
+# Deploy the production site from main and publish previews for every feature/* branch.
+name: Deploy MONCAD to GitHub Pages
 
 on:
-  # Runs on pushes targeting the default branch
   push:
-    branches: ["main"]
-
-  # Allows you to run this workflow manually from the Actions tab
+    branches:
+      - main
+      - 'feature/**'
   workflow_dispatch:
 
-# Sets permissions of the GITHUB_TOKEN to allow deployment to GitHub Pages
 permissions:
   contents: read
   pages: write
   id-token: write
 
-# Allow only one concurrent deployment, skipping runs queued between the run in-progress and latest queued.
-# However, do NOT cancel in-progress runs as we want to allow these production deployments to complete.
 concurrency:
-  group: "pages"
+  group: pages
   cancel-in-progress: false
 
 jobs:
-  # Single deploy job since we're just deploying
   deploy:
     environment:
       name: github-pages
       url: ${{ steps.deployment.outputs.page_url }}
     runs-on: ubuntu-latest
     steps:
-      - name: Checkout
+      # Always use main for the live website, regardless of which branch triggered this run.
+      - name: Checkout production branch
         uses: actions/checkout@v4
+        with:
+          ref: main
+          fetch-depth: 0
+
       - name: Setup Pages
         uses: actions/configure-pages@v5
-      - name: Upload artifact
+
+      - name: Build production site and feature previews
+        shell: bash
+        run: |
+          set -euo pipefail
+
+          mkdir -p _site
+          git archive main | tar -x -C _site
+
+          # Repository workflow files are not website content.
+          rm -rf _site/.github
+
+          # Fetch every feature branch so one deployment never removes another preview.
+          git fetch origin '+refs/heads/feature/*:refs/remotes/origin/feature/*'
+
+          while IFS= read -r ref; do
+            [ -n "$ref" ] || continue
+            branch="${ref#refs/remotes/origin/feature/}"
+            slug="${branch//\//-}"
+            destination="_site/previews/$slug"
+
+            mkdir -p "$destination"
+            git archive "$ref" | tar -x -C "$destination"
+            rm -rf "$destination/.github"
+
+            echo "Published preview source: $branch -> /MONCAD/previews/$slug/"
+          done < <(git for-each-ref --format='%(refname)' refs/remotes/origin/feature/)
+
+          echo "Production site and all available feature previews are ready."
+
+      - name: Upload Pages artifact
         uses: actions/upload-pages-artifact@v3
         with:
-          # Upload entire repository
-          path: '.'
+          path: _site
+
       - name: Deploy to GitHub Pages
         id: deployment
         uses: actions/deploy-pages@v5
