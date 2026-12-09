@@ -217,6 +217,12 @@ try {
   assert(wallProtectionCheck.allGeometryUnchanged, "A generated room wall changed during the protection checks.");
 
   const pointerTarget = await page.evaluate(() => {
+    window.__moncadPointerTestRestore = {
+      objectSnap: moncadObjectSnap,
+      snapEnabled: snapEnabled
+    };
+    moncadObjectSnap = function(point) { return null; };
+    snapEnabled = false;
     const shell = elements.find(item => item && item.type === "room" && item.moncadGeneratedShell);
     const wall = shell.wallSegments[1];
     const world = moncadTransformSourcePoint(shell, {
@@ -239,7 +245,14 @@ try {
   const extendPointerStatus = await page.locator("#moncadAdvancedStatus").textContent();
   assert.match(extendPointerStatus || "", /controlled by its parent room/i,
     `Real EXTEND pointer interaction did not reject a generated connected wall: ${extendPointerStatus}`);
-  await page.evaluate(() => moncadCancelAdvancedTool(false));
+  await page.evaluate(() => {
+    moncadCancelAdvancedTool(false);
+    if (window.__moncadPointerTestRestore) {
+      moncadObjectSnap = window.__moncadPointerTestRestore.objectSnap;
+      snapEnabled = window.__moncadPointerTestRestore.snapEnabled;
+      delete window.__moncadPointerTestRestore;
+    }
+  });
   console.log("PASS: real canvas pointer clicks route generated room walls through TRIM and EXTEND protection.");
   console.log("PASS: four actual Smart Builder wall objects reject independent TRIM and EXTEND; all four joints remain connected and wall endpoints remain unchanged.");
   assert(roomCheck.generatedRoomCount > 0, "Smart Builder did not generate any internal rooms.");
