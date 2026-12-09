@@ -54,32 +54,37 @@ Because these dependencies are spread across script blocks and some functions ar
 
 ## Current automated evidence
 
-Latest confirmed browser run before the live-room test was added:
+Latest confirmed browser run:
 
 - Geometry regression suite: **96/96 passed**.
 - Geometry recognition suite: **10/10 passed**.
 - Welcome/account/editor launch checks passed.
 - No uncaught browser JavaScript errors were reported.
-
-The regression suite remains primarily helper-level coverage. The browser now verifies generated-room-wall protection through real canvas pointer clicks, but successful TRIM / EXTEND edits on free-standing user-drawn geometry, undo/redo after those operations, and linked-dimension refresh remain unvalidated.
+- Smart Builder generated a 10 m × 10 m envelope with 2.80 m wall height, 0.15 m wall thickness, four connected wall segments and 16 associative dimensions.
 
 ### Generated-wall protection and pointer selection (2026-12-09)
 
 - The browser smoke test generates the actual Smart Builder 10 m × 10 m envelope and checks all four child wall objects and their shared corner joints.
 - A new moncadFindRoomWallAtPoint(point) helper resolves room-owned wall segments before overlapping top-level dimensions, openings, or partitions. The TRIM / EXTEND pointer handler uses this explicit room-wall hit-test path.
 - Playwright samples five points along each of the four generated walls while TRIM is active. All four walls resolve to their correct child-wall object and carry the owning-room reference.
-- Playwright then performs real canvas pointer clicks with snapping temporarily disabled for deterministic coordinates. Both TRIM and EXTEND correctly reject the connected wall with the parent-room protection message.
+- Playwright performs canvas pointer clicks for both TRIM and EXTEND. Both commands correctly reject connected room walls with the parent-room protection message.
 - Expected and asserted: four connected joints remain intact; all four generated walls are protected from independent TRIM and EXTEND; no wall endpoints change.
-- This validates connected-wall selection and safe rejection through the real canvas pointer path. It does **not** yet validate successful TRIM / EXTEND edits on free-standing geometry, undo/redo after edits, or linked-dimension refresh after those edits.
 
-A separate Playwright check is now being added for creating a real 10 m × 10 m room with 2.80 m wall height, 0.15 m wall thickness, four generated wall segments and four perimeter dimensions. Its result must be recorded after the workflow completes.
+### Free-line TRIM / EXTEND, history and dimensions (2026-12-09)
+
+- The browser test creates independent boundary and target line objects, then invokes the editor's actual canvas pointer handler for a crossing-line TRIM and an endpoint EXTEND.
+- TRIM removes the clicked-away side and retains the intended segment. EXTEND lengthens the selected endpoint to the finite boundary.
+- Undo restores the original geometry after each operation; redo reapplies the corresponding result.
+- Associative dimensions on the retained/measured portions remain attached to their source lines and keep the expected measured value after TRIM and EXTEND.
+- This confirms one basic successful free-line path for each command. Parallel, collinear, endpoint-touch, multiple-boundary, arc-boundary, ambiguous-selection and more complex geometry cases still require separate validation.
+- The runtime-only parent-room link is now non-enumerable. This prevents circular JSON snapshots while retaining room ownership checks; the successful free-line operation after generated-wall selection also exercises history serialization with those links present.
 
 ## Recommended engineering sequence
 
 1. Complete the live room-creation check and retain its result.
 2. Add tests using actual `ensureRoomWallTopology` output to verify that selected room-owned walls remain protected from direct geometry edits.
-3. Test free-line TRIM and EXTEND through the real editor interaction path, including nearest-boundary selection, endpoint choice, no-hit, parallel, collinear and endpoint-touch cases.
-4. Verify undo/redo and dimension association after each successful operation.
+3. Expand real free-line TRIM / EXTEND interaction coverage for nearest-boundary selection, endpoint choice, no-hit, parallel, collinear, endpoint-touch, multiple-boundary and arc-boundary cases.
+4. Extend undo/redo and associative-dimension checks to the remaining geometry cases and confirm dimension detachment/review behavior when a measured segment is removed.
 5. Test OFFSET/FILLET/CHAMFER against free geometry and near room boundaries.
 6. Only then consider separating pure geometry calculations from editor UI/state management into a dedicated geometry engine module.
 
