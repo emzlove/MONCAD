@@ -1352,7 +1352,14 @@ function buildRibbon() {
     ["▧","Material Estimator","planned-material-estimator"],
     ["⌂","Building Wizard","planned-building-wizard"]
   ];
-  if (toolRegistry) toolRegistry.registerRibbon(toolGroups, smartBuilderTools);
+  if (toolRegistry) {
+    toolRegistry.registerRibbon(toolGroups, smartBuilderTools);
+    toolRegistry.registerDomControls(
+      "button[id]",
+      "fashion",
+      /^(fashion|moncadFashion|moncadGenerateGarment|moncadClearFashion|moncadUndoFashion|moncadExportFashion|moncadSaveFashion|moncadRestoreFashion|moncadDeleteFashion|moncadPattern|moncadGeneratePattern|moncadDeletePattern|moncadSavePattern|moncadExportPattern|moncadShowPattern|moncad20|moncad21|moncad22|moncad23|moncad24|moncad27|moncad28)/i
+    );
+  }
   smartBuilderTools.forEach(([icon,label,tool],index) => {
     allTools.push({icon,label,tool,group:{name:"Smart Builder"},groupIndex:15,toolIndex:index});
   });
