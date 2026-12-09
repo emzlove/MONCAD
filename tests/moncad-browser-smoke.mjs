@@ -574,10 +574,8 @@ try {
     const undone=await page.evaluate(({kind,ids})=>{
       const get=id=>elements.find(e=>e&&e.id===id);
       if(kind==="offset")return {source:!!get(ids[0]),copy:elements.some(e=>e&&e.name==="Line Offset")};
-      const first=get(ids[0]),second=get(ids[1]),d1=get(ids[2]),d2=get(ids[3]);
-      const length=e=>e?Math.hypot(e.x2-e.x,e.y2-e.y):null;
-      return {first:first&&{length:length(first)},second:second&&{length:length(second)},
-        d1Label:d1&&d1.label,d2Label:d2&&d2.label,
+      const d1=get(ids[2]),d2=get(ids[3]);
+      return {first:!!get(ids[0]),second:!!get(ids[1]),d1:d1&&d1.sourceId,d2:d2&&d2.sourceId,
         op:elements.some(e=>e&&e.id&&e.id.startsWith(kind==="fillet"?"fillet-":"chamfer-"))};
     },{kind,ids});
     if(kind==="offset")assert(undone.source&&!undone.copy,"OFFSET undo failed: "+JSON.stringify({undone,historyBeforeUndo,afterUndo:await page.evaluate(()=>({undoCount:undoHistory.length,redoCount:redoHistory.length,ids:elements.map(e=>e&&e.id).filter(Boolean).slice(-15),status:document.getElementById("toolStatus")?.textContent||""}))}));
@@ -589,7 +587,10 @@ try {
     const redone=await page.evaluate(({kind,ids})=>{
       const get=id=>elements.find(e=>e&&e.id===id);
       if(kind==="offset")return {source:!!get(ids[0]),copy:elements.some(e=>e&&e.name==="Line Offset")};
-      return {first:!!get(ids[0]),second:!!get(ids[1]),d1:get(ids[2])?.sourceId,d2:get(ids[3])?.sourceId,
+      const first=get(ids[0]),second=get(ids[1]),d1=get(ids[2]),d2=get(ids[3]);
+      const length=e=>e?Math.hypot(e.x2-e.x,e.y2-e.y):null;
+      return {first:first&&{length:length(first)},second:second&&{length:length(second)},
+        d1Label:d1&&d1.label,d2Label:d2&&d2.label,
         op:elements.some(e=>e&&e.id&&e.id.startsWith(kind==="fillet"?"fillet-":"chamfer-"))};
     },{kind,ids});
     if(kind==="offset")assert(redone.source&&redone.copy,"OFFSET redo failed: "+JSON.stringify(redone));
