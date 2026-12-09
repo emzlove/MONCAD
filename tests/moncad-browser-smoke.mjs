@@ -289,14 +289,10 @@ try {
   console.log("Free target hit-test: "+JSON.stringify(freeTargetProbe));
   await page.evaluate(() => moncadActivateAdvancedTool("trim"));
   await page.evaluate(points => {
-    const canvas=document.getElementById("designCanvas");
-    const dispatch=point=>{
-      const event=new PointerEvent("pointerdown",{bubbles:true,cancelable:true,clientX:point.x,clientY:point.y,
-        pointerId:1,pointerType:"mouse",isPrimary:true,button:0,buttons:1});
-      canvas.dispatchEvent(event);
-      canvas.dispatchEvent(new PointerEvent("pointerup",{bubbles:true,cancelable:true,clientX:point.x,clientY:point.y,
-        pointerId:1,pointerType:"mouse",isPrimary:true,button:0,buttons:0}));
-    };
+    const dispatch=point=>handleCanvasPointerDown({
+      clientX:point.x,clientY:point.y,pointerId:1,pointerType:"mouse",
+      button:0,buttons:1,shiftKey:false,preventDefault:function(){}
+    });
     dispatch(points.trimBoundary);
     dispatch(points.trimTarget);
   }, freeGeometry);
@@ -326,14 +322,10 @@ try {
     "Redo did not reapply the free-line TRIM.");
   await page.evaluate(() => moncadActivateAdvancedTool("extend"));
   await page.evaluate(points => {
-    const canvas=document.getElementById("designCanvas");
-    const dispatch=point=>{
-      const event=new PointerEvent("pointerdown",{bubbles:true,cancelable:true,clientX:point.x,clientY:point.y,
-        pointerId:2,pointerType:"mouse",isPrimary:true,button:0,buttons:1});
-      canvas.dispatchEvent(event);
-      canvas.dispatchEvent(new PointerEvent("pointerup",{bubbles:true,cancelable:true,clientX:point.x,clientY:point.y,
-        pointerId:2,pointerType:"mouse",isPrimary:true,button:0,buttons:0}));
-    };
+    const dispatch=point=>handleCanvasPointerDown({
+      clientX:point.x,clientY:point.y,pointerId:2,pointerType:"mouse",
+      button:0,buttons:1,shiftKey:false,preventDefault:function(){}
+    });
     dispatch(points.extendBoundary);
     dispatch(points.extendTarget);
   }, freeGeometry);
