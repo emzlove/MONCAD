@@ -454,6 +454,36 @@ try {
   assert.equal(breakDimensionCheck.acrossGap.needsReview,true);
   console.log("PASS: BREAK reattaches dimensions to retained segments and flags dimensions crossing removed geometry for review.");
 
+  const joinDimensionCheck = await page.evaluate(() => {
+    const first={id:"browser-join-dim-first",type:"line",x:0,y:0,x2:50,y2:0};
+    const second={id:"browser-join-dim-second",type:"line",x:50,y:0,x2:100,y2:0};
+    const firstDimension={id:"browser-join-dim-a",type:"dimension",sourceId:first.id,
+      x1:10,y1:0,x2:40,y2:0,offsetX:0,offsetY:18,label:formatMeasurement(30)};
+    const secondDimension={id:"browser-join-dim-b",type:"dimension",sourceId:second.id,
+      x1:60,y1:0,x2:90,y2:0,offsetX:0,offsetY:18,label:formatMeasurement(30)};
+    elements.push(first,second,firstDimension,secondDimension);
+    const result=moncadJoinLineEntities(first,second,1e-7);
+    if(result.changed)moncadReassociateJoinedDimensions([first.id,second.id],result.replacement);
+    const outcome={
+      changed:result.changed,
+      replacement:result.replacement&&{id:result.replacement.id,x:result.replacement.x,x2:result.replacement.x2},
+      first:{sourceId:firstDimension.sourceId,t1:firstDimension._moncadSourceT1,t2:firstDimension._moncadSourceT2,label:firstDimension.label},
+      second:{sourceId:secondDimension.sourceId,t1:secondDimension._moncadSourceT1,t2:secondDimension._moncadSourceT2,label:secondDimension.label}
+    };
+    elements=elements.filter(item=>![first,second,firstDimension,secondDimension].includes(item));
+    return outcome;
+  });
+  assert.equal(joinDimensionCheck.changed,true,`JOIN failed to combine the two test segments: ${JSON.stringify(joinDimensionCheck)}`);
+  assert.equal(joinDimensionCheck.replacement.x,0);
+  assert.equal(joinDimensionCheck.replacement.x2,100);
+  assert.equal(joinDimensionCheck.first.sourceId,joinDimensionCheck.replacement.id);
+  assert.equal(joinDimensionCheck.second.sourceId,joinDimensionCheck.replacement.id);
+  assert(Math.abs(joinDimensionCheck.first.t1-0.1)<1e-7&&Math.abs(joinDimensionCheck.first.t2-0.4)<1e-7,
+    `JOIN changed the first measured sub-range: ${JSON.stringify(joinDimensionCheck)}`);
+  assert(Math.abs(joinDimensionCheck.second.t1-0.6)<1e-7&&Math.abs(joinDimensionCheck.second.t2-0.9)<1e-7,
+    `JOIN changed the second measured sub-range: ${JSON.stringify(joinDimensionCheck)}`);
+  console.log("PASS: JOIN preserves both dimensions' measured sub-ranges on the combined line.");
+
   await page.evaluate(() => {
     moncadCancelAdvancedTool(false);
     if(window.__moncadFreeGeometryRestore){
