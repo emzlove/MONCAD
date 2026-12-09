@@ -130,8 +130,16 @@ try {
           const local = { x: wall.x1 + (wall.x2-wall.x1)*t, y: wall.y1 + (wall.y2-wall.y1)*t };
           const world = moncadTransformSourcePoint(shell, local);
           const hit = findElementAtPoint(world);
+          const a = moncadTransformSourcePoint(shell, { x: wall.x1, y: wall.y1 });
+          const b = moncadTransformSourcePoint(shell, { x: wall.x2, y: wall.y2 });
+          const dx = b.x-a.x, dy = b.y-a.y, len2 = dx*dx+dy*dy;
+          const u = len2 ? Math.max(0,Math.min(1,((world.x-a.x)*dx+(world.y-a.y)*dy)/len2)) : 0;
+          const expectedDistance = Math.hypot(world.x-(a.x+u*dx),world.y-(a.y+u*dy));
+          const threshold = Math.max(8/Math.max(Number(viewScale)||1,0.01),
+            (Number(wall.wallThickness)||0.15)*SCALE/2+4/Math.max(Number(viewScale)||1,0.01));
           return { t, world, hitId: hit && hit.id || null, hitType: hit && hit.type || null,
-            hosted: !!(hit && moncadIsRoomHostedWall(hit)), distance: hit && hit.id === wall.id ? 0 : null };
+            hosted: !!(hit && moncadIsRoomHostedWall(hit)), expectedDistance, threshold,
+            segmentType: wall.type, roomIsInElements: elements.includes(shell) };
         });
         return { wallId: wall.id, pointProbes };
       });
