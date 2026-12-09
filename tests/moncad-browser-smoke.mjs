@@ -129,7 +129,7 @@ try {
         const pointProbes = [0.2, 0.35, 0.5, 0.65, 0.8].map(t => {
           const local = { x: wall.x1 + (wall.x2-wall.x1)*t, y: wall.y1 + (wall.y2-wall.y1)*t };
           const world = moncadTransformSourcePoint(shell, local);
-          const hit = findElementAtPoint(world);
+          const hit = moncadFindRoomWallAtPoint(world) || findElementAtPoint(world);
           const a = moncadTransformSourcePoint(shell, { x: wall.x1, y: wall.y1 });
           const b = moncadTransformSourcePoint(shell, { x: wall.x2, y: wall.y2 });
           const dx = b.x-a.x, dy = b.y-a.y, len2 = dx*dx+dy*dy;
