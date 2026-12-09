@@ -358,6 +358,41 @@ try {
   });
   assert(extendRedo && Math.abs(extendRedo.x2-(freeGeometry.x+180))<1e-6,
     "Redo did not reapply the free-line EXTEND.");
+  const modifyEdgeCases = await page.evaluate(() => {
+    const line=(id,x1,y1,x2,y2)=>({id,type:"line",x:x1,y:y1,x2,y2});
+    const target=line("edge-target",0,0,200,0);
+    const click={x:150,y:0};
+    const parallel=moncadApplyLineBoundaryOperations("trim",[line("parallel",0,20,200,20)],target,click);
+    const collinear=moncadApplyLineBoundaryOperations("trim",[line("collinear",20,0,180,0)],target,click);
+    const endpointTouch=moncadApplyLineBoundaryOperations("trim",[line("endpoint",200,-20,200,20)],target,click);
+    const nearestTrim=moncadApplyLineBoundaryOperations("trim",[
+      line("far-trim",80,-20,80,20),line("near-trim",120,-20,120,20)
+    ],target,click);
+    const noHit=moncadApplyLineBoundaryOperations("extend",[
+      line("miss",240,20,260,30)
+    ],line("extend-target",100,0,200,0),{x:190,y:0});
+    const nearestExtend=moncadApplyLineBoundaryOperations("extend",[
+      line("near-extend",240,-20,240,20),line("far-extend",280,-20,280,20)
+    ],line("extend-target-nearest",100,0,200,0),{x:190,y:0});
+    return {
+      parallel:{changed:parallel.changed,message:parallel.message},
+      collinear:{changed:collinear.changed,message:collinear.message},
+      endpointTouch:{changed:endpointTouch.changed,message:endpointTouch.message},
+      nearestTrim:{changed:nearestTrim.changed,x:nearestTrim.replacement?.x,x2:nearestTrim.replacement?.x2,boundaryId:nearestTrim.boundary?.id},
+      noHit:{changed:noHit.changed,message:noHit.message},
+      nearestExtend:{changed:nearestExtend.changed,x:nearestExtend.replacement?.x,x2:nearestExtend.replacement?.x2,boundaryId:nearestExtend.boundary?.id}
+    };
+  });
+  assert.equal(modifyEdgeCases.parallel.changed,false, `Parallel TRIM should be rejected: ${JSON.stringify(modifyEdgeCases.parallel)}`);
+  assert.equal(modifyEdgeCases.collinear.changed,false, `Collinear TRIM should be rejected as ambiguous: ${JSON.stringify(modifyEdgeCases.collinear)}`);
+  assert.equal(modifyEdgeCases.endpointTouch.changed,false, `Endpoint-touch TRIM should not remove geometry: ${JSON.stringify(modifyEdgeCases.endpointTouch)}`);
+  assert.equal(modifyEdgeCases.nearestTrim.boundaryId,"near-trim", `TRIM did not choose the nearest clicked-away boundary: ${JSON.stringify(modifyEdgeCases.nearestTrim)}`);
+  assert(Math.abs(modifyEdgeCases.nearestTrim.x2-120)<1e-6, `Nearest-boundary TRIM produced the wrong endpoint: ${JSON.stringify(modifyEdgeCases.nearestTrim)}`);
+  assert.equal(modifyEdgeCases.noHit.changed,false, `EXTEND should reject a boundary that misses the target path: ${JSON.stringify(modifyEdgeCases.noHit)}`);
+  assert.equal(modifyEdgeCases.nearestExtend.boundaryId,"near-extend", `EXTEND did not choose the nearest boundary beyond the selected endpoint: ${JSON.stringify(modifyEdgeCases.nearestExtend)}`);
+  assert(Math.abs(modifyEdgeCases.nearestExtend.x2-240)<1e-6, `Nearest-boundary EXTEND produced the wrong endpoint: ${JSON.stringify(modifyEdgeCases.nearestExtend)}`);
+  console.log("PASS: TRIM / EXTEND edge cases reject parallel, collinear, endpoint-touch and no-hit geometry, and choose the nearest valid boundary.");
+
   await page.evaluate(() => {
     moncadCancelAdvancedTool(false);
     if(window.__moncadFreeGeometryRestore){
