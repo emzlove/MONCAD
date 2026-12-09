@@ -215,6 +215,32 @@ try {
   assert.equal(wallProtectionCheck.trimBlockedCount, 4, "TRIM did not safely block every generated room wall.");
   assert.equal(wallProtectionCheck.extendBlockedCount, 4, "EXTEND did not safely block every generated room wall.");
   assert(wallProtectionCheck.allGeometryUnchanged, "A generated room wall changed during the protection checks.");
+
+  const pointerTarget = await page.evaluate(() => {
+    const shell = elements.find(item => item && item.type === "room" && item.moncadGeneratedShell);
+    const wall = shell.wallSegments[1];
+    const world = moncadTransformSourcePoint(shell, {
+      x: wall.x1 + (wall.x2-wall.x1)*0.35,
+      y: wall.y1 + (wall.y2-wall.y1)*0.35
+    });
+    const rect = document.getElementById("designCanvas").getBoundingClientRect();
+    return {
+      x: rect.left + viewOffsetX + world.x*viewScale,
+      y: rect.top + viewOffsetY + world.y*viewScale
+    };
+  });
+  await page.evaluate(() => moncadActivateAdvancedTool("trim"));
+  await page.mouse.click(pointerTarget.x, pointerTarget.y);
+  const trimPointerStatus = await page.locator("#moncadAdvancedStatus").textContent();
+  assert.match(trimPointerStatus || "", /controlled by its parent room/i,
+    `Real TRIM pointer interaction did not reject a generated connected wall: ${trimPointerStatus}`);
+  await page.evaluate(() => moncadActivateAdvancedTool("extend"));
+  await page.mouse.click(pointerTarget.x, pointerTarget.y);
+  const extendPointerStatus = await page.locator("#moncadAdvancedStatus").textContent();
+  assert.match(extendPointerStatus || "", /controlled by its parent room/i,
+    `Real EXTEND pointer interaction did not reject a generated connected wall: ${extendPointerStatus}`);
+  await page.evaluate(() => moncadCancelAdvancedTool(false));
+  console.log("PASS: real canvas pointer clicks route generated room walls through TRIM and EXTEND protection.");
   console.log("PASS: four actual Smart Builder wall objects reject independent TRIM and EXTEND; all four joints remain connected and wall endpoints remain unchanged.");
   assert(roomCheck.generatedRoomCount > 0, "Smart Builder did not generate any internal rooms.");
 
