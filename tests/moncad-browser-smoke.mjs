@@ -290,14 +290,15 @@ try {
       rect:(()=>{const r=document.getElementById("designCanvas").getBoundingClientRect();return {left:r.left,top:r.top,width:r.width,height:r.height};})() };
   }, freeGeometry.trimTarget);
   await page.evaluate(() => moncadActivateAdvancedTool("trim"));
-  await page.evaluate(points => {
-    const dispatch=point=>handleCanvasPointerDown({
-      clientX:point.x,clientY:point.y,pointerId:1,pointerType:"mouse",
-      button:0,buttons:1,shiftKey:false,preventDefault:function(){}
-    });
-    dispatch(points.trimBoundary);
-    dispatch(points.trimTarget);
-  }, freeGeometry);
+  await page.mouse.click(freeGeometry.trimBoundary.x, freeGeometry.trimBoundary.y);
+  const trimBoundaryStage = await page.evaluate(() => ({
+    stage: moncadPart11State.geometryModifyStage,
+    status: document.getElementById("moncadAdvancedStatus")?.textContent || "",
+    point: getCanvasPoint({clientX: window.__lastPointerClientX || 0, clientY: window.__lastPointerClientY || 0})
+  }));
+  assert.equal(trimBoundaryStage.stage, "target",
+    `Real canvas click did not select the TRIM boundary: ${JSON.stringify(trimBoundaryStage)}`);
+  await page.mouse.click(freeGeometry.trimTarget.x, freeGeometry.trimTarget.y);
   let freeTrim = await page.evaluate(() => {
     const item=elements.find(element=>element&&element.id==="browser-free-trim-target");
     const dimension=elements.find(element=>element&&element.id==="browser-free-trim-dimension");
