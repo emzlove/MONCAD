@@ -74,7 +74,8 @@ try {
       wallsLinked: walls.every(wall => wall.roomId === room.id && wall.connected === true)
     };
   });
-  assert(roomCheck.available, "Room creation controls or function are unavailable.");
+  console.log("DEBUG room creation controls:", JSON.stringify(roomCheck));
+  assert(roomCheck.available, `Room creation controls are unavailable: ${JSON.stringify(roomCheck)}`);
   assert(roomCheck.created, "10 m × 10 m test room was not created.");
   assert.equal(roomCheck.widthMetres, 10, "Room clear width is not 10 m.");
   assert.equal(roomCheck.depthMetres, 10, "Room clear depth is not 10 m.");
