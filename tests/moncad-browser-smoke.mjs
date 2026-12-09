@@ -143,7 +143,15 @@ try {
         });
         return { wallId: wall.id, pointProbes };
       });
-      return { currentTool, activeModifyTool: moncadPart11State.activeModifyTool, geometryStage: moncadPart11State.geometryModifyStage, wallProbes };
+      return {
+        currentTool,
+        activeModifyTool: moncadPart11State.activeModifyTool,
+        geometryStage: moncadPart11State.geometryModifyStage,
+        wallProbes,
+        selectableWallCount: wallProbes.filter(probe =>
+          probe.pointProbes.some(point => point.hitId === probe.wallId && point.hosted)
+        ).length
+      };
     })();
     const trimBlocked = [];
     const extendBlocked = [];
@@ -202,6 +210,7 @@ try {
   assert.equal(wallProtectionCheck.wallCount, 4, "Expected four generated wall objects.");
   assert.equal(wallProtectionCheck.hitCount, 4, `Generated child wall recognition failed: ${JSON.stringify(wallProtectionCheck.selectionProbe)}`);
   console.log("Generated wall hit-test probe: "+JSON.stringify(wallProtectionCheck.selectionProbe));
+  assert.equal(wallProtectionCheck.selectionProbe.selectableWallCount, 4, `Active TRIM did not resolve all four generated child walls: ${JSON.stringify(wallProtectionCheck.selectionProbe)}`);
   assert.equal(wallProtectionCheck.connectedJoints, 4, "Generated wall endpoints do not form four connected joints.");
   assert.equal(wallProtectionCheck.trimBlockedCount, 4, "TRIM did not safely block every generated room wall.");
   assert.equal(wallProtectionCheck.extendBlockedCount, 4, "EXTEND did not safely block every generated room wall.");
