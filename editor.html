@@ -1307,6 +1307,30 @@ function buildRibbon() {
   const smartTools = document.createElement("div");
   smartTools.className = "moncad-smart-builder-tools";
   smartBuilder.append(smartTitle,smartTools);
+  /* Primary Smart Builder destinations: studios first, architecture tools second. */
+  const builderNav=document.createElement("div");
+  builderNav.className="moncad-builder-navigation";
+  builderNav.innerHTML='<div class="moncad-builder-primary"><button type="button" data-builder-studio="architectural" class="active">Architectural</button><button type="button" data-builder-studio="fashion">Fashion Studio</button><button type="button" data-builder-studio="academy">Tutorial</button></div><div class="moncad-builder-architecture"><span>ARCHITECTURAL WORKSPACE</span><div class="moncad-builder-zones"><button type="button" data-builder-zone="floorplan">2D Drawings</button><button type="button" data-builder-zone="interior">Interior Design</button><button type="button" data-builder-zone="exterior">Exterior &amp; Landscape</button><button type="button" data-builder-zone="pdf">PDF &amp; Printing</button><button type="button" data-builder-zone="analysis">Analysis &amp; Engineering Reports</button></div><p class="moncad-builder-note">Choose a workspace area. Features that are not yet connected are clearly identified in the Tool Settings panel.</p></div>';
+  smartBuilder.appendChild(builderNav);
+  builderNav.querySelectorAll("[data-builder-studio]").forEach(button=>{
+    button.addEventListener("click",()=>{
+      const studio=button.dataset.builderStudio;
+      builderNav.querySelectorAll("[data-builder-studio]").forEach(item=>item.classList.toggle("active",item===button));
+      if(studio==="architectural"){
+        builderNav.querySelector(".moncad-builder-architecture").hidden=false;
+        if(typeof switchStudio==="function")switchStudio("architecture");
+      }else{
+        builderNav.querySelector(".moncad-builder-architecture").hidden=true;
+        if(typeof switchStudio==="function")switchStudio(studio==="fashion"?"fashion":"academy");
+      }
+    });
+  });
+  builderNav.querySelectorAll("[data-builder-zone]").forEach(button=>{
+    button.addEventListener("click",()=>{
+      builderNav.querySelectorAll("[data-builder-zone]").forEach(item=>item.classList.toggle("active",item===button));
+      if(typeof window.moncadSetArchitectureZoneUI==="function")window.moncadSetArchitectureZoneUI(button.dataset.builderZone);
+    });
+  });
 
   const partialToolIds = new Set(["planned-layers","planned-snap","planned-properties","planned-zoom-in","planned-zoom-out","planned-fit","planned-styles"]);
   const commandStatus = tool => tool.startsWith("planned-") ? (partialToolIds.has(tool) ? "partial" : "planned") : "needs-verification";
@@ -12595,6 +12619,18 @@ function moncadPrintDrawingSheet() {
 })();
 </script>
 
+<style id="moncad-smart-builder-navigation">
+.moncad-builder-navigation{margin:10px 0 4px;padding:10px;border:1px solid #394b63;border-radius:9px;background:#091a2e}
+.moncad-builder-primary,.moncad-builder-zones{display:flex;flex-wrap:wrap;gap:8px}
+.moncad-builder-primary button,.moncad-builder-zones button{border:1px solid #52647b;border-radius:6px;padding:8px 12px;background:#142943;color:#edf2f8;font-weight:600;cursor:pointer}
+.moncad-builder-primary button.active,.moncad-builder-zones button.active{background:#d6b56d;color:#101b2a;border-color:#d6b56d}
+.moncad-builder-architecture{margin-top:10px;padding-top:9px;border-top:1px solid #34465d}
+.moncad-builder-architecture>span{display:block;margin-bottom:8px;color:#d6b56d;font-size:10px;font-weight:800;letter-spacing:.12em}
+.moncad-builder-note{margin:8px 0 0;color:#aebdce;font-size:11px}
+#moncadZonePdf,#moncadZoneAnalysis{padding:9px;border:1px dashed #9a7a42;border-radius:6px;background:#101f32}
+#moncadZonePdf p,#moncadZoneAnalysis p{margin:5px 0;color:#d8e0ea;font-size:12px;line-height:1.5}
+@media(max-width:650px){.moncad-builder-primary button,.moncad-builder-zones button{flex:1 1 44%;font-size:11px;padding:9px 7px}}
+</style>
 <style id="moncad-reference-header-2026">
 /* Match the user's approved MONCAD workspace reference. */
 .brand.moncad-editor-header{
@@ -29315,13 +29351,17 @@ var moncadArchitectureZone = "floorplan";
   panel.innerHTML='<h3 id="moncadZoneTitle"></h3><p id="moncadZoneDescription" class="small"></p>'+
     '<div id="moncadZoneInterior"><button type="button" class="fullbtn" id="moncadOpenFurniture">Open Furniture Library</button><p class="small">Furniture belongs to the same architectural project.</p></div>'+
     '<div id="moncadZoneExterior" style="display:none"><p class="small">Editable site-plan objects; dimensions in metres.</p><button type="button" class="fullbtn" data-site-feature="pool">Add Swimming Pool · 8 × 4 m</button><button type="button" class="fullbtn" data-site-feature="patio">Add Patio · 5 × 3 m</button><button type="button" class="fullbtn" data-site-feature="driveway">Add Driveway · 3 × 7 m</button><button type="button" class="fullbtn" data-site-feature="tree">Add Landscape Tree · 1 m</button></div>'+
-    '<div id="moncadZoneMaterials" style="display:none"><label class="field">Room floor finish<select id="moncadFloorFinish"><option value="#d8d0c2">Warm stone</option><option value="#c7d5dc">Cool porcelain</option><option value="#a9825b">Natural wood</option><option value="#dedede">Light marble</option><option value="#777b80">Dark stone</option><option value="#b8c9a5">Outdoor paver</option></select></label><button type="button" class="fullbtn primary" id="moncadApplyFloorFinish">Apply to Selected Room</button><p class="small">Finish is stored on the room and follows its geometry. Tile patterns, wall finishes and material schedules are future work.</p></div>';
+    '<div id="moncadZoneMaterials" style="display:none"><label class="field">Room floor finish<select id="moncadFloorFinish"><option value="#d8d0c2">Warm stone</option><option value="#c7d5dc">Cool porcelain</option><option value="#a9825b">Natural wood</option><option value="#dedede">Light marble</option><option value="#777b80">Dark stone</option><option value="#b8c9a5">Outdoor paver</option></select></label><button type="button" class="fullbtn primary" id="moncadApplyFloorFinish">Apply to Selected Room</button><p class="small">Finish is stored on the room and follows its geometry. Tile patterns, wall finishes and material schedules are future work.</p></div>'+
+    '<div id="moncadZonePdf" style="display:none"><p><strong>PDF &amp; PRINTING</strong></p><p>Prepare drawing sheets, title blocks, paper size, orientation, scale and print output. The complete sheet-setup workflow is not connected to this workspace yet.</p><button type="button" class="fullbtn" id="moncadOpenPrintPreview">Open available drawing print command</button></div>'+
+    '<div id="moncadZoneAnalysis" style="display:none"><p><strong>ANALYSIS &amp; ENGINEERING REPORTS</strong></p><p>Reserved for site and soil information, terrain and slope review, mapped geological faults, structural checks and quantity reports.</p><p>Geological fault data and engineering calculations must use traceable sources and professional validation. No site-safety or structural certification is provided by this placeholder.</p><p>The existing map and its data source still need to be identified and connected here.</p></div>';
   right.insertBefore(panel,right.children[1]||null);
-  var info={floorplan:["2D FLOOR PLAN","Create and edit measured architectural rooms and walls."],interior:["INTERIOR DESIGN","Place furniture and develop room finishes on the shared building layout."],exterior:["EXTERIOR & LANDSCAPE","Add pools, patios, driveways and planting to the site plan."],materials:["MATERIALS & FINISHES","Apply a floor finish to selected rooms."]};
-  function setZone(z){if(!info[z])return;moncadArchitectureZone=z;nav.querySelectorAll("[data-zone]").forEach(b=>b.classList.toggle("active",b.dataset.zone===z));document.getElementById("moncadZoneTitle").textContent=info[z][0];document.getElementById("moncadZoneDescription").textContent=info[z][1];document.getElementById("moncadZoneInterior").style.display=z==="interior"?"block":"none";document.getElementById("moncadZoneExterior").style.display=z==="exterior"?"block":"none";document.getElementById("moncadZoneMaterials").style.display=z==="materials"?"block":"none";setStatus(info[z][0]+" active — shared architectural project");}
-  window.moncadSetArchitectureZoneUI=()=>setZone(moncadArchitectureZone);
+  var info={floorplan:["2D DRAWINGS","Create and edit measured architectural rooms and walls. Drawing-type templates still need to be connected."],interior:["INTERIOR DESIGN","Place furniture and develop room finishes on the shared building layout."],exterior:["EXTERIOR & LANDSCAPE","Add pools, patios, driveways and planting to the site plan."],materials:["MATERIALS & FINISHES","Apply a floor finish to selected rooms."],pdf:["PDF & PRINTING","Drawing-sheet setup and full PDF publishing still need implementation and testing."],analysis:["ANALYSIS & ENGINEERING REPORTS","Engineering reports and the existing geological map integration are not connected yet."]};
+  function setZone(z){if(!info[z])return;moncadArchitectureZone=z;nav.querySelectorAll("[data-zone]").forEach(b=>b.classList.toggle("active",b.dataset.zone===z));document.querySelectorAll("[data-builder-zone]").forEach(b=>b.classList.toggle("active",b.dataset.builderZone===z));document.getElementById("moncadZoneTitle").textContent=info[z][0];document.getElementById("moncadZoneDescription").textContent=info[z][1];document.getElementById("moncadZoneInterior").style.display=z==="interior"?"block":"none";document.getElementById("moncadZoneExterior").style.display=z==="exterior"?"block":"none";document.getElementById("moncadZoneMaterials").style.display=z==="materials"?"block":"none";document.getElementById("moncadZonePdf").style.display=z==="pdf"?"block":"none";document.getElementById("moncadZoneAnalysis").style.display=z==="analysis"?"block":"none";setStatus(info[z][0]+" active — shared architectural project");}
+  window.moncadSetArchitectureZoneUI=(z)=>setZone(z||moncadArchitectureZone);
   nav.querySelectorAll("[data-zone]").forEach(b=>b.addEventListener("click",()=>setZone(b.dataset.zone)));
   document.getElementById("moncadOpenFurniture").addEventListener("click",()=>{if(typeof openFurnitureLibrary==="function")openFurnitureLibrary();});
+  var printPreviewButton=document.getElementById("moncadOpenPrintPreview");
+  if(printPreviewButton)printPreviewButton.addEventListener("click",function(){if(typeof handleMenuAction==="function")handleMenuAction("Print Drawing");else setStatus("The drawing print command is not available in this workspace.");});
   document.getElementById("moncadApplyFloorFinish").addEventListener("click",function(){
     var targets=(Array.isArray(selectedElements)&&selectedElements.length)?selectedElements:(selectedElement?[selectedElement]:[]);
     var rooms=targets.filter(x=>x&&x.type==="room"&&!x.moncadTopologyOnly);if(!rooms.length){setStatus("Select one or more rooms first.");return;}
