@@ -1,11 +1,13 @@
-# Deploy the production site from main and publish previews for every feature/* branch.
+# Deploy production from main; feature branches request preview builds through repository_dispatch.
 name: Deploy MONCAD to GitHub Pages
 
 on:
   push:
     branches:
       - main
-      - 'feature/**'
+  repository_dispatch:
+    types:
+      - moncad-preview-update
   workflow_dispatch:
 
 permissions:
@@ -24,7 +26,7 @@ jobs:
       url: ${{ steps.deployment.outputs.page_url }}
     runs-on: ubuntu-latest
     steps:
-      # Always use main for the live website, regardless of which branch triggered this run.
+      # Always build from the protected production branch.
       - name: Checkout production branch
         uses: actions/checkout@v4
         with:
@@ -41,11 +43,9 @@ jobs:
 
           mkdir -p _site
           git archive main | tar -x -C _site
-
-          # Repository workflow files are not website content.
           rm -rf _site/.github
 
-          # Fetch every feature branch so one deployment never removes another preview.
+          # Package every current feature branch into its own preview directory.
           git fetch origin '+refs/heads/feature/*:refs/remotes/origin/feature/*'
 
           while IFS= read -r ref; do
