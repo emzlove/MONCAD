@@ -12400,6 +12400,7 @@ function moncadPrintDrawingSheet() {
 #moncadToolDock .moncad-tool-dock-content{display:flex;align-items:stretch;gap:8px;min-height:0;max-height:155px;padding:7px;overflow:auto;overscroll-behavior:contain}
 #moncadToolDock .moncad-tool-dock-content[hidden]{display:none!important}
 #moncadToolDock .moncad-tool-shelf{display:flex;flex:0 0 auto;align-items:stretch;gap:8px;min-width:100%}
+#moncadToolDock .moncad-tool-shelf-empty{display:flex;align-items:center;min-width:260px;max-width:620px;padding:12px 16px;border:1px dashed #687b91;border-radius:4px;background:#22354a;color:#c7d3df;font-size:11px;line-height:1.45}
 #moncadToolDock .moncad-tool-card{flex:0 0 auto;min-width:190px;max-width:270px;max-height:135px;overflow:auto;padding:7px 9px;border:1px solid #4b6078;border-radius:4px;background:#293d54;color:#edf3fa;font-size:10px}
 #moncadToolDock .moncad-tool-card h3{margin:0 0 6px;color:#e5c47c;font-size:10px;letter-spacing:.3px}
 #moncadToolDock .moncad-tool-card .small{color:#c2cfdd}
@@ -12469,6 +12470,32 @@ function moncadPrintDrawingSheet() {
   });
   dock.append(head,content);
   ribbon.insertAdjacentElement("afterend",dock);
+  var emptyShelfMessages={
+    HOME:"General drawing and architecture tools appear here when assigned to this shelf.",
+    INSERT:"No insert tools are currently assigned here. Component and reference tools will appear when connected.",
+    ANNOTATE:"No annotation panels are currently assigned here. Use verified dimension and annotation commands from the available drawing tools.",
+    RENDER:"No render or material panels are currently assigned here yet.",
+    PARAMETRIC:"Parametric constraints are not implemented yet. This shelf is reserved for dimension-driven relationships.",
+    VIEW:"No view settings panel is assigned here yet. Use the existing canvas controls for navigation.",
+    MANAGE:"Management and property panels will appear here when available.",
+    OUTPUT:"No output panels are currently assigned here. Use the existing File and print/export commands where available.",
+    ADDINS:"No external add-ins are connected. This shelf is reserved for verified extensions."
+  };
+  function updateShelfState(id){
+    var shelf=shelves[id];
+    if(!shelf)return;
+    var empty=shelf.querySelector(".moncad-tool-shelf-empty");
+    var hasCards=!!shelf.querySelector(".moncad-tool-card");
+    if(!hasCards&&!empty){
+      empty=document.createElement("div");
+      empty.className="moncad-tool-shelf-empty";
+      empty.setAttribute("role","status");
+      empty.textContent=emptyShelfMessages[id]||"No tools are assigned to this shelf yet.";
+      shelf.appendChild(empty);
+    }else if(hasCards&&empty){
+      empty.remove();
+    }
+  }
   function selectDockTab(id){
     Object.keys(shelves).forEach(function(key){shelves[key].hidden=key!==id;});
     tabs.querySelectorAll("button").forEach(function(button){button.classList.toggle("active",button.dataset.dockTab===id);});
@@ -12476,6 +12503,8 @@ function moncadPrintDrawingSheet() {
       var propertyDetails=shelves.MANAGE.querySelector("details");
       if(propertyDetails)propertyDetails.open=true;
     }
+    updateShelfState(id);
+    title.textContent=(categories.find(function(item){return item[0]===id;})||["","Tool Settings"])[1].toUpperCase()+" · TOOL SETTINGS";
     content.hidden=false;dock.hidden=false;dock.dataset.activeTab=id;
   }
   function moncadDockCategory(node){
@@ -12503,6 +12532,7 @@ function moncadPrintDrawingSheet() {
     card.appendChild(node);
     shelves[category].appendChild(card);
     if(node.dataset)node.dataset.moncadDocked="true";
+    updateShelfState(category);
     if(!dock.hidden&&dock.dataset.activeTab===category)card.hidden=false;
   }
   Array.from(host.children).forEach(moveNode);
