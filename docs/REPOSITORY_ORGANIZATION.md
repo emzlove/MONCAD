@@ -70,6 +70,12 @@ Shared modules extracted without changing their original execution positions:
 - `js/shared/official-emblem-loader.js`
 - `js/shared/tool-dock-host.js`
 
+Architecture module extracted at its original script position:
+
+- `js/architecture/price-library.js`
+
+The price library currently stores user-entered country/currency-specific overrides in browser local storage. Its “standard reference price” column is not populated with verified market data; do not present it as a live supplier-price feed.
+
 Four legacy scripts remain at the repository root and are loaded in this order:
 
 - `moncad-drawing-generator.js`
