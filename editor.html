@@ -29700,5 +29700,236 @@ body{display:flex!important;flex-direction:column!important;background:#111a26!i
 #ribbon .moncad-smart-builder{position:relative!important;z-index:1!important}
 #ribbon .ribbon-empty-panel{display:flex!important;flex:1 1 auto!important;align-items:center!important;justify-content:center!important;min-width:220px!important;color:#aebdce!important;font-size:10px!important;font-style:italic!important}
 </style>
+
+<!-- MONCAD PARAMETRIC DRAWING EDIT V1 -->
+<style id="moncad-parametric-edit-styles">
+#moncadParametricEditButton{flex:0 0 auto;width:36px;height:34px;margin-left:auto;border:1px solid #b89655;border-radius:6px;background:#2a3b50;color:#f3d99b;font-size:18px;line-height:1;cursor:pointer}
+#moncadParametricEditButton:hover{background:#b89655;color:#172638}
+#moncadParametricEditModal{position:fixed;inset:0;z-index:100020;display:none;align-items:center;justify-content:center;padding:14px;background:rgba(4,10,18,.78)}
+#moncadParametricEditModal.is-open{display:flex}
+#moncadParametricEditModal .moncad-parametric-card{width:min(480px,96vw);max-height:92vh;overflow:auto;background:#202d3d;color:#edf2f7;border:1px solid #b89655;border-radius:10px;box-shadow:0 18px 60px rgba(0,0,0,.5);padding:16px}
+#moncadParametricEditModal h2{font-size:15px;color:#f0d18a;margin:0 0 5px}
+#moncadParametricEditModal p{font-size:11px;line-height:1.5;color:#bdc9d7;margin:0 0 13px}
+#moncadParametricEditModal .moncad-parametric-grid{display:grid;grid-template-columns:1fr 1fr;gap:9px}
+#moncadParametricEditModal label{display:block;font-size:11px;color:#c8d3df}
+#moncadParametricEditModal input,#moncadParametricEditModal select{width:100%;box-sizing:border-box;margin-top:4px;padding:9px;border:1px solid #53647a;border-radius:5px;background:#172638;color:#fff;font-size:14px}
+#moncadParametricEditModal .moncad-parametric-actions{display:flex;gap:8px;margin-top:15px}
+#moncadParametricEditModal button{min-height:38px;padding:8px 12px;border:1px solid #687b91;border-radius:5px;background:#26384e;color:#fff;font-weight:600}
+#moncadParametricEditModal button.primary{background:#c9a45c;color:#101c32;border-color:#c9a45c}
+#moncadParametricEditModal .moncad-parametric-actions button{flex:1}
+@media(max-width:420px){#moncadParametricEditModal .moncad-parametric-grid{grid-template-columns:1fr}}
+</style>
+<script id="moncad-parametric-edit-v1">
+(function(){
+  "use strict";
+  var createModal=document.getElementById("moncadCreateDrawingModal");
+  if(!createModal)return;
+  var header=createModal.querySelector(".moncad-workflow-dialog-head");
+  if(!header)return;
+
+  var editButton=document.createElement("button");
+  editButton.type="button";
+  editButton.id="moncadParametricEditButton";
+  editButton.textContent="✏️";
+  editButton.title="Edit the selected room or building dimensions";
+  editButton.setAttribute("aria-label","Edit selected drawing dimensions");
+  header.appendChild(editButton);
+
+  var overlay=document.createElement("div");
+  overlay.id="moncadParametricEditModal";
+  overlay.setAttribute("role","dialog");
+  overlay.setAttribute("aria-modal","true");
+  overlay.setAttribute("aria-label","Edit drawing dimensions");
+  overlay.innerHTML="<div class='moncad-parametric-card'><h2>EDIT DRAWING DETAILS</h2><p id='moncadParametricEditHelp'>Change the selected room's dimensions. Connected walls, hosted openings and associative dimensions will be updated together. The room's top-left anchor stays in place.</p><div class='moncad-parametric-grid'><label>Room / boundary name<input id='moncadEditRoomName' type='text' maxlength='60'></label><label>Units<select id='moncadEditUnits'><option value='m'>Metres (m)</option><option value='cm'>Centimetres (cm)</option><option value='mm'>Millimetres (mm)</option><option value='in'>Inches (in)</option><option value='ft'>Feet (ft)</option></select></label><label>Length<input id='moncadEditLength' type='number' min='0.001' step='any'></label><label>Width / depth<input id='moncadEditWidth' type='number' min='0.001' step='any'></label><label>Wall height<input id='moncadEditWallHeight' type='number' min='0.001' step='any'></label><label>Wall thickness<input id='moncadEditWallThickness' type='number' min='0.001' step='any'></label></div><div id='moncadParametricEditError' role='status' aria-live='polite' style='min-height:18px;margin-top:10px;color:#ffd0c4;font-size:11px'></div><div class='moncad-parametric-actions'><button type='button' id='moncadParametricEditCancel'>Cancel</button><button type='button' class='primary' id='moncadParametricEditApply'>Apply Changes</button></div></div>";
+  document.body.appendChild(overlay);
+
+  var unitFactors={m:1,cm:0.01,mm:0.001,in:0.0254,ft:0.3048};
+  function toMetres(value,unit){return Number(value)*unitFactors[unit];}
+  function fromMetres(value,unit){return Number(value)/unitFactors[unit];}
+  function getSelectedRoom(){
+    if(typeof selectedElement!=="undefined"&&selectedElement&&selectedElement.type==="room")return selectedElement;
+    if(typeof selectedElements!=="undefined"&&Array.isArray(selectedElements)){
+      for(var i=0;i<selectedElements.length;i++)if(selectedElements[i]&&selectedElements[i].type==="room")return selectedElements[i];
+    }
+    return null;
+  }
+  function fail(message){return {ok:false,message:message};}
+  function validateEdit(room,proposal,all){
+    if(!room||room.type!=="room")return fail("Select a room or building boundary first.");
+    if(![proposal.width,proposal.height,proposal.wallHeight,proposal.wallThickness].every(Number.isFinite))return fail("Enter valid numbers in every field.");
+    if(proposal.width<=0||proposal.height<=0||proposal.width>500*SCALE||proposal.height>500*SCALE)return fail("Length and width must be greater than zero and no more than 500 metres.");
+    if(proposal.wallHeight<=0||proposal.wallHeight>30)return fail("Wall height must be between 0.001 and 30 metres.");
+    if(proposal.wallThickness<0.01||proposal.wallThickness>2)return fail("Wall thickness must be between 0.01 and 2 metres.");
+    var openings=(all||[]).filter(function(item){return item&&item.type==="moncadOpening"&&item.roomId===room.id;});
+    var bySide={};
+    openings.forEach(function(opening){
+      var side=opening.wallSide;
+      if(!side&&opening.wallId){var match=String(opening.wallId).match(/wall-(north|east|south|west)$/);if(match)side=match[1];}
+      if(!side)return;
+      var horizontal=side==="north"||side==="south";
+      var wallLength=horizontal?proposal.width:proposal.height;
+      var openingWidth=Number(opening.width)||0;
+      var ratio=Number.isFinite(Number(opening.wallAlongRatio))?Number(opening.wallAlongRatio):
+        (Number(opening.wallAlong)||0)/Math.max(1,horizontal?Number(room.width):Number(room.height));
+      var along=ratio*wallLength;
+      var sill=opening.openingType==="door"?0:Math.max(0,Number(opening.sillHeight)||0);
+      var openingHeight=Math.max(0,Number(opening.height)||0);
+      if(openingWidth<=0||openingWidth>wallLength-2||along<openingWidth/2+1||along>wallLength-openingWidth/2-1)
+        return;
+      if(sill+openingHeight>proposal.wallHeight+1e-8)
+        return;
+      (bySide[side]||(bySide[side]=[])).push({along:along,width:openingWidth});
+    });
+    for(var sideName in bySide){
+      var list=bySide[sideName].sort(function(a,b){return a.along-b.along;});
+      for(var j=1;j<list.length;j++){
+        if(list[j].along-list[j-1].along<(list[j].width+list[j-1].width)/2+2)
+          return fail("Two openings would overlap on the "+sideName+" wall. Adjust their positions before resizing.");
+      }
+    }
+    for(var k=0;k<openings.length;k++){
+      var op=openings[k],opSide=op.wallSide;
+      if(!opSide&&op.wallId){var m=String(op.wallId).match(/wall-(north|east|south|west)$/);if(m)opSide=m[1];}
+      if(!opSide)continue;
+      var opLen=(opSide==="north"||opSide==="south")?proposal.width:proposal.height;
+      var opWidth=Number(op.width)||0;
+      var opRatio=Number.isFinite(Number(op.wallAlongRatio))?Number(op.wallAlongRatio):
+        (Number(op.wallAlong)||0)/Math.max(1,(opSide==="north"||opSide==="south")?Number(room.width):Number(room.height));
+      var opAlong=opRatio*opLen;
+      var opSill=op.openingType==="door"?0:Math.max(0,Number(op.sillHeight)||0);
+      if(opWidth<=0||opWidth>opLen-2||opAlong<opWidth/2+1||opAlong>opLen-opWidth/2-1)
+        return fail("The new size would make a door or window no longer fit on its wall. Move or resize that opening first.");
+      if(opSill+(Number(op.height)||0)>proposal.wallHeight+1e-8)
+        return fail("The new wall height is too low for an existing door or window. Adjust the opening first.");
+    }
+    var others=(all||[]).filter(function(item){return item&&item!==room&&item.type==="room";});
+    if(room.moncadGeneratedShell){
+      for(var n=0;n<others.length;n++){
+        var child=others[n];
+        if(child.moncadGeneratedRoom&&child.moncadPlanGroupId===room.moncadPlanGroupId){
+          var left=Number(child.x)||0,top=Number(child.y)||0;
+          if(left<room.x-1e-6||top<room.y-1e-6||left+(Number(child.width)||0)>room.x+proposal.width+1e-6||top+(Number(child.height)||0)>room.y+proposal.height+1e-6)
+            return fail("The resized building boundary would leave an existing room outside the building. Adjust the room layout first.");
+        }
+      }
+    }else if(room.moncadGeneratedRoom){
+      for(var q=0;q<others.length;q++){
+        var sibling=others[q];
+        if(!sibling.moncadGeneratedRoom||sibling.moncadPlanGroupId!==room.moncadPlanGroupId)continue;
+        var ax=Number(room.x)||0,ay=Number(room.y)||0,bx=Number(sibling.x)||0,by=Number(sibling.y)||0;
+        var overlapX=Math.min(ax+proposal.width,bx+(Number(sibling.width)||0))-Math.max(ax,bx);
+        var overlapY=Math.min(ay+proposal.height,by+(Number(sibling.height)||0))-Math.max(ay,by);
+        if(overlapX>1e-6&&overlapY>1e-6)return fail("This change would overlap another room. Adjust the room placement or dimensions first.");
+      }
+    }
+    return {ok:true};
+  }
+  function openEditor(){
+    var room=getSelectedRoom();
+    if(!room){
+      if(typeof setStatus==="function")setStatus("Select a room or building boundary on the canvas, then open Create New Drawing and tap the pencil.");
+      return;
+    }
+    var unitSelect=document.getElementById("sbUnits");
+    var unit=unitSelect&&unitFactors[unitSelect.value]?unitSelect.value:"m";
+    var thickness=typeof getRoomWallThicknessMetres==="function"?getRoomWallThicknessMetres(room):
+      (Number(room.wallThicknessMetres)||Number(room.wallThickness)||0.15);
+    overlay.dataset.roomId=room.id;
+    document.getElementById("moncadEditRoomName").value=room.name||"Room";
+    document.getElementById("moncadEditUnits").value=unit;
+    document.getElementById("moncadEditLength").value=fromMetres(Number(room.width)/SCALE,unit).toFixed(4).replace(/0+$/,"").replace(/\.$/,"");
+    document.getElementById("moncadEditWidth").value=fromMetres(Number(room.height)/SCALE,unit).toFixed(4).replace(/0+$/,"").replace(/\.$/,"");
+    document.getElementById("moncadEditWallHeight").value=fromMetres(Number(room.wallHeight)||3,unit).toFixed(4).replace(/0+$/,"").replace(/\.$/,"");
+    document.getElementById("moncadEditWallThickness").value=fromMetres(thickness,unit).toFixed(4).replace(/0+$/,"").replace(/\.$/,"");
+    document.getElementById("moncadParametricEditError").textContent="";
+    document.getElementById("moncadParametricEditHelp").textContent="Editing: "+(room.name||"Room")+". The top-left anchor stays fixed. Existing doors and windows must still fit; connected rooms cannot overlap.";
+    overlay.classList.add("is-open");
+  }
+  editButton.addEventListener("click",openEditor);
+  document.getElementById("moncadParametricEditCancel").addEventListener("click",function(){overlay.classList.remove("is-open");});
+  overlay.addEventListener("click",function(event){if(event.target===overlay)overlay.classList.remove("is-open");});
+  document.addEventListener("keydown",function(event){if(event.key==="Escape")overlay.classList.remove("is-open");});
+  document.getElementById("moncadParametricEditApply").addEventListener("click",function(){
+    var room=getSelectedRoom();
+    if(!room||room.id!==overlay.dataset.roomId){
+      document.getElementById("moncadParametricEditError").textContent="The selected room changed. Close this window and select the intended room again.";
+      return;
+    }
+    var unit=document.getElementById("moncadEditUnits").value;
+    var name=document.getElementById("moncadEditRoomName").value.trim()||"Room";
+    var length=toMetres(document.getElementById("moncadEditLength").value,unit);
+    var width=toMetres(document.getElementById("moncadEditWidth").value,unit);
+    var wallHeight=toMetres(document.getElementById("moncadEditWallHeight").value,unit);
+    var wallThickness=toMetres(document.getElementById("moncadEditWallThickness").value,unit);
+    var proposal={width:length*SCALE,height:width*SCALE,wallHeight:wallHeight,wallThickness:wallThickness};
+    var validation=validateEdit(room,proposal,typeof elements!=="undefined"?elements:[]);
+    if(!validation.ok){
+      document.getElementById("moncadParametricEditError").textContent=validation.message;
+      return;
+    }
+    var oldLength=Number(room.width)/SCALE,oldWidth=Number(room.height)/SCALE;
+    if(typeof recordProjectHistory==="function")recordProjectHistory();
+    room.name=name;
+    room.width=proposal.width;
+    room.height=proposal.height;
+    room.wallHeight=proposal.wallHeight;
+    room.wallThickness=proposal.wallThickness;
+    room.wallThicknessMetres=proposal.wallThickness;
+    room.area=length*width;
+    if(typeof ensureRoomWallTopology==="function"){
+      var walls=ensureRoomWallTopology(room);
+      walls.forEach(function(wall){wall.wallHeight=wallHeight;wall.wallThickness=wallThickness;});
+      ensureRoomWallTopology(room);
+    }
+    if(typeof refreshRoomDimensionsForSource==="function")refreshRoomDimensionsForSource(room);
+    if(typeof updateInspector==="function")updateInspector();
+    if(typeof renderCanvas==="function")renderCanvas();
+    if(typeof updateEstimate==="function")updateEstimate();
+
+    var model=window.moncadProjectModel;
+    if(model&&Array.isArray(model.floors)){
+      if(room.moncadGeneratedShell&&model.dimensions){
+        model.dimensions.length=length;
+        model.dimensions.width=width;
+        model.dimensions.wallHeight=wallHeight;
+        model.dimensions.externalWallThickness=wallThickness;
+      }else{
+        var floor=model.floors.find(function(f){return f.floorId===(room.floorId||"floor-1");})||model.floors[0];
+        var modelRooms=floor&&Array.isArray(floor.rooms)?floor.rooms:[];
+        var match=modelRooms.find(function(r){return r.name===room.name&&Math.abs((Number(r.length)||0)-oldLength)<1e-5&&Math.abs((Number(r.width)||0)-oldWidth)<1e-5;});
+        if(match){match.name=name;match.length=length;match.width=width;match.area=length*width;}
+      }
+      model.updatedAt=new Date().toISOString();
+      try{localStorage.setItem("moncad.projectModel.v1",JSON.stringify(model));}catch(storageError){console.warn("Updated drawing model could not be saved to browser storage",storageError);}
+    }
+    overlay.classList.remove("is-open");
+    if(typeof setStatus==="function")setStatus("Drawing updated: "+name+" — "+length.toFixed(2)+" m × "+width.toFixed(2)+" m. Use Undo to reverse the change.");
+  });
+
+  window.moncadRunParametricRoomEditTests=function(){
+    var room={id:"parametric-edit-test",type:"room",x:0,y:0,width:1000,height:1000,wallHeight:3,wallThicknessMetres:0.15};
+    var base={width:1200,height:800,wallHeight:2.8,wallThickness:0.15};
+    var good=validateEdit(room,base,[room]);
+    var bad=validateEdit(room,{width:0,height:800,wallHeight:2.8,wallThickness:0.15},[room]);
+    var door={id:"test-door",type:"moncadOpening",roomId:room.id,wallId:room.id+"-wall-north",wallSide:"north",width:200,height:2.1,wallAlongRatio:0.5,openingType:"door"};
+    var doorGood=validateEdit(room,base,[room,door]);
+    var tooSmall=validateEdit(room,{width:150,height:800,wallHeight:2.8,wallThickness:0.15},[room,door]);
+    var tooLow=validateEdit(room,{width:1200,height:800,wallHeight:2,wallThickness:0.15},[room,door]);
+    var overlapA={id:"oa",type:"moncadOpening",roomId:room.id,wallId:room.id+"-wall-north",wallSide:"north",width:200,height:2,wallAlongRatio:0.4,openingType:"window"};
+    var overlapB={id:"ob",type:"moncadOpening",roomId:room.id,wallId:room.id+"-wall-north",wallSide:"north",width:200,height:2,wallAlongRatio:0.5,openingType:"window"};
+    var overlap=validateEdit(room,base,[room,overlapA,overlapB]);
+    var checks=[
+      ["A valid room resize is accepted",good.ok],
+      ["Zero dimensions are rejected",!bad.ok],
+      ["A hosted door remains valid after resize",doorGood.ok],
+      ["A wall too short for its door is rejected",!tooSmall.ok],
+      ["A wall too low for its door is rejected",!tooLow.ok],
+      ["Overlapping openings are rejected",!overlap.ok]
+    ];
+    return {passed:checks.filter(function(t){return t[1];}).length,failed:checks.filter(function(t){return !t[1];}).length,tests:checks};
+  };
+})();
+</script>
+
 </body>
 </html>
