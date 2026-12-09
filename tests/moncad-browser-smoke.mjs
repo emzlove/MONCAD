@@ -283,7 +283,7 @@ try {
   const freeTargetProbe = await page.evaluate(clientPoint => {
     const point = getCanvasPoint({clientX:clientPoint.x,clientY:clientPoint.y});
     const hit = findElementAtPoint(point);
-    return { point, hitId:hit&&hit.id||null, hitType:hit&&hit.type||null, currentTool,
+    const top=document.elementFromPoint(clientPoint.x,clientPoint.y); return { point, hitId:hit&&hit.id||null, hitType:hit&&hit.type||null, currentTool, topTag:top&&top.tagName||null, topId:top&&top.id||null,
       rect:(()=>{const r=document.getElementById("designCanvas").getBoundingClientRect();return {left:r.left,top:r.top,width:r.width,height:r.height};})() };
   }, freeGeometry.trimTarget);
   console.log("Free target hit-test: "+JSON.stringify(freeTargetProbe));
