@@ -265,9 +265,13 @@ try {
     const x = centerX - 50, y = centerY + 30;
     const trimBoundary = { id:"browser-free-trim-boundary", type:"line", x:x+100, y:y-50, x2:x+100, y2:y+50 };
     const trimTarget = { id:"browser-free-trim-target", type:"line", x:x, y:y, x2:x+200, y2:y };
+    const trimDimension = { id:"browser-free-trim-dimension", type:"dimension", sourceId:trimTarget.id,
+      x1:x, y1:y, x2:x+100, y2:y, offsetX:0, offsetY:20, label:formatMeasurement(100) };
     const extendBoundary = { id:"browser-free-extend-boundary", type:"line", x:x+180, y:y+130-50, x2:x+180, y2:y+130+50 };
     const extendTarget = { id:"browser-free-extend-target", type:"line", x:x, y:y+130, x2:x+100, y2:y+130 };
-    elements.push(trimBoundary,trimTarget,extendBoundary,extendTarget);
+    const extendDimension = { id:"browser-free-extend-dimension", type:"dimension", sourceId:extendTarget.id,
+      x1:x, y1:y+130, x2:x+100, y2:y+130, offsetX:0, offsetY:20, label:formatMeasurement(100) };
+    elements.push(trimBoundary,trimTarget,trimDimension,extendBoundary,extendTarget,extendDimension);
     renderCanvas();
     const client = p => ({ x:rect.left+viewOffsetX+p.x*viewScale, y:rect.top+viewOffsetY+p.y*viewScale });
     return {
@@ -296,12 +300,15 @@ try {
   }, freeGeometry);
   let freeTrim = await page.evaluate(() => {
     const item=elements.find(element=>element&&element.id==="browser-free-trim-target");
-    return item?{x:item.x,y:item.y,x2:item.x2,y2:item.y2,status:document.getElementById("moncadAdvancedStatus")?.textContent||""}:null;
+    const dimension=elements.find(element=>element&&element.id==="browser-free-trim-dimension");
+    return item?{x:item.x,y:item.y,x2:item.x2,y2:item.y2,status:document.getElementById("moncadAdvancedStatus")?.textContent||"",
+      dimension:dimension?{sourceId:dimension.sourceId,label:dimension.label,needsReview:!!dimension.needsReview}:null}:null;
   });
   assert(freeTrim, "TRIM removed the target line instead of replacing it.");
   assert(Math.abs(freeTrim.x-freeGeometry.x)<1e-6 &&
     Math.abs(freeTrim.x2-(freeGeometry.x+100))<1e-6,
     `TRIM did not retain the clicked side of the free line: ${JSON.stringify(freeTrim)}`);
+  assert(freeTrim.dimension && freeTrim.dimension.sourceId==="browser-free-trim-target" && !freeTrim.dimension.needsReview && freeTrim.dimension.label===await page.evaluate(()=>formatMeasurement(100)), `TRIM did not preserve the linked dimension on the retained segment: ${JSON.stringify(freeTrim.dimension)}`);
   await page.evaluate(() => undo());
   const trimUndo = await page.evaluate(() => {
     const item=elements.find(element=>element&&element.id==="browser-free-trim-target");
@@ -329,10 +336,13 @@ try {
   }, freeGeometry);
   let freeExtend = await page.evaluate(() => {
     const item=elements.find(element=>element&&element.id==="browser-free-extend-target");
-    return item?{x:item.x,y:item.y,x2:item.x2,y2:item.y2,status:document.getElementById("moncadAdvancedStatus")?.textContent||""}:null;
+    const dimension=elements.find(element=>element&&element.id==="browser-free-extend-dimension");
+    return item?{x:item.x,y:item.y,x2:item.x2,y2:item.y2,status:document.getElementById("moncadAdvancedStatus")?.textContent||"",
+      dimension:dimension?{sourceId:dimension.sourceId,label:dimension.label,needsReview:!!dimension.needsReview}:null}:null;
   });
   assert(freeExtend && Math.abs(freeExtend.x2-(freeGeometry.x+180))<1e-6,
     `EXTEND did not reach the selected boundary: ${JSON.stringify(freeExtend)}`);
+  assert(freeExtend.dimension && freeExtend.dimension.sourceId==="browser-free-extend-target" && !freeExtend.dimension.needsReview && freeExtend.dimension.label===await page.evaluate(()=>formatMeasurement(100)), `EXTEND did not preserve the existing measured dimension: ${JSON.stringify(freeExtend.dimension)}`);
   await page.evaluate(() => undo());
   const extendUndo = await page.evaluate(() => {
     const item=elements.find(element=>element&&element.id==="browser-free-extend-target");
