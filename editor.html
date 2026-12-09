@@ -29861,6 +29861,7 @@ body{display:flex!important;flex-direction:column!important;background:#111a26!i
     overlay.dataset.roomId=room.id;
     document.getElementById("moncadEditRoomName").value=room.name||"Room";
     document.getElementById("moncadEditUnits").value=unit;
+    previousEditUnit=unit;
     document.getElementById("moncadEditLength").value=fromMetres(Number(room.width)/SCALE,unit).toFixed(4).replace(/0+$/,"").replace(/\.$/,"");
     document.getElementById("moncadEditWidth").value=fromMetres(Number(room.height)/SCALE,unit).toFixed(4).replace(/0+$/,"").replace(/\.$/,"");
     document.getElementById("moncadEditWallHeight").value=fromMetres(Number(room.wallHeight)||3,unit).toFixed(4).replace(/0+$/,"").replace(/\.$/,"");
