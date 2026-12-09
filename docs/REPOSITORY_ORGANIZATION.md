@@ -68,6 +68,7 @@ Shared modules extracted without changing their original execution positions:
 
 - `js/shared/welcome-fallback.js`
 - `js/shared/official-emblem-loader.js`
+- `js/shared/tool-dock-host.js`
 
 Four legacy scripts remain at the repository root and are loaded in this order:
 
