@@ -72,11 +72,11 @@ Latest confirmed browser run:
 
 ### Free-line TRIM / EXTEND, history and dimensions (2026-12-09)
 
-- The browser test creates independent boundary and target line objects, then invokes the editor's actual handleCanvasPointerDown handler with deterministic pointer coordinates for a crossing-line TRIM and an endpoint EXTEND.
+- The browser test creates independent boundary and target line objects, then uses Playwright mouse clicks at deterministic canvas coordinates to select the boundary and target for a crossing-line TRIM and an endpoint EXTEND.
 - TRIM removes the clicked-away side and retains the intended segment. EXTEND lengthens the selected endpoint to the finite boundary.
 - Undo restores the original geometry after each operation; redo reapplies the corresponding result.
 - Associative dimensions on the retained/measured portions remain attached to their source lines and keep the expected measured value after TRIM and EXTEND.
-- This confirms one basic successful free-line path for each command through the editor handler. The free-line test invokes the handler directly rather than delivering a real browser mouse event through the canvas listener; that event-listener delivery still needs validation. Parallel, collinear, endpoint-touch, multiple-boundary, arc-boundary, ambiguous-selection and more complex geometry cases also require separate validation.
+- This confirms one basic successful free-line path for each command through the real canvas pointer-event listener. Parallel, collinear, endpoint-touch, multiple-boundary, arc-boundary, ambiguous-selection and more complex geometry cases still require separate validation.
 - The runtime-only parent-room link is now non-enumerable. This prevents circular JSON snapshots while retaining room ownership checks; the successful free-line operation after generated-wall selection also exercises history serialization with those links present.
 
 ## Recommended engineering sequence
