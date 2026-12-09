@@ -193,6 +193,7 @@ try {
   assert(wallProtectionCheck.available, `Generated wall protection test unavailable: ${JSON.stringify(wallProtectionCheck)}`);
   assert.equal(wallProtectionCheck.wallCount, 4, "Expected four generated wall objects.");
   assert.equal(wallProtectionCheck.hitCount, 4, `Generated child wall recognition failed: ${JSON.stringify(wallProtectionCheck.selectionProbe)}`);
+  console.log("Generated wall hit-test probe: "+JSON.stringify(wallProtectionCheck.selectionProbe));
   assert.equal(wallProtectionCheck.connectedJoints, 4, "Generated wall endpoints do not form four connected joints.");
   assert.equal(wallProtectionCheck.trimBlockedCount, 4, "TRIM did not safely block every generated room wall.");
   assert.equal(wallProtectionCheck.extendBlockedCount, 4, "EXTEND did not safely block every generated room wall.");
