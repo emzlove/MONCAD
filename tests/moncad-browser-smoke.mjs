@@ -612,7 +612,7 @@ try {
   await runUndoRedo("fillet",filletCase.ids,r=>r.operation&&r.operation.type==="filletArc"&&
     Math.abs(r.operation.radius-20)<1e-7&&r.first&&r.second&&
     Math.abs(r.first.length-80)<1e-5&&Math.abs(r.second.length-80)<1e-5&&
-    r.d1?.sourceId!==filletCase.ids[0]&&r.d2?.sourceId!==filletCase.ids[1]);
+    r.d1?.label==="REVIEW"&&r.d2?.label==="REVIEW");
   console.log("PASS: FILLET real mouse clicks, tangent radius, retained lengths, dimension rebinding, undo and redo.");
 
   const chamferCase=await prepareCornerCase("chamfer");
@@ -622,7 +622,7 @@ try {
   await runUndoRedo("chamfer",chamferCase.ids,r=>r.operation&&r.operation.type==="line"&&
     r.first&&r.second&&Math.abs(r.first.length-80)<1e-5&&
     Math.abs(r.second.length-80)<1e-5&&Math.abs(r.operation.length-Math.sqrt(800))<1e-5&&
-    r.d1?.sourceId!==chamferCase.ids[0]&&r.d2?.sourceId!==chamferCase.ids[1]);
+    r.d1?.label==="REVIEW"&&r.d2?.label==="REVIEW");
   console.log("PASS: CHAMFER real mouse clicks, 20-by-20 bevel, retained lengths, dimension rebinding, undo and redo.");
   await page.evaluate(()=>moncadCancelAdvancedTool(false));
 
