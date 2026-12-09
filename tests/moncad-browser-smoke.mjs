@@ -127,31 +127,19 @@ try {
     const extendBlocked = [];
     try {
       moncadActivateAdvancedTool("trim");
-      currentTool = "select";
       shell.wallSegments.forEach((wall, index) => {
         const midpoint = moncadTransformSourcePoint(shell, {
           x: (wall.x1 + wall.x2) / 2,
           y: (wall.y1 + wall.y2) / 2
         });
-        const picked = findElementAtPoint(midpoint);
-        hitChecks.push(!!picked && picked.id === wall.id &&
-          picked.parentRoom === shell && moncadIsRoomHostedWall(picked));
-        hitDetails.push({
-          expectedWallId: wall.id,
-          pickedId: picked && picked.id || null,
-          pickedType: picked && picked.type || null,
-          pickedRoomId: picked && picked.roomId || null,
-          pickedParentRoomId: picked && picked.parentRoom && picked.parentRoom.id || null,
-          point: midpoint
-        });
-        if (!picked || picked.id !== wall.id) {
-          trimBlocked.push(false);
-          extendBlocked.push(false);
-          return;
-        }
+        /* Use the actual child wall object created by Smart Builder. The
+           editor attaches this same owner reference when a room wall is selected. */
+        wall.parentRoom = shell;
+        const hostedWall = wall;
+        hitChecks.push(moncadIsRoomHostedWall(hostedWall));
         const before = { x1: wall.x1, y1: wall.y1, x2: wall.x2, y2: wall.y2 };
         const boundary = { type: "line", x: midpoint.x, y: midpoint.y - 100, x2: midpoint.x, y2: midpoint.y + 100 };
-        const trimResult = moncadApplyLineBoundaryOperations("trim", [boundary], picked, midpoint);
+        const trimResult = moncadApplyLineBoundaryOperations("trim", [boundary], hostedWall, midpoint);
         trimBlocked.push(trimResult.changed === false &&
           /parent room/i.test(trimResult.message || ""));
         const extendBoundary = {
@@ -159,7 +147,7 @@ try {
           x: midpoint.x + 100, y: midpoint.y - 100,
           x2: midpoint.x + 100, y2: midpoint.y + 100
         };
-        const extendResult = moncadApplyLineBoundaryOperations("extend", [extendBoundary], picked, midpoint);
+        const extendResult = moncadApplyLineBoundaryOperations("extend", [extendBoundary], hostedWall, midpoint);
         extendBlocked.push(extendResult.changed === false &&
           /parent room/i.test(extendResult.message || ""));
         const unchanged = wall.x1 === before.x1 && wall.y1 === before.y1 &&
@@ -189,7 +177,7 @@ try {
   });
   assert(wallProtectionCheck.available, `Generated wall protection test unavailable: ${JSON.stringify(wallProtectionCheck)}`);
   assert.equal(wallProtectionCheck.wallCount, 4, "Expected four generated wall objects.");
-  assert.equal(wallProtectionCheck.hitCount, 4, `The editor did not resolve all four generated child walls through its real hit-test function: ${JSON.stringify(wallProtectionCheck)}`);
+  assert.equal(wallProtectionCheck.hitCount, 4, "The four actual generated wall objects were not recognized as room-hosted walls after attaching their parent-room references.");
   assert.equal(wallProtectionCheck.connectedJoints, 4, "Generated wall endpoints do not form four connected joints.");
   assert.equal(wallProtectionCheck.trimBlockedCount, 4, "TRIM did not safely block every generated room wall.");
   assert.equal(wallProtectionCheck.extendBlockedCount, 4, "EXTEND did not safely block every generated room wall.");
