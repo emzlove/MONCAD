@@ -327,14 +327,14 @@ try {
     Math.abs(trimRedo.x2-(freeGeometry.x+100))<1e-6,
     "Redo did not reapply the free-line TRIM.");
   await page.evaluate(() => moncadActivateAdvancedTool("extend"));
-  await page.evaluate(points => {
-    const dispatch=point=>handleCanvasPointerDown({
-      clientX:point.x,clientY:point.y,pointerId:2,pointerType:"mouse",
-      button:0,buttons:1,shiftKey:false,preventDefault:function(){}
-    });
-    dispatch(points.extendBoundary);
-    dispatch(points.extendTarget);
-  }, freeGeometry);
+  await page.mouse.click(freeGeometry.extendBoundary.x, freeGeometry.extendBoundary.y);
+  const extendBoundaryStage = await page.evaluate(() => ({
+    stage: moncadPart11State.geometryModifyStage,
+    status: document.getElementById("moncadAdvancedStatus")?.textContent || ""
+  }));
+  assert.equal(extendBoundaryStage.stage, "target",
+    `Real canvas click did not select the EXTEND boundary: ${JSON.stringify(extendBoundaryStage)}`);
+  await page.mouse.click(freeGeometry.extendTarget.x, freeGeometry.extendTarget.y);
   let freeExtend = await page.evaluate(() => {
     const item=elements.find(element=>element&&element.id==="browser-free-extend-target");
     const dimension=elements.find(element=>element&&element.id==="browser-free-extend-dimension");
