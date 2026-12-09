@@ -29746,6 +29746,16 @@ body{display:flex!important;flex-direction:column!important;background:#111a26!i
   var unitFactors={m:1,cm:0.01,mm:0.001,in:0.0254,ft:0.3048};
   function toMetres(value,unit){return Number(value)*unitFactors[unit];}
   function fromMetres(value,unit){return Number(value)/unitFactors[unit];}
+  var editUnitControl=document.getElementById("moncadEditUnits");
+  var previousEditUnit=editUnitControl.value;
+  editUnitControl.addEventListener("change",function(){
+    var nextUnit=editUnitControl.value;
+    ["moncadEditLength","moncadEditWidth","moncadEditWallHeight","moncadEditWallThickness"].forEach(function(id){
+      var input=document.getElementById(id);
+      if(input&&input.value!=="")input.value=String(fromMetres(toMetres(input.value,previousEditUnit),nextUnit));
+    });
+    previousEditUnit=nextUnit;
+  });
   function getSelectedRoom(){
     if(typeof selectedElement!=="undefined"&&selectedElement&&selectedElement.type==="room")return selectedElement;
     if(typeof selectedElements!=="undefined"&&Array.isArray(selectedElements)){
@@ -29760,6 +29770,8 @@ body{display:flex!important;flex-direction:column!important;background:#111a26!i
     if(proposal.width<=0||proposal.height<=0||proposal.width>500*SCALE||proposal.height>500*SCALE)return fail("Length and width must be greater than zero and no more than 500 metres.");
     if(proposal.wallHeight<=0||proposal.wallHeight>30)return fail("Wall height must be between 0.001 and 30 metres.");
     if(proposal.wallThickness<0.01||proposal.wallThickness>2)return fail("Wall thickness must be between 0.01 and 2 metres.");
+    if(room.moncadGeneratedRoom&&(all||[]).some(function(item){return item&&item.moncadGeneratedPartition&&item.moncadPlanGroupId===room.moncadPlanGroupId;}))
+      return fail("This room shares generated partition walls with other rooms. Coordinated partition editing is not enabled yet, so MONCAD has blocked this change rather than leave connected rooms out of alignment.");
     var openings=(all||[]).filter(function(item){return item&&item.type==="moncadOpening"&&item.roomId===room.id;});
     var bySide={};
     openings.forEach(function(opening){
@@ -29822,6 +29834,18 @@ body{display:flex!important;flex-direction:column!important;background:#111a26!i
         if(overlapX>1e-6&&overlapY>1e-6)return fail("This change would overlap another room. Adjust the room placement or dimensions first.");
       }
     }
+    if(Math.abs(Number(room.rotation)||0)<1e-8){
+      for(var fi=0;fi<(all||[]).length;fi++){
+        var furniture=(all||[])[fi];
+        if(!furniture||furniture.type!=="furniture"||furniture===room)continue;
+        var fx=Number(furniture.x)||0,fy=Number(furniture.y)||0,fw=Number(furniture.width)||0,fh=Number(furniture.height)||0;
+        var centerX=fx+fw/2,centerY=fy+fh/2;
+        if(centerX>=room.x&&centerX<=room.x+Number(room.width)&&centerY>=room.y&&centerY<=room.y+Number(room.height)){
+          if(fx<room.x-1e-6||fy<room.y-1e-6||fx+fw>room.x+proposal.width+1e-6||fy+fh>room.y+proposal.height+1e-6)
+            return fail("The resized room would leave existing furniture outside its boundary. Move or resize that furniture first.");
+        }
+      }
+    }
     return {ok:true};
   }
   function openEditor(){
@@ -29867,6 +29891,7 @@ body{display:flex!important;flex-direction:column!important;background:#111a26!i
       document.getElementById("moncadParametricEditError").textContent=validation.message;
       return;
     }
+    var oldName=room.name||"Room";
     var oldLength=Number(room.width)/SCALE,oldWidth=Number(room.height)/SCALE;
     if(typeof recordProjectHistory==="function")recordProjectHistory();
     room.name=name;
@@ -29882,6 +29907,9 @@ body{display:flex!important;flex-direction:column!important;background:#111a26!i
       ensureRoomWallTopology(room);
     }
     if(typeof refreshRoomDimensionsForSource==="function")refreshRoomDimensionsForSource(room);
+    if(typeof elements!=="undefined"&&Array.isArray(elements))elements.forEach(function(label){
+      if(label&&label.type==="roomLabel"&&label.roomId===room.id){label.name=room.name;label.area=room.area;label.x=room.x;label.y=room.y;label.width=room.width;label.height=room.height;}
+    });
     if(typeof updateInspector==="function")updateInspector();
     if(typeof renderCanvas==="function")renderCanvas();
     if(typeof updateEstimate==="function")updateEstimate();
@@ -29896,8 +29924,9 @@ body{display:flex!important;flex-direction:column!important;background:#111a26!i
       }else{
         var floor=model.floors.find(function(f){return f.floorId===(room.floorId||"floor-1");})||model.floors[0];
         var modelRooms=floor&&Array.isArray(floor.rooms)?floor.rooms:[];
-        var match=modelRooms.find(function(r){return r.name===room.name&&Math.abs((Number(r.length)||0)-oldLength)<1e-5&&Math.abs((Number(r.width)||0)-oldWidth)<1e-5;});
+        var match=modelRooms.find(function(r){return r.name===oldName&&Math.abs((Number(r.length)||0)-oldLength)<1e-5&&Math.abs((Number(r.width)||0)-oldWidth)<1e-5;});
         if(match){match.name=name;match.length=length;match.width=width;match.area=length*width;}
+        if(room.moncadGeneratedRoom&&model.dimensions)model.dimensions.partitionThickness=wallThickness;
       }
       model.updatedAt=new Date().toISOString();
       try{localStorage.setItem("moncad.projectModel.v1",JSON.stringify(model));}catch(storageError){console.warn("Updated drawing model could not be saved to browser storage",storageError);}
