@@ -200,3 +200,28 @@ A button or function existing in source is not enough to label a tool Available.
 ## Evidence boundary
 
 This audit is source-based. It does not establish which panels are visible at every viewport, whether every click succeeds in a complete workflow, whether 3D/fashion/import-export/QS/authentication/persistence meet production requirements, or whether generated drawings are construction-ready. Record browser evidence before upgrading any tool's status.
+
+
+## 12. Central registry implementation progress (2026-12-09)
+
+The first central registry milestone has now been added on the development branch:
+
+- New module: `js/shared/tool-registry.js`.
+- The module registers the existing ribbon command groups and the eight Smart Builder commands without replacing their existing command handlers.
+- `editor.html` loads the registry before the main ribbon script and uses registry statuses when rendering command buttons.
+- Ribbon buttons now carry registry metadata attributes for studio, category and declared implementation state.
+- Fashion Studio buttons are discovered by ID pattern. A MutationObserver also discovers controls inserted later by Fashion Studio initialization blocks, without changing their event listeners.
+- Discovered Fashion controls remain `needs-validation` until their individual event bindings and complete workflows are traced. The registry does not assume that a visible button is a working feature.
+- Registry API: `registerRibbon`, `registerDomControls`, `get`, `getStatus`, `list` and `summary`.
+
+### Verification evidence
+
+- Source validation workflow passed for the registry module and editor source.
+- Browser smoke workflow passed with an added assertion that the registry loads, contains Architecture and Fashion entries, and attaches metadata to ribbon buttons.
+- This is a registry-loading and inventory-discovery check only. It does not certify each registered command's engineering behavior.
+- The initial registry browser assertion exposed that Fashion Studio creates many controls dynamically after the ribbon initializes. The registry was updated to observe those later DOM insertions; the subsequent browser run passed.
+- No production branch changes were made. Continue to keep `main` unchanged and do not promote this work without explicit approval.
+
+### Next registry milestone
+
+Expand the registry from button discovery to a reviewed manifest of every feature panel and command handler, including the Fashion modules. Trace each command to its actual event listener/function and contextual settings panel, then correct the status from `needs-validation` only when the evidence supports it. After that, the registry can drive the unified Architecture/Fashion workspace navigation and contextual settings layout.
