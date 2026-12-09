@@ -253,6 +253,90 @@ try {
     }
   });
   console.log("PASS: real canvas pointer clicks route generated room walls through TRIM and EXTEND protection.");
+
+  const freeGeometry = await page.evaluate(() => {
+    window.__moncadFreeGeometryRestore = { objectSnap: moncadObjectSnap, snapEnabled };
+    moncadObjectSnap = function(point) { return null; };
+    snapEnabled = false;
+    const canvas = document.getElementById("designCanvas");
+    const rect = canvas.getBoundingClientRect();
+    const centerX = (rect.width/2-viewOffsetX)/viewScale;
+    const centerY = (rect.height/2-viewOffsetY)/viewScale;
+    const x = centerX + 150, y = centerY + 30;
+    const trimBoundary = { id:"browser-free-trim-boundary", type:"line", x:x+100, y:y-50, x2:x+100, y2:y+50 };
+    const trimTarget = { id:"browser-free-trim-target", type:"line", x:x, y:y, x2:x+200, y2:y };
+    const extendBoundary = { id:"browser-free-extend-boundary", type:"line", x:x+180, y:y+130-50, x2:x+180, y2:y+130+50 };
+    const extendTarget = { id:"browser-free-extend-target", type:"line", x:x, y:y+130, x2:x+100, y2:y+130 };
+    elements.push(trimBoundary,trimTarget,extendBoundary,extendTarget);
+    renderCanvas();
+    const client = p => ({ x:rect.left+viewOffsetX+p.x*viewScale, y:rect.top+viewOffsetY+p.y*viewScale });
+    return {
+      trimBoundary:client({x:x+100,y:y-25}),
+      trimTarget:client({x:x+150,y:y}),
+      extendBoundary:client({x:x+180,y:y+105}),
+      extendTarget:client({x:x+90,y:y+130}),
+      x,y
+    };
+  });
+  await page.evaluate(() => moncadActivateAdvancedTool("trim"));
+  await page.mouse.click(freeGeometry.trimBoundary.x,freeGeometry.trimBoundary.y);
+  await page.mouse.click(freeGeometry.trimTarget.x,freeGeometry.trimTarget.y);
+  let freeTrim = await page.evaluate(() => {
+    const item=elements.find(element=>element&&element.id==="browser-free-trim-target");
+    return item?{x:item.x,y:item.y,x2:item.x2,y2:item.y2,status:document.getElementById("moncadAdvancedStatus")?.textContent||""}:null;
+  });
+  assert(freeTrim, "TRIM removed the target line instead of replacing it.");
+  assert(Math.abs(freeTrim.x-(freeGeometry.x+100))<1e-6 &&
+    Math.abs(freeTrim.x2-(freeGeometry.x+200))<1e-6,
+    `TRIM did not retain the clicked side of the free line: ${JSON.stringify(freeTrim)}`);
+  await page.evaluate(() => undo());
+  const trimUndo = await page.evaluate(() => {
+    const item=elements.find(element=>element&&element.id==="browser-free-trim-target");
+    return item?{x:item.x,x2:item.x2}:null;
+  });
+  assert(trimUndo && Math.abs(trimUndo.x-freeGeometry.x)<1e-6 &&
+    Math.abs(trimUndo.x2-(freeGeometry.x+200))<1e-6,
+    "Undo did not restore the original free line after TRIM.");
+  await page.evaluate(() => redo());
+  const trimRedo = await page.evaluate(() => {
+    const item=elements.find(element=>element&&element.id==="browser-free-trim-target");
+    return item?{x:item.x,x2:item.x2}:null;
+  });
+  assert(trimRedo && Math.abs(trimRedo.x-(freeGeometry.x+100))<1e-6 &&
+    Math.abs(trimRedo.x2-(freeGeometry.x+200))<1e-6,
+    "Redo did not reapply the free-line TRIM.");
+  await page.evaluate(() => moncadActivateAdvancedTool("extend"));
+  await page.mouse.click(freeGeometry.extendBoundary.x,freeGeometry.extendBoundary.y);
+  await page.mouse.click(freeGeometry.extendTarget.x,freeGeometry.extendTarget.y);
+  let freeExtend = await page.evaluate(() => {
+    const item=elements.find(element=>element&&element.id==="browser-free-extend-target");
+    return item?{x:item.x,y:item.y,x2:item.x2,y2:item.y2,status:document.getElementById("moncadAdvancedStatus")?.textContent||""}:null;
+  });
+  assert(freeExtend && Math.abs(freeExtend.x2-(freeGeometry.x+180))<1e-6,
+    `EXTEND did not reach the selected boundary: ${JSON.stringify(freeExtend)}`);
+  await page.evaluate(() => undo());
+  const extendUndo = await page.evaluate(() => {
+    const item=elements.find(element=>element&&element.id==="browser-free-extend-target");
+    return item?{x2:item.x2}:null;
+  });
+  assert(extendUndo && Math.abs(extendUndo.x2-(freeGeometry.x+100))<1e-6,
+    "Undo did not restore the original free line after EXTEND.");
+  await page.evaluate(() => redo());
+  const extendRedo = await page.evaluate(() => {
+    const item=elements.find(element=>element&&element.id==="browser-free-extend-target");
+    return item?{x2:item.x2}:null;
+  });
+  assert(extendRedo && Math.abs(extendRedo.x2-(freeGeometry.x+180))<1e-6,
+    "Redo did not reapply the free-line EXTEND.");
+  await page.evaluate(() => {
+    moncadCancelAdvancedTool(false);
+    if(window.__moncadFreeGeometryRestore){
+      moncadObjectSnap=window.__moncadFreeGeometryRestore.objectSnap;
+      snapEnabled=window.__moncadFreeGeometryRestore.snapEnabled;
+      delete window.__moncadFreeGeometryRestore;
+    }
+  });
+  console.log("PASS: free-line TRIM and EXTEND work through real canvas clicks; undo and redo restore both operations.");
   console.log("PASS: four actual Smart Builder wall objects reject independent TRIM and EXTEND; all four joints remain connected and wall endpoints remain unchanged.");
   assert(roomCheck.generatedRoomCount > 0, "Smart Builder did not generate any internal rooms.");
 
