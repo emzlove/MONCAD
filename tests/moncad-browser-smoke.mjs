@@ -7,7 +7,7 @@ const page = await browser.newPage({
   reducedMotion: "reduce"
 });
 const pageErrors = [];
-page.on("pageerror", error => pageErrors.push(error.message));
+page.on("pageerror", error => pageErrors.push(error.stack || error.message));
 
 try {
   const homeResponse = await page.goto("http://127.0.0.1:4173/index.html", { waitUntil: "domcontentloaded" });
