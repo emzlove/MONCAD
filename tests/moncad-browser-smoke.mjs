@@ -125,17 +125,17 @@ try {
     const hitDetails = [];
     const selectionProbe = (() => {
       moncadActivateAdvancedTool("trim");
-      const samples = shell.wallSegments.map((wall, index) => {
-        const candidates = [0.2, 0.35, 0.5, 0.65, 0.8].map(t => {
+      const wallProbes = shell.wallSegments.map((wall, index) => {
+        const pointProbes = [0.2, 0.35, 0.5, 0.65, 0.8].map(t => {
           const local = { x: wall.x1 + (wall.x2-wall.x1)*t, y: wall.y1 + (wall.y2-wall.y1)*t };
           const world = moncadTransformSourcePoint(shell, local);
           const hit = findElementAtPoint(world);
           return { t, world, hitId: hit && hit.id || null, hitType: hit && hit.type || null,
             hosted: !!(hit && moncadIsRoomHostedWall(hit)), distance: hit && hit.id === wall.id ? 0 : null };
         });
-        return { wallId: wall.id, samples };
+        return { wallId: wall.id, pointProbes };
       });
-      return { currentTool, activeModifyTool: moncadPart11State.activeModifyTool, geometryStage: moncadPart11State.geometryModifyStage, samples };
+      return { currentTool, activeModifyTool: moncadPart11State.activeModifyTool, geometryStage: moncadPart11State.geometryModifyStage, wallProbes };
     })();
     const trimBlocked = [];
     const extendBlocked = [];
