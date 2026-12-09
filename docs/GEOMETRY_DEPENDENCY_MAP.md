@@ -1,0 +1,76 @@
+# MONCAD Geometry Dependency Map
+
+**Branch:** `moncad-v5-development`  
+**Purpose:** Record the current geometry-related script boundaries and dependencies before changing CAD operations.  
+**Status:** Inspection map; not a claim of engineering certification.
+
+## Current script locations
+
+| Editor script index | Current location / identity | Responsibility |
+|---|---|---|
+| 0 | First large inline script | Canvas state, world/view transforms, snapping, drawing primitives, rendering and viewport behavior. |
+| 1 | Second large inline script | Pointer/selection behavior, hit testing, room creation, room-wall topology, wall selection and constrained wall dragging. |
+| 3 | Dimension module (inline) | Room perimeter dimensions, dimension association and refresh after geometry changes. |
+| 8 | Advanced tools module (inline) | TRIM, EXTEND, OFFSET, FILLET, CHAMFER, JOIN, BREAK, STRETCH, LENGTHEN and the geometry regression suite. |
+| 31 | `moncad-straight-segment-transform-v1` | Overrides MOVE/ROTATE/SCALE/MIRROR for straight segments and refreshes linked dimensions. |
+| 32 | `moncad-polygon-vertex-transform-v1` | Vertex-based polygon transforms and dimension refresh. |
+| 36 | `moncad-geometry-recognition-v1` | Non-destructive analysis of imported linework; now extracted to `js/geometry/recognition.js`. |
+| 44 | `moncad-transformed-dimension-association-v1` | Re-associates dimensions when STRETCH replaces a source segment. |
+| 53 | `moncad-parametric-edit-v1` | Room parametric editing; refreshes wall topology and room dimensions after edits. |
+
+Script indices are the current order in `editor.html`, not permanent identifiers. The original inline script positions are important because several blocks wrap or override functions declared earlier.
+
+## Geometry operation flow
+
+1. The canvas and selection layer convert pointer input into drawing/world coordinates and identify the selected target and boundary objects.
+2. The advanced-tools layer dispatches the selected operation and obtains geometric results from its helper functions.
+3. On a successful operation, the editor replaces or updates drawing objects, records project history, refreshes dimensions/room state as applicable, then redraws and updates the inspector/status.
+4. The regression suite in the advanced-tools block tests helper calculations using isolated sample objects. The Playwright smoke test opens the actual editor and invokes that suite.
+
+## Important helpers and behavior observed
+
+- `moncadGetEditableSegment` accepts straight `line` or `wall` objects. It reads `x/y` and either `x2/y2` or `width/height`; it rejects invalid and zero-length geometry.
+- `moncadFiniteSegmentIntersection` requires a finite intersection between both segments. Parallel and collinear cases are rejected.
+- `moncadInfiniteLineFiniteSegmentIntersection` extends the target's infinite path but still requires the boundary hit to lie on the finite boundary segment.
+- `moncadApplyLineBoundaryOperation` implements single-boundary TRIM and EXTEND. TRIM keeps the clicked-away side. EXTEND changes the nearer endpoint only when the boundary is beyond that endpoint.
+- `moncadApplyLineBoundaryOperations` chooses the nearest eligible boundary from a set and includes arc intersection handling.
+- `moncadCreateParallelOffset`, `moncadCreateLineFillet`, and `moncadCreateLineChamfer` are in the same advanced-tools block.
+- Room-owned walls are protected from direct TRIM/EXTEND when the selected wall carries its `parentRoom` reference. The canvas hit-test path attaches that reference to a room wall before it is returned as the selected hit.
+- `ensureRoomWallTopology` creates four child wall segments with stable IDs, `roomId`, side and joint IDs, local endpoints (`x1/y1/x2/y2`), wall height and thickness. It also refreshes hosted openings.
+- `createRoomFromInputs` converts wall thickness entered in centimetres to metres, creates the room, generates wall topology and adds four room dimensions.
+- `addDimensionsForRoom` creates four dimensions linked by `roomId`; `refreshRoomDimensionsForSource` updates their endpoints and labels after room changes.
+
+## Cross-block dependencies
+
+The advanced-tools block is not currently a self-contained geometry library. It relies on editor globals and earlier/later editor functions, including:
+
+- Drawing state: `elements`, `selectedElement`, `selectedElements`, `currentTool`.
+- Coordinate and drawing environment: `SCALE`, canvas/world coordinate transforms, and geometry objects in the editor's existing data model.
+- UI and lifecycle functions: `recordProjectHistory`, `renderCanvas`, `updateInspector`, `updateEstimate`, and status reporting.
+- Room and dimension integration: `moncadIsRoomHostedWall`, `ensureRoomWallTopology`, `refreshDimensionsForSource`, `refreshRoomDimensionsForSource`, and dimension reassociation helpers.
+
+Because these dependencies are spread across script blocks and some functions are overridden later, extracting script 8 as a single file before mapping load order would be risky.
+
+## Current automated evidence
+
+Latest confirmed browser run before the live-room test was added:
+
+- Geometry regression suite: **96/96 passed**.
+- Geometry recognition suite: **10/10 passed**.
+- Welcome/account/editor launch checks passed.
+- No uncaught browser JavaScript errors were reported.
+
+The regression suite is still helper-level coverage. It does not yet demonstrate interactive TRIM/EXTEND against user-drawn geometry, undo/redo after those operations, or wall-junction correctness in the live editor.
+
+A separate Playwright check is now being added for creating a real 10 m × 10 m room with 2.80 m wall height, 0.15 m wall thickness, four generated wall segments and four perimeter dimensions. Its result must be recorded after the workflow completes.
+
+## Recommended engineering sequence
+
+1. Complete the live room-creation check and retain its result.
+2. Add tests using actual `ensureRoomWallTopology` output to verify that selected room-owned walls remain protected from direct geometry edits.
+3. Test free-line TRIM and EXTEND through the real editor interaction path, including nearest-boundary selection, endpoint choice, no-hit, parallel, collinear and endpoint-touch cases.
+4. Verify undo/redo and dimension association after each successful operation.
+5. Test OFFSET/FILLET/CHAMFER against free geometry and near room boundaries.
+6. Only then consider separating pure geometry calculations from editor UI/state management into a dedicated geometry engine module.
+
+**Do not mark a tool engineering-complete based only on its helper tests.** Interactive behavior, data integrity, topology, dimensions, history and edge cases need evidence too.
