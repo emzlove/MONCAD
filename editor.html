@@ -12582,7 +12582,7 @@ function moncadPrintDrawingSheet() {
     if(!dock.hidden&&dock.dataset.activeTab===category)card.hidden=false;
   }
   function moveNode(node){
-    if(!node||node===host||node.classList&&node.classList.contains("panel-head"))return;
+    if(!node||node===host||node===dock||(typeof node.contains==="function"&&node.contains(dock))||(dock.contains&&dock.contains(node))||node.classList&&node.classList.contains("panel-head"))return;
     if(node.dataset&&node.dataset.moncadDocked==="true")return;
     /* Separate the legacy grouped panel into independent ribbon shelves. */
     if(node.tagName==="DETAILS"&&node.classList.contains("moncad-secondary-panel")){
