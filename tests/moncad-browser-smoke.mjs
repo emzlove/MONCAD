@@ -107,6 +107,83 @@ try {
   assert(roomCheck.uniqueDimensionIds, "Building envelope dimension IDs are not unique.");
   assert(expectedDimensionKeys.every(key => roomCheck.dimensionKeys.includes(key)), "One or more wall-chain or overall dimension labels are missing.");
   assert(roomCheck.wallsLinked, "Generated envelope wall segments are not linked to the parent building.");
+
+  const wallProtectionCheck = await page.evaluate(() => {
+    const shell = elements.find(item => item && item.type === "room" && item.moncadGeneratedShell);
+    if (!shell || !Array.isArray(shell.wallSegments) || shell.wallSegments.length !== 4) {
+      return { available: false, reason: "Generated shell or four wall segments are missing." };
+    }
+    const originalTool = currentTool;
+    const originalEndpoints = shell.wallSegments.map(wall => ({
+      id: wall.id, x1: wall.x1, y1: wall.y1, x2: wall.x2, y2: wall.y2
+    }));
+    const jointChecks = shell.wallSegments.map((wall, index) => {
+      const next = shell.wallSegments[(index + 1) % shell.wallSegments.length];
+      return Math.hypot(wall.x2 - next.x1, wall.y2 - next.y1) < 1e-7;
+    });
+    const hitChecks = [];
+    const trimBlocked = [];
+    const extendBlocked = [];
+    try {
+      currentTool = "select";
+      moncadActivateAdvancedTool("trim");
+      shell.wallSegments.forEach((wall, index) => {
+        const midpoint = moncadTransformSourcePoint(shell, {
+          x: (wall.x1 + wall.x2) / 2,
+          y: (wall.y1 + wall.y2) / 2
+        });
+        const picked = findElementAtPoint(midpoint);
+        hitChecks.push(!!picked && picked.id === wall.id &&
+          picked.parentRoom === shell && moncadIsRoomHostedWall(picked));
+        if (!picked || picked.id !== wall.id) {
+          trimBlocked.push(false);
+          extendBlocked.push(false);
+          return;
+        }
+        const before = { x1: wall.x1, y1: wall.y1, x2: wall.x2, y2: wall.y2 };
+        const boundary = { type: "line", x: midpoint.x, y: midpoint.y - 100, x2: midpoint.x, y2: midpoint.y + 100 };
+        const trimResult = moncadApplyLineBoundaryOperations("trim", [boundary], picked, midpoint);
+        trimBlocked.push(trimResult.changed === false &&
+          /parent room/i.test(trimResult.message || ""));
+        const extendBoundary = {
+          type: "line",
+          x: midpoint.x + 100, y: midpoint.y - 100,
+          x2: midpoint.x + 100, y2: midpoint.y + 100
+        };
+        const extendResult = moncadApplyLineBoundaryOperations("extend", [extendBoundary], picked, midpoint);
+        extendBlocked.push(extendResult.changed === false &&
+          /parent room/i.test(extendResult.message || ""));
+        const unchanged = wall.x1 === before.x1 && wall.y1 === before.y1 &&
+          wall.x2 === before.x2 && wall.y2 === before.y2;
+        trimBlocked[trimBlocked.length - 1] = trimBlocked[trimBlocked.length - 1] && unchanged;
+        extendBlocked[extendBlocked.length - 1] = extendBlocked[extendBlocked.length - 1] && unchanged;
+      });
+      return {
+        available: true,
+        wallCount: shell.wallSegments.length,
+        hitCount: hitChecks.filter(Boolean).length,
+        connectedJoints: jointChecks.filter(Boolean).length,
+        trimBlockedCount: trimBlocked.filter(Boolean).length,
+        extendBlockedCount: extendBlocked.filter(Boolean).length,
+        allGeometryUnchanged: shell.wallSegments.every((wall, index) => {
+          const before = originalEndpoints[index];
+          return wall.id === before.id && wall.x1 === before.x1 && wall.y1 === before.y1 &&
+            wall.x2 === before.x2 && wall.y2 === before.y2;
+        })
+      };
+    } finally {
+      currentTool = originalTool;
+      moncadCancelAdvancedTool(false);
+      renderCanvas();
+    }
+  });
+  assert(wallProtectionCheck.available, `Generated wall protection test unavailable: ${JSON.stringify(wallProtectionCheck)}`);
+  assert.equal(wallProtectionCheck.wallCount, 4, "Expected four generated wall objects.");
+  assert.equal(wallProtectionCheck.hitCount, 4, "The editor did not resolve all four generated child walls through its real hit-test function.");
+  assert.equal(wallProtectionCheck.connectedJoints, 4, "Generated wall endpoints do not form four connected joints.");
+  assert.equal(wallProtectionCheck.trimBlockedCount, 4, "TRIM did not safely block every generated room wall.");
+  assert.equal(wallProtectionCheck.extendBlockedCount, 4, "EXTEND did not safely block every generated room wall.");
+  assert(wallProtectionCheck.allGeometryUnchanged, "A generated room wall changed during the protection checks.");
   assert(roomCheck.generatedRoomCount > 0, "Smart Builder did not generate any internal rooms.");
 
   await page.waitForTimeout(500);
