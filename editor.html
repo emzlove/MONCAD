@@ -5765,26 +5765,7 @@ canvas.addEventListener("pointerdown", function(event) {
   if (findElementAtPoint(point)) recordProjectHistory();
 }, true);
 
-/* Standard CAD keyboard shortcuts. Ignore typing inside form fields. */
-document.addEventListener("keydown", function(event) {
-  var target = event.target;
-  var tag = target && target.tagName ? target.tagName.toLowerCase() : "";
-  var typing = tag === "input" || tag === "textarea" || tag === "select" ||
-    (target && target.isContentEditable);
-  if (typing || !(event.ctrlKey || event.metaKey)) return;
-
-  var key = event.key.toLowerCase();
-  if (key === "z" && !event.shiftKey) {
-    event.preventDefault();
-    undo();
-  } else if (key === "y" || (key === "z" && event.shiftKey)) {
-    event.preventDefault();
-    redo();
-  } else if (key === "d" && !event.shiftKey) {
-    event.preventDefault();
-    duplicateSelected();
-  }
-});
+/* Keyboard history shortcuts are centralized in the final Part 5 handler below. */
 
 /* Record history before room creation. */
 var originalCreateRoomFromInputs = createRoomFromInputs;
@@ -6337,6 +6318,12 @@ document.addEventListener("keydown", function(event) {
   if ((event.metaKey || event.ctrlKey) && event.key.toLowerCase() === "y") {
     event.preventDefault();
     redo();
+    return;
+  }
+
+  if ((event.metaKey || event.ctrlKey) && event.key.toLowerCase() === "d" && !event.shiftKey) {
+    event.preventDefault();
+    duplicateSelected();
     return;
   }
 
