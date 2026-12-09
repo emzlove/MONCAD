@@ -82,6 +82,12 @@ try {
       wallCount: walls.length,
       wallLengths: walls.map(wall => Math.hypot(wall.x2 - wall.x1, wall.y2 - wall.y1) / SCALE),
       dimensions: dimensions.length,
+      dimensionIds: dimensions.map(item => item.id),
+      generatedRoomIds: rooms.map(item => item.id),
+      allDimensionGroups: Array.from(new Set(elements.filter(item => item && item.type === "dimension").map(item => item.roomId))).map(roomId => ({
+        roomId,
+        count: elements.filter(item => item && item.type === "dimension" && item.roomId === roomId).length
+      })),
       wallsLinked: walls.every(wall => wall.roomId === shell.id && wall.connected === true),
       generatedRoomCount: rooms.length
     };
