@@ -82,17 +82,12 @@ try {
       wallCount: walls.length,
       wallLengths: walls.map(wall => Math.hypot(wall.x2 - wall.x1, wall.y2 - wall.y1) / SCALE),
       dimensions: dimensions.length,
-      dimensionIds: dimensions.map(item => item.id),
-      generatedRoomIds: rooms.map(item => item.id),
-      allDimensionGroups: Array.from(new Set(elements.filter(item => item && item.type === "dimension").map(item => item.roomId))).map(roomId => ({
-        roomId,
-        count: elements.filter(item => item && item.type === "dimension" && item.roomId === roomId).length
-      })),
+      dimensionKeys: dimensions.map(item => item.id.replace("dimension-" + shell.id + "-", "")),
+      uniqueDimensionIds: new Set(dimensions.map(item => item.id)).size === dimensions.length,
       wallsLinked: walls.every(wall => wall.roomId === shell.id && wall.connected === true),
       generatedRoomCount: rooms.length
     };
   });
-  console.log("DEBUG live smart-builder room test:", JSON.stringify(roomCheck));
   assert(roomCheck.available, `Smart Builder controls are unavailable: ${JSON.stringify(roomCheck)}`);
   assert(roomCheck.created, `Smart Builder did not generate the test building: ${JSON.stringify(roomCheck)}`);
   assert.equal(roomCheck.widthMetres, 10, "Building envelope length is not 10 m.");
@@ -102,7 +97,15 @@ try {
   assert.equal(roomCheck.wallThickness, 0.15, "External wall thickness is not 0.15 m.");
   assert.equal(roomCheck.wallCount, 4, "Building envelope does not have four topology wall segments.");
   assert(roomCheck.wallLengths.every(length => Math.abs(length - 10) < 1e-7), "One or more envelope walls are not 10 m long.");
-  assert.equal(roomCheck.dimensions, 4, "Building envelope did not receive four associative perimeter dimensions.");
+  assert.equal(roomCheck.dimensions, 16, "Building envelope should have 16 wall-chain and overall dimensions (four per side).");
+  const expectedDimensionKeys = [
+    "top-left-wall", "top-clear-length", "top-right-wall", "top-overall",
+    "bottom-left-wall", "bottom-clear-length", "bottom-right-wall", "bottom-overall",
+    "left-top-wall", "left-clear-depth", "left-bottom-wall", "left-overall",
+    "right-top-wall", "right-clear-depth", "right-bottom-wall", "right-overall"
+  ];
+  assert(roomCheck.uniqueDimensionIds, "Building envelope dimension IDs are not unique.");
+  assert(expectedDimensionKeys.every(key => roomCheck.dimensionKeys.includes(key)), "One or more wall-chain or overall dimension labels are missing.");
   assert(roomCheck.wallsLinked, "Generated envelope wall segments are not linked to the parent building.");
   assert(roomCheck.generatedRoomCount > 0, "Smart Builder did not generate any internal rooms.");
 
@@ -116,7 +119,7 @@ try {
   console.log("PASS: editor ribbon and design canvas are present.");
   console.log(`PASS: geometry regression suite (${geometry.passed}/${geometry.total}).`);
   console.log(`PASS: geometry recognition suite (${recognition.passed}/${recognition.passed + recognition.failed}).`);
-  console.log("PASS: Smart Builder generated a 10 m × 10 m building with 2.80 m external walls, 0.15 m thickness, four connected wall segments, and four dimensions.");
+  console.log("PASS: Smart Builder generated a 10 m × 10 m building with 2.80 m external walls, 0.15 m thickness, four connected wall segments, and 16 associative wall-chain/overall dimensions.");
   console.log("PASS: no uncaught browser JavaScript errors.");
 } finally {
   await browser.close();
