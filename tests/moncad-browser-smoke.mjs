@@ -182,6 +182,7 @@ try {
   assert.equal(wallProtectionCheck.trimBlockedCount, 4, "TRIM did not safely block every generated room wall.");
   assert.equal(wallProtectionCheck.extendBlockedCount, 4, "EXTEND did not safely block every generated room wall.");
   assert(wallProtectionCheck.allGeometryUnchanged, "A generated room wall changed during the protection checks.");
+  console.log("PASS: four actual Smart Builder wall objects reject independent TRIM and EXTEND; all four joints remain connected and wall endpoints remain unchanged.");
   assert(roomCheck.generatedRoomCount > 0, "Smart Builder did not generate any internal rooms.");
 
   await page.waitForTimeout(500);
