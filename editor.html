@@ -2813,6 +2813,34 @@ function findElementAtPoint(point) {
   return best;
 }
 
+/* Resolve a generated room-wall child before top-level overlays such as
+   dimensions, openings, or partitions. Geometry modify commands use this
+   explicit path so connected-wall protection receives the owning room. */
+function moncadFindRoomWallAtPoint(point) {
+  if (!point || !Array.isArray(elements)) return null;
+  var scale=Math.max(Number(viewScale)||1,0.01);
+  var best=null,bestDistance=Infinity;
+  for(var r=elements.length-1;r>=0;r--){
+    var room=elements[r];
+    if(!room||room.type!=="room")continue;
+    ensureRoomWallTopology(room).forEach(function(segment){
+      var a=moncadTransformSourcePoint(room,{x:segment.x1,y:segment.y1});
+      var b=moncadTransformSourcePoint(room,{x:segment.x2,y:segment.y2});
+      var dx=b.x-a.x,dy=b.y-a.y,lengthSquared=dx*dx+dy*dy;
+      var t=lengthSquared?Math.max(0,Math.min(1,((point.x-a.x)*dx+(point.y-a.y)*dy)/lengthSquared)):0;
+      var distance=Math.hypot(point.x-(a.x+t*dx),point.y-(a.y+t*dy));
+      var threshold=Math.max(8/scale,(Number(segment.wallThickness)||0.15)*SCALE/2+4/scale);
+      if(distance<=threshold&&distance<bestDistance){
+        segment.parentRoom=room;
+        segment.displayX1=a.x;segment.displayY1=a.y;
+        segment.displayX2=b.x;segment.displayY2=b.y;
+        best=segment;bestDistance=distance;
+      }
+    });
+  }
+  return best;
+}
+
 function getAlignmentBounds(item) {
   var xs = [], ys = [];
   function add(x, y) {
@@ -3826,7 +3854,7 @@ function handleCanvasPointerDown(event) {
   }
 
   if (geometryTool === "trim" || geometryTool === "extend") {
-    var geometryHit = findElementAtPoint(point);
+    var geometryHit = moncadFindRoomWallAtPoint(point) || findElementAtPoint(point);
     var selectingGeometryBoundary = moncadPart11State.geometryModifyStage !== "target";
     if (!geometryHit || (selectingGeometryBoundary
         ? !["line", "wall", "arc"].includes(geometryHit.type)
