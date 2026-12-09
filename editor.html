@@ -12627,16 +12627,7 @@ function moncadPrintDrawingSheet() {
 
 
 
-<script id="moncad-official-emblem-loader">
-(function(){
-  var logo=document.getElementById("moncadOfficialEmblem");
-  if(!logo)return;
-  fetch("assets/moncad-official-emblem.webp.b64",{cache:"force-cache"})
-    .then(function(response){if(!response.ok)throw new Error("Logo asset unavailable");return response.text();})
-    .then(function(encoded){logo.src="data:image/webp;base64,"+encoded.trim();})
-    .catch(function(error){console.error("MONCAD official emblem could not load:",error);});
-})();
-</script>
+<script src="js/shared/official-emblem-loader.js"></script>
 
 <style id="moncad-smart-builder-navigation">
 .moncad-builder-navigation{margin:10px 0 4px;padding:10px;border:1px solid #394b63;border-radius:9px;background:#091a2e}
