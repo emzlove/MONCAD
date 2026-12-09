@@ -366,7 +366,7 @@ try {
       delete window.__moncadFreeGeometryRestore;
     }
   });
-  console.log("PASS: free-line TRIM and EXTEND execute through the editor pointer handler; undo and redo restore both operations.");
+  console.log("PASS: free-line TRIM and EXTEND execute through real canvas mouse clicks; undo and redo restore both operations.");
   console.log("PASS: four actual Smart Builder wall objects reject independent TRIM and EXTEND; all four joints remain connected and wall endpoints remain unchanged.");
   assert(roomCheck.generatedRoomCount > 0, "Smart Builder did not generate any internal rooms.");
 
