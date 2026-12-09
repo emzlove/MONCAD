@@ -106,6 +106,41 @@
         (!filter.status || item.status === filter.status);
     });
   }
+  function fashionCategory(id) {
+    var value = String(id || "").toLowerCase();
+    if (/pattern|cutting/.test(value)) return "Pattern Development";
+    if (/grading|size/.test(value)) return "Grading & Production";
+    if (/production|cost|manufactur/.test(value)) return "Production";
+    if (/colorway|fabric|material/.test(value)) return "Materials & Colorways";
+    if (/collection|portfolio|showroom|lookbook/.test(value)) return "Collection & Portfolio";
+    if (/measurement|customer|fit/.test(value)) return "Measurements & Fit";
+    return "Design & Sketch";
+  }
+
+  function registerDomControls(selector, studio, idPattern) {
+    var nodes = document.querySelectorAll(selector || "button[id]");
+    var added = 0;
+    Array.prototype.forEach.call(nodes, function (node) {
+      if (!node || !node.id || (idPattern && !idPattern.test(node.id))) return;
+      var label = (node.getAttribute("aria-label") || node.title || node.textContent || node.id)
+        .replace(/\\s+/g, " ").trim();
+      var item = add({
+        id: node.id,
+        label: label || node.id,
+        group: studio === "fashion" ? "Fashion Studio" : "Shared Workspace",
+        category: studio === "fashion" ? fashionCategory(node.id) : "Shared Workspace",
+        studio: studio || "shared",
+        handler: "DOM-bound control (handler trace pending)",
+        status: "needs-validation",
+        settingsPanel: node.closest(".panel-section, .fashion-tools, .fashion-main")?.id || null,
+        source: "editor.html",
+        notes: "Discovered from a DOM control. Verify its event binding and complete workflow before marking available."
+      });
+      if (item && item.id === node.id) added++;
+    });
+    return added;
+  }
+
   function summary() {
     var counts = { total: 0, available: 0, partial: 0, planned: 0, needsValidation: 0 };
     list().forEach(function (item) {
@@ -122,6 +157,7 @@
     version: "1.0.0",
     add: add,
     registerRibbon: registerRibbon,
+    registerDomControls: registerDomControls,
     get: get,
     getStatus: getStatus,
     list: list,
