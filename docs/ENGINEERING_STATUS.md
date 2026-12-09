@@ -11,6 +11,8 @@ This ledger separates code presence from verified behavior. "Present" means code
 - Extracted the official emblem loader to `js/shared/official-emblem-loader.js`.
 - Extracted tool dock placement to `js/shared/tool-dock-host.js`.
 - Extracted the project material price library to `js/architecture/price-library.js`; it stores local user-entered overrides and is not a verified market-price feed.
+- Extracted non-destructive imported-linework recognition to `js/geometry/recognition.js`; it detects candidate connectivity, gaps, closed chains, intersections, and parallel pairs for review.
+- Added the geometry-recognition test suite to the Playwright browser smoke test. Source validation passed; the updated browser run was still in progress when this record was written.
 - Kept each extracted script reference at their original positions in `editor.html` to preserve execution order.
 - GitHub source-validation workflow passed after each extraction, including the price-library extraction.
 - Playwright browser smoke test passed for welcome screen, account tabs, and editor launch after the price-library extraction. This smoke test does not exercise the price-library form or its save/export behavior. This does not validate drawing commands or engineering geometry.
