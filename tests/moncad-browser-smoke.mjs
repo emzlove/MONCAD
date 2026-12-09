@@ -48,7 +48,14 @@ try {
     };
     const createButton = document.getElementById("createRoom");
     if (Object.values(fields).some(field => !field) || !createButton) {
-      return { available: false, missing: Object.entries(fields).filter(([, field]) => !field).map(([name]) => name).concat(createButton ? [] : ["createRoom button"]) };
+      return {
+        available: false,
+        missing: Object.entries(fields).filter(([, field]) => !field).map(([name]) => name).concat(createButton ? [] : ["createRoom button"]),
+        url: location.href,
+        title: document.title,
+        rightpanelExists: !!document.getElementById("rightpanel"),
+        bodyText: (document.body?.innerText || "").slice(0, 700)
+      };
     }
     fields.length.value = "10";
     fields.width.value = "10";
