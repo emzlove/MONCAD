@@ -393,6 +393,32 @@ try {
   assert(Math.abs(modifyEdgeCases.nearestExtend.x2-240)<1e-6, `Nearest-boundary EXTEND produced the wrong endpoint: ${JSON.stringify(modifyEdgeCases.nearestExtend)}`);
   console.log("PASS: TRIM / EXTEND edge cases reject parallel, collinear, endpoint-touch and no-hit geometry, and choose the nearest valid boundary.");
 
+  const dimensionRefresh = await page.evaluate(() => {
+    const source={id:"browser-dimension-refresh-source",type:"line",x:0,y:0,x2:100,y2:0};
+    const dimension={id:"browser-dimension-refresh",type:"dimension",sourceId:source.id,
+      _moncadSourceT1:0,_moncadSourceT2:1,x1:0,y1:0,x2:100,y2:0,
+      offsetX:0,offsetY:20,label:formatMeasurement(100)};
+    elements.push(source,dimension);
+    source.x2=150;
+    const updated=refreshDimensionsForSource(source);
+    const afterLength=dimension.label;
+    const afterEnd={x:dimension.x2,y:dimension.y2};
+    source.y2=50;
+    refreshDimensionsForSource(source);
+    return {updated,afterLength,afterEnd,rotatedLabel:dimension.label,
+      rotatedEnd:{x:dimension.x2,y:dimension.y2}};
+  });
+  assert.equal(dimensionRefresh.updated,1,"Dimension refresh did not update its linked line.");
+  assert.equal(dimensionRefresh.afterLength,await page.evaluate(()=>formatMeasurement(150)),
+    `Dimension label did not refresh after a line length change: ${JSON.stringify(dimensionRefresh)}`);
+  assert(Math.abs(dimensionRefresh.afterEnd.x-150)<1e-6&&Math.abs(dimensionRefresh.afterEnd.y)<1e-6,
+    `Dimension endpoint did not follow the edited source line: ${JSON.stringify(dimensionRefresh)}`);
+  assert.equal(dimensionRefresh.rotatedLabel,await page.evaluate(()=>formatMeasurement(Math.hypot(150,50))),
+    `Dimension label did not refresh after an angled geometry change: ${JSON.stringify(dimensionRefresh)}`);
+  assert(Math.abs(dimensionRefresh.rotatedEnd.x-150)<1e-6&&Math.abs(dimensionRefresh.rotatedEnd.y-50)<1e-6,
+    `Dimension endpoint did not follow the angled source line: ${JSON.stringify(dimensionRefresh)}`);
+  console.log("PASS: associative dimensions refresh their endpoints and measured labels after source-line length and angle changes.");
+
   await page.evaluate(() => {
     moncadCancelAdvancedTool(false);
     if(window.__moncadFreeGeometryRestore){
