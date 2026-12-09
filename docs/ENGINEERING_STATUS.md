@@ -5,13 +5,22 @@ Working baseline: `moncad-v5-development`
 
 This ledger separates code presence from verified behavior. "Present" means code or a UI entry was found; it does not mean the feature is production-ready.
 
+## Recent organization work (2026-12-09)
+
+- Extracted the welcome-screen timeout fallback to `js/shared/welcome-fallback.js`.
+- Extracted the official emblem loader to `js/shared/official-emblem-loader.js`.
+- Kept both script references at their original positions in `editor.html` to preserve execution order.
+- GitHub source-validation workflow passed after the extraction.
+- Playwright browser smoke test passed for welcome screen, account tabs, and editor launch. This does not validate drawing commands or engineering geometry.
+- Removed a duplicate validation workflow; the existing repository validator already checks HTML script references and JavaScript syntax.
+
 ## Application foundation
 
 | Area | Current evidence | Status |
 |---|---|---|
 | Welcome experience | V5 `index.html` contains the newer welcome experience and animation | Present; browser review still required |
 | Login / registration flow | Welcome-auth branch has an automated smoke test covering account tabs and editor launch | Smoke-tested on that branch; real authentication/security not established |
-| Main editor | V5 `editor.html` exists and loads four external JS modules | Present; broad end-to-end validation required |
+| Main editor | V5 `editor.html` exists; two shared scripts extracted and four legacy JS modules remain external | Present; broad end-to-end validation required |
 | Responsive / touch support | Workspace work exists | Needs device and touch testing |
 | Save / open / persistence | Requirements and code paths exist | Needs data-integrity and reload testing |
 | AutoCAD/DXF/PDF workflows | Import/export-related code and UI paths exist | Each format needs fixture-based validation |
