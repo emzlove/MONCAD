@@ -57,6 +57,7 @@ Because these dependencies are spread across script blocks and some functions ar
 Latest confirmed browser run:
 
 - Geometry regression suite: **96/96 passed**.
+- Playwright real-canvas interaction checks: OFFSET, FILLET and CHAMFER basic free-line cases passed, including geometry, undo/redo and dimension behavior.
 - Geometry recognition suite: **10/10 passed**.
 - Browser checks passed for line-linked dimension refresh after source-line length and angle changes; JOIN preserves both measured sub-ranges; BREAK reattaches dimensions to retained segments and flags dimensions spanning removed geometry.
 - A separate browser helper check passed for four base room perimeter dimensions after width/height changes and a 90° room rotation. This does not yet validate the Smart Builder's 16 wall-chain dimensions or full interactive room-edit workflow.
@@ -88,10 +89,19 @@ Latest confirmed browser run:
 - This confirms one basic successful free-line path for each command through the real canvas pointer-event listener. Parallel, collinear, endpoint-touch, multiple-boundary, arc-boundary, ambiguous-selection and more complex geometry cases still require separate validation.
 - The runtime-only parent-room link is now non-enumerable. This prevents circular JSON snapshots while retaining room ownership checks; the successful free-line operation after generated-wall selection also exercises history serialization with those links present.
 
+### OFFSET / FILLET / CHAMFER, real-canvas history and dimensions (2026-12-09)
+
+- Playwright uses real canvas mouse clicks to select a free line and choose the side for a 25-unit OFFSET. The original line and its associative dimension remain unchanged; undo removes the offset copy and redo restores it.
+- Playwright selects two crossing free lines for a 90-degree FILLET with radius 20. It verifies the tangent arc and 120-unit retained source portions from the original 200-unit crossing segments.
+- Playwright selects two crossing free lines for a 20-by-20 CHAMFER. It verifies both 120-unit retained source portions and the bevel length of `sqrt(20² + 20²)`.
+- For FILLET and CHAMFER, test dimensions initially span the complete source segments. Since part of each measured segment is removed, the editor marks those dimensions `REVIEW` rather than leaving a stale full-length value attached. Undo restores original source associations; redo reapplies the `REVIEW` state.
+- A duplicate keyboard shortcut listener was found to execute each Ctrl/Cmd+Z twice. The listeners are now centralized; the browser test confirms a single undo and redo round trip.
+- These checks validate basic 90-degree free-line cases only. Acute/obtuse corners, unequal chamfer distances, wall junctions, near-room boundaries, short-segment rejection, partial dimension sub-ranges and broader edge cases remain.
+
 ## Recommended engineering sequence
 
 1. Extend real-canvas interaction tests for TRIM / EXTEND edge cases: nearest boundary, endpoint choice, no-hit, parallel, collinear, endpoint-touch and arc boundaries.
-2. Validate OFFSET, FILLET and CHAMFER against free geometry and near room boundaries, including history and dimension effects.
+2. Extend OFFSET, FILLET and CHAMFER tests to acute/obtuse geometry, unequal chamfer distances, short segments, wall junctions, near-room boundaries and dimensions fully contained within retained sub-segments.
 3. Validate room editing through the actual editor controls: resize, rotate, move, undo/redo and the 16 Smart Builder wall-chain dimensions; inspect visual dimension offsets and save/reopen persistence.
 4. Exercise JOIN and BREAK through real canvas clicks, not only helper-level calls, and test their undo/redo behavior.
 5. After the above behavior is stable, separate pure geometry calculations from editor UI/state management into a dedicated geometry engine module. Keep editor adapters for history, selection, rendering, room topology and dimensions.
