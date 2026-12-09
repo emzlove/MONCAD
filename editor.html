@@ -1156,13 +1156,29 @@ function togglePropertiesPanel() {
 }
 
 function buildMenus() {
-  const container = document.getElementById("menus");
+  const topContainer = document.getElementById("menus");
   const quickAccess = document.getElementById("moncadQuickAccess");
-  if (!container) return;
-  container.innerHTML = "";
+  if (!topContainer) return;
+  topContainer.innerHTML = "";
   if (quickAccess) quickAccess.innerHTML = "";
 
-  Object.entries(menuDefinitions).forEach(([name, items]) => {
+  const workspace = document.querySelector(".workspace");
+  const studioTabs = workspace && workspace.querySelector(".studio-tabs");
+  let lowerContainer = document.getElementById("moncadLowerMenus");
+  if (workspace && !lowerContainer) {
+    lowerContainer = document.createElement("nav");
+    lowerContainer.id = "moncadLowerMenus";
+    lowerContainer.className = "moncad-lower-menu-bar";
+    lowerContainer.setAttribute("aria-label", "Editing and architecture menus");
+    if (studioTabs) studioTabs.insertAdjacentElement("afterend", lowerContainer);
+    else workspace.insertBefore(lowerContainer, workspace.firstChild);
+  }
+  if (lowerContainer) lowerContainer.innerHTML = "";
+
+  const menuIcons = {"New Drawing":"📄","Open / Import MONCAD Drawing":"📂","Edit Existing Drawing":"✏️","Save Drawing":"💾","Save As Project":"📤","Export Project File":"📦","Export Drawing PNG":"🖼️","Print Drawing":"🖨️","New Project":"📄","Save Project":"💾","Rename Project":"✏️","Duplicate Project":"▣","Manage Projects":"📁","Version History":"🕘","Recover Work":"♻️","Undo":"↶","Redo":"↷","Copy":"📋","Duplicate":"▣","Delete":"⌫","Select All":"▧","Zoom In":"＋","Zoom Out":"－","Fit Drawing":"⌖","Show Grid":"▦","Show Snap":"⌗"};
+
+  function appendMenu(container, name, items) {
+    if (!container) return;
     const menu = document.createElement("div");
     menu.className = "menu";
     const button = document.createElement("button");
@@ -1173,8 +1189,9 @@ function buildMenus() {
     items.forEach(item => {
       const option = document.createElement("button");
       option.type = "button";
-      const menuIcons = {"New Drawing":"📄","Open / Import MONCAD Drawing":"📂","Edit Existing Drawing":"✏️","Save Drawing":"💾","Save As Project":"📤","Export Project File":"📦","Export Drawing PNG":"🖼️","Print Drawing":"🖨️","New Project":"📄","Save Project":"💾","Rename Project":"✏️","Duplicate Project":"▣","Manage Projects":"📁","Version History":"🕘","Recover Work":"♻️","Undo":"↶","Redo":"↷","Copy":"📋","Duplicate":"▣","Delete":"⌫","Select All":"▧","Zoom In":"＋","Zoom Out":"－","Fit Drawing":"⌖","Show Grid":"▦","Show Snap":"⌗"};
-      option.innerHTML = `<span class="menu-item-icon">${menuIcons[item] || "•"}</span><span>${item}</span>`;
+      option.innerHTML = '<span class="menu-item-icon"></span><span class="menu-item-label"></span>';
+      option.querySelector(".menu-item-icon").textContent = menuIcons[item] || "•";
+      option.querySelector(".menu-item-label").textContent = item;
       option.addEventListener("click", () => {
         dropdown.classList.remove("open");
         button.setAttribute("aria-expanded","false");
@@ -1207,44 +1224,20 @@ function buildMenus() {
     });
     menu.append(button,dropdown);
     container.appendChild(menu);
-  });
-
-  if (quickAccess) {
-    const actions = [
-      ["＋","New Project",() => handleMenuAction("New Project")],
-      ["▱","Open",() => handleMenuAction("Open / Import MONCAD Drawing")],
-      ["💾","Save",() => saveProject()],
-      ["↶","Undo",() => undo()],
-      ["↷","Redo",() => redo()],
-      ["🖨","Print",() => handleMenuAction("Print Drawing")]
-    ];
-    actions.forEach(([icon,label,run]) => {
-      const button = document.createElement("button");
-      button.type = "button";
-      button.className = "moncad-qat-button";
-      button.title = label;
-      button.setAttribute("aria-label",label);
-      button.textContent = icon;
-      button.addEventListener("click",run);
-      quickAccess.appendChild(button);
-    });
-    const separator = document.createElement("span");
-    separator.className = "moncad-qat-separator";
-    quickAccess.appendChild(separator);
-    const properties = document.createElement("button");
-    properties.type = "button";
-    properties.className = "moncad-qat-button";
-    properties.title = "Show or hide Properties";
-    properties.setAttribute("aria-label","Show or hide Properties");
-    properties.textContent = "⚙";
-    properties.addEventListener("click",() => togglePropertiesPanel());
-    quickAccess.appendChild(properties);
   }
+
+  appendMenu(topContainer, "File", menuDefinitions.File || []);
+  const lowerDefinitions = {
+    Edit: menuDefinitions.Edit || [],
+    View: menuDefinitions.View || [],
+    Architecture: menuDefinitions.Architecture || []
+  };
+  Object.entries(lowerDefinitions).forEach(([name,items]) => appendMenu(lowerContainer,name,items));
 
   if (!document.documentElement.dataset.moncadMenuDismissBound) {
     document.documentElement.dataset.moncadMenuDismissBound = "true";
     document.addEventListener("click",event => {
-      if (event.target.closest && event.target.closest("#menus")) return;
+      if (event.target.closest && (event.target.closest("#menus") || event.target.closest("#moncadLowerMenus"))) return;
       document.querySelectorAll(".menu-items").forEach(panel => {
         panel.classList.remove("open");
         if (panel.previousElementSibling) panel.previousElementSibling.setAttribute("aria-expanded","false");
@@ -1278,13 +1271,8 @@ function buildRibbon() {
     {id:"VIEW",label:"View",groups:[]},
     {id:"MANAGE",label:"Manage",groups:[]},
     {id:"OUTPUT",label:"Output",groups:["Layout, Print & Publish"]},
-    {id:"ADDINS",label:"Add-ins",groups:[]},
-    {id:"COLLABORATE",label:"Collaborate",groups:["Collaboration & Utilities"]},
-    {id:"VISION",label:"Vision Tools",groups:[]},
-    {id:"EXPRESS",label:"Express Tools",groups:[]},
-    {id:"FEATURED",label:"Featured Apps",groups:[]}
-  ];
-  const searchRow = document.createElement("div");
+    {id:"ADDINS",label:"Add-ins",groups:[]}
+  ];  const searchRow = document.createElement("div");
   searchRow.className = "ribbon-search-row";
   const searchLabel = document.createElement("span");
   searchLabel.className = "moncad-ribbon-context";
@@ -12448,6 +12436,7 @@ function moncadPrintDrawingSheet() {
   var tabs=document.createElement("nav");
   tabs.className="moncad-tool-dock-tabs";
   tabs.setAttribute("aria-label","Tool settings categories");
+  tabs.hidden=true;
   var close=document.createElement("button");
   close.type="button";close.className="moncad-tool-dock-close";close.textContent="×";close.title="Hide tool settings";
   head.append(title,tabs,close);
@@ -12455,7 +12444,8 @@ function moncadPrintDrawingSheet() {
   content.className="moncad-tool-dock-content";
   var categories=[
     ["HOME","Home"],["INSERT","Insert"],["ANNOTATE","Annotate"],
-    ["RENDER","Render"],["MANAGE","Manage"],["OUTPUT","Output"]
+    ["RENDER","Render"],["PARAMETRIC","Parametric"],["VIEW","View"],
+    ["MANAGE","Manage"],["OUTPUT","Output"],["ADDINS","Add-ins"]
   ];
   var shelves={};
   categories.forEach(function(entry){
@@ -12527,7 +12517,6 @@ function moncadPrintDrawingSheet() {
     button.addEventListener("click",function(){
       var id=button.dataset.tabId;
       if(shelves[id])selectDockTab(id);
-      else if(id==="PARAMETRIC"||id==="VIEW"||id==="ADDINS"||id==="COLLABORATE"||id==="VISION"||id==="EXPRESS"||id==="FEATURED")dock.hidden=true;
     });
   });
   selectDockTab("HOME");
@@ -12603,6 +12592,31 @@ function moncadPrintDrawingSheet() {
  .brand.moncad-editor-header .brand-emblem img{width:58px!important;height:48px!important}
  .brand.moncad-editor-header .ribbon-tab{min-width:62px!important;padding:0 7px!important;font-size:9px!important}
  #menus.moncad-menu-bar{min-height:36px!important;height:36px!important;flex-basis:36px!important}
+}
+</style>
+
+<style id="moncad-lower-menu-bar-layout">
+#moncadLowerMenus{
+  display:flex;align-items:center;gap:0;min-height:29px;height:29px;flex:0 0 29px;
+  padding:0 9px;background:#172638;border-bottom:1px solid #42546a;z-index:15;
+}
+#moncadLowerMenus .menu>button{
+  height:28px;padding:0 13px;border:0;border-right:1px solid #354a62;
+  background:transparent;color:#dce5ef;font-size:10px;font-weight:600;
+}
+#moncadLowerMenus .menu>button:hover,#moncadLowerMenus .menu>button[aria-expanded="true"]{
+  background:#263b54;color:#f0d18a;
+}
+#menus.moncad-menu-bar{flex:0 0 auto!important;width:auto!important;min-width:0!important;padding:0 8px!important;border:0!important}
+#menus.moncad-menu-bar .menu>button{
+  height:38px;padding:0 14px;border:1px solid #52647a;border-radius:3px;
+  background:#1b2c40;color:#f0d18a;font-size:11px;font-weight:700;
+}
+#menus.moncad-menu-bar .menu>button:hover,#menus.moncad-menu-bar .menu>button[aria-expanded="true"]{background:#2a405a}
+@media(max-width:650px){
+  #moncadLowerMenus{min-height:27px;height:27px;flex-basis:27px;padding:0 4px}
+  #moncadLowerMenus .menu>button{height:26px;padding:0 9px;font-size:9px}
+  #menus.moncad-menu-bar .menu>button{height:34px;padding:0 10px}
 }
 </style>
 
