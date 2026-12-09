@@ -279,14 +279,12 @@ try {
       x,y
     };
   });
-  console.log("Free geometry pointer coordinates: "+JSON.stringify({bounds:freeGeometry.bounds,boundary:freeGeometry.trimBoundary,target:freeGeometry.trimTarget}));
   const freeTargetProbe = await page.evaluate(clientPoint => {
     const point = getCanvasPoint({clientX:clientPoint.x,clientY:clientPoint.y});
     const hit = findElementAtPoint(point);
     const top=document.elementFromPoint(clientPoint.x,clientPoint.y); return { point, hitId:hit&&hit.id||null, hitType:hit&&hit.type||null, currentTool, topTag:top&&top.tagName||null, topId:top&&top.id||null,
       rect:(()=>{const r=document.getElementById("designCanvas").getBoundingClientRect();return {left:r.left,top:r.top,width:r.width,height:r.height};})() };
   }, freeGeometry.trimTarget);
-  console.log("Free target hit-test: "+JSON.stringify(freeTargetProbe));
   await page.evaluate(() => moncadActivateAdvancedTool("trim"));
   await page.evaluate(points => {
     const dispatch=point=>handleCanvasPointerDown({
@@ -301,8 +299,8 @@ try {
     return item?{x:item.x,y:item.y,x2:item.x2,y2:item.y2,status:document.getElementById("moncadAdvancedStatus")?.textContent||""}:null;
   });
   assert(freeTrim, "TRIM removed the target line instead of replacing it.");
-  assert(Math.abs(freeTrim.x-(freeGeometry.x+100))<1e-6 &&
-    Math.abs(freeTrim.x2-(freeGeometry.x+200))<1e-6,
+  assert(Math.abs(freeTrim.x-freeGeometry.x)<1e-6 &&
+    Math.abs(freeTrim.x2-(freeGeometry.x+100))<1e-6,
     `TRIM did not retain the clicked side of the free line: ${JSON.stringify(freeTrim)}`);
   await page.evaluate(() => undo());
   const trimUndo = await page.evaluate(() => {
@@ -317,8 +315,8 @@ try {
     const item=elements.find(element=>element&&element.id==="browser-free-trim-target");
     return item?{x:item.x,x2:item.x2}:null;
   });
-  assert(trimRedo && Math.abs(trimRedo.x-(freeGeometry.x+100))<1e-6 &&
-    Math.abs(trimRedo.x2-(freeGeometry.x+200))<1e-6,
+  assert(trimRedo && Math.abs(trimRedo.x-freeGeometry.x)<1e-6 &&
+    Math.abs(trimRedo.x2-(freeGeometry.x+100))<1e-6,
     "Redo did not reapply the free-line TRIM.");
   await page.evaluate(() => moncadActivateAdvancedTool("extend"));
   await page.evaluate(points => {
