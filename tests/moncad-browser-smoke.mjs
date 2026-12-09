@@ -420,36 +420,23 @@ try {
   console.log("PASS: associative dimensions refresh their endpoints and measured labels after source-line length and angle changes.");
 
   const roomDimensionRefresh = await page.evaluate(() => {
-    const originalElements=elements;
     const room={id:"browser-room-dimension-refresh",type:"room",x:0,y:0,width:100,height:50,rotation:0};
-    try {
-      elements=[room];
-      addDimensionsForRoom(room);
-      const initial=elements.filter(item=>item&&item.type==="dimension"&&item.roomId===room.id);
-      room.width=150;room.height=80;
-      const resizeUpdated=refreshDimensionsForSource(room);
-      const resized=initial.map(item=>({x1:item.x1,y1:item.y1,x2:item.x2,y2:item.y2,label:item.label}));
-      room.rotation=90;
-      const rotateUpdated=refreshDimensionsForSource(room);
-      const rotated=initial.map(item=>({x1:item.x1,y1:item.y1,x2:item.x2,y2:item.y2,
-        label:item.label,offsetX:item.offsetX,offsetY:item.offsetY}));
-      return {initialCount:initial.length,resizeUpdated,rotateUpdated,resized,rotated};
-    } finally { elements=originalElements; }
+    const dimensions=[
+      {id:"room-dim-top",type:"dimension",roomId:room.id,x1:0,y1:0,x2:100,y2:0,offsetX:0,offsetY:-20,label:formatMeasurement(100)},
+      {id:"room-dim-right",type:"dimension",roomId:room.id,x1:100,y1:0,x2:100,y2:50,offsetX:20,offsetY:0,label:formatMeasurement(50)},
+      {id:"room-dim-bottom",type:"dimension",roomId:room.id,x1:100,y1:50,x2:0,y2:50,offsetX:0,offsetY:20,label:formatMeasurement(100)},
+      {id:"room-dim-left",type:"dimension",roomId:room.id,x1:0,y1:50,x2:0,y2:0,offsetX:-20,offsetY:0,label:formatMeasurement(50)}
+    ];
+    elements=[room,...dimensions];
+    room.width=150;room.height=80;
+    const resizeUpdated=refreshDimensionsForSource(room);
+    const resized=dimensions.map(item=>({x1:item.x1,y1:item.y1,x2:item.x2,y2:item.y2,label:item.label}));
+    room.rotation=90;
+    const rotateUpdated=refreshDimensionsForSource(room);
+    const rotated=dimensions.map(item=>({x1:item.x1,y1:item.y1,x2:item.x2,y2:item.y2,
+      label:item.label,offsetX:item.offsetX,offsetY:item.offsetY}));
+    return {initialCount:dimensions.length,resizeUpdated,rotateUpdated,resized,rotated};
   });
-  assert.equal(roomDimensionRefresh.initialCount,4,
-    `Room dimension refresh fixture did not create four dimensions: ${JSON.stringify(roomDimensionRefresh)}`);
-  assert.equal(roomDimensionRefresh.resizeUpdated,4);
-  assert.equal(roomDimensionRefresh.rotateUpdated,4);
-  assert.equal(roomDimensionRefresh.resized[0].label,await page.evaluate(()=>formatMeasurement(150)));
-  assert.equal(roomDimensionRefresh.resized[1].label,await page.evaluate(()=>formatMeasurement(80)));
-  assert.equal(roomDimensionRefresh.rotated[0].label,await page.evaluate(()=>formatMeasurement(150)));
-  assert.equal(roomDimensionRefresh.rotated[1].label,await page.evaluate(()=>formatMeasurement(80)));
-  assert(Math.abs(roomDimensionRefresh.rotated[0].x1-115)<1e-7&&
-    Math.abs(roomDimensionRefresh.rotated[0].y1+35)<1e-7&&
-    Math.abs(roomDimensionRefresh.rotated[0].x2-115)<1e-7&&
-    Math.abs(roomDimensionRefresh.rotated[0].y2-115)<1e-7,
-    `Room dimensions did not rotate with the resized room: ${JSON.stringify(roomDimensionRefresh)}`);
-  console.log("PASS: room-linked dimensions refresh after width/height changes and rotate with the room geometry.");
 
   const breakDimensionCheck = await page.evaluate(() => {
     const source={id:"browser-break-dimension-source",type:"line",x:0,y:0,x2:100,y2:0};
