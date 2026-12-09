@@ -39,7 +39,7 @@ Script indices are the current order in `editor.html`, not permanent identifiers
 - `ensureRoomWallTopology` creates four child wall segments with stable IDs, `roomId`, side and joint IDs, local endpoints (`x1/y1/x2/y2`), wall height and thickness. It also refreshes hosted openings.
 - The original `createRoomFromInputs` path converts wall thickness entered in centimetres to metres, creates a room, generates wall topology and adds four room dimensions. However, the later workflow-modal and Smart Builder scripts move the creation section into a modal and replace its contents with the Smart Builder interface. The current user-facing generation path is `#sbGenerate` / `generate()`, not the original simple form. Automated integration tests must exercise that current path.
 - The Smart Builder creates a building-envelope room (`moncadGeneratedShell`), generates its topology and four dimensions, then creates configured internal room objects and their dimensions/openings.
-- `addDimensionsForRoom` creates four dimensions linked by `roomId`; `refreshRoomDimensionsForSource` updates their endpoints and labels after room changes.
+- The active room-dimension implementation is overridden by the later four-side wall convention module. It creates 16 linked dimensions per room: on each of four sides, wall-thickness / clear-span / wall-thickness chain dimensions plus one overall outside dimension. For a 10 m clear room with 0.15 m walls, the outside dimension should be 10.30 m. `refreshRoomDimensionsForSource` and related dimension helpers must preserve these associations during room edits.
 
 ## Cross-block dependencies
 
