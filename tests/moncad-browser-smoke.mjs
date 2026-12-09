@@ -122,6 +122,7 @@ try {
       return Math.hypot(wall.x2 - next.x1, wall.y2 - next.y1) < 1e-7;
     });
     const hitChecks = [];
+    const hitDetails = [];
     const trimBlocked = [];
     const extendBlocked = [];
     try {
@@ -135,6 +136,14 @@ try {
         const picked = findElementAtPoint(midpoint);
         hitChecks.push(!!picked && picked.id === wall.id &&
           picked.parentRoom === shell && moncadIsRoomHostedWall(picked));
+        hitDetails.push({
+          expectedWallId: wall.id,
+          pickedId: picked && picked.id || null,
+          pickedType: picked && picked.type || null,
+          pickedRoomId: picked && picked.roomId || null,
+          pickedParentRoomId: picked && picked.parentRoom && picked.parentRoom.id || null,
+          point: midpoint
+        });
         if (!picked || picked.id !== wall.id) {
           trimBlocked.push(false);
           extendBlocked.push(false);
@@ -162,6 +171,7 @@ try {
         available: true,
         wallCount: shell.wallSegments.length,
         hitCount: hitChecks.filter(Boolean).length,
+        hitDetails,
         connectedJoints: jointChecks.filter(Boolean).length,
         trimBlockedCount: trimBlocked.filter(Boolean).length,
         extendBlockedCount: extendBlocked.filter(Boolean).length,
@@ -179,7 +189,7 @@ try {
   });
   assert(wallProtectionCheck.available, `Generated wall protection test unavailable: ${JSON.stringify(wallProtectionCheck)}`);
   assert.equal(wallProtectionCheck.wallCount, 4, "Expected four generated wall objects.");
-  assert.equal(wallProtectionCheck.hitCount, 4, "The editor did not resolve all four generated child walls through its real hit-test function.");
+  assert.equal(wallProtectionCheck.hitCount, 4, `The editor did not resolve all four generated child walls through its real hit-test function: ${JSON.stringify(wallProtectionCheck)}`);
   assert.equal(wallProtectionCheck.connectedJoints, 4, "Generated wall endpoints do not form four connected joints.");
   assert.equal(wallProtectionCheck.trimBlockedCount, 4, "TRIM did not safely block every generated room wall.");
   assert.equal(wallProtectionCheck.extendBlockedCount, 4, "EXTEND did not safely block every generated room wall.");
