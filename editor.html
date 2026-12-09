@@ -12510,30 +12510,44 @@ function moncadPrintDrawingSheet() {
   function moncadDockCategory(node){
     var id=(node.id||"").toLowerCase();
     var heading=(node.querySelector("h3")||{}).textContent||"";
-    var label=(id+" "+heading).toLowerCase();
-    if(/drawing.?sheet|print|publish|export|project.?tools|estimate|price.?library|bom/.test(label))return "OUTPUT";
-    if(/annotation|dimension|measurement/.test(label))return "ANNOTATE";
-    if(/material|finish|visualization|3d|render|ceiling/.test(label))return "RENDER";
-    if(/component|furniture|opening|import|pdf|dxf|block/.test(label))return "INSERT";
-    if(/layer|style|inspector|property|floor.?panel|building.?view|advanced.?tools|selected object/.test(label))return "MANAGE";
+    var label=(id+" "+heading).toLowerCase().replace(/[·&]/g," ");
+    if(/drawing.?sheet|print|publish|export|estimate|price.?library|bill.?of.?materials|bom|draft.?project|save.?draft|project.?file/.test(label))return "OUTPUT";
+    if(/annotation|dimension|measurement|measure|distance|area|angle|coordinate|quantity|engineering.?diagnostic/.test(label))return "ANNOTATE";
+    if(/material|finish|visualization|3d|render|ceiling|texture|surface/.test(label))return "RENDER";
+    if(/component|furniture|opening|import|pdf|dxf|block|insert.?object|symbol|reference/.test(label))return "INSERT";
+    if(/layer|style|inspector|property|floor.?panel|building.?view|advanced.?tools|selected.?object|project.?manager|project.?navigator|standards|settings/.test(label))return "MANAGE";
+    if(/constraint|parameter|anchor|relationship/.test(label))return "PARAMETRIC";
+    if(/grid|snap|zoom|viewport|navigation|view.?control|coordinate.?system/.test(label))return "VIEW";
+    if(/add.?in|plugin|extension|integration/.test(label))return "ADDINS";
     return "HOME";
   }
-  function moveNode(node){
-    if(!node||node===host||node.classList&&node.classList.contains("panel-head"))return;
-    if(node.dataset&&node.dataset.moncadDocked==="true")return;
-    var category=moncadDockCategory(node);
+  function appendToolCard(node,category){
     var card=document.createElement("section");
     card.className="moncad-tool-card";
-    card.dataset.sourcePanel=node.id||"architectural-tools";
-    if(node.id==="moncadCreateNewDrawing"){
-      var createTitle=node.querySelector("h3");
-      if(createTitle)createTitle.textContent="CREATE DRAWING · QUICK DIMENSIONS";
-    }
+    card.dataset.sourcePanel=node.id||((node.querySelector("h3")||{}).textContent||"architectural-tools");
     card.appendChild(node);
     shelves[category].appendChild(card);
     if(node.dataset)node.dataset.moncadDocked="true";
     updateShelfState(category);
     if(!dock.hidden&&dock.dataset.activeTab===category)card.hidden=false;
+  }
+  function moveNode(node){
+    if(!node||node===host||node.classList&&node.classList.contains("panel-head"))return;
+    if(node.dataset&&node.dataset.moncadDocked==="true")return;
+    /* Separate the legacy grouped panel into independent ribbon shelves. */
+    if(node.tagName==="DETAILS"&&node.classList.contains("moncad-secondary-panel")){
+      var sections=Array.from(node.querySelectorAll(":scope > .panel-section"));
+      if(sections.length){
+        sections.forEach(function(section){appendToolCard(section,moncadDockCategory(section));});
+        node.remove();
+        return;
+      }
+    }
+    if(node.id==="moncadCreateNewDrawing"){
+      var createTitle=node.querySelector("h3");
+      if(createTitle)createTitle.textContent="CREATE DRAWING · QUICK DIMENSIONS";
+    }
+    appendToolCard(node,moncadDockCategory(node));
   }
   Array.from(host.children).forEach(moveNode);
   var observer=new MutationObserver(function(records){
