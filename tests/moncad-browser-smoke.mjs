@@ -54,6 +54,9 @@ try {
         url: location.href,
         title: document.title,
         rightpanelExists: !!document.getElementById("rightpanel"),
+        createSectionExists: !!document.getElementById("moncadCreateNewDrawing"),
+        createModalExists: !!document.getElementById("moncadCreateDrawingModal"),
+        workflowToggleExists: !!document.getElementById("moncad2DWorkflowToggle"),
         bodyText: (document.body?.innerText || "").slice(0, 700)
       };
     }
