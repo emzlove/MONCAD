@@ -1419,9 +1419,15 @@ function buildRibbon() {
       if (group) panel.appendChild(renderGroup(group));
     });
     if (!tab.groups.length) {
+      const emptyMessages = {
+        PARAMETRIC: "Parametric constraints are not yet implemented. This tab is reserved for dimension-driven relationships and constraint controls.",
+        VIEW: "View controls are being organized. Use the existing canvas view controls until the ribbon commands are connected.",
+        MANAGE: "Project properties and available settings are shown in the Tool Settings shelf below. Additional management commands still need implementation and testing.",
+        ADDINS: "No external add-ins are connected yet. This tab is reserved for verified extensions and integrations."
+      };
       const placeholder = document.createElement("div");
       placeholder.className = "ribbon-empty-panel";
-      placeholder.textContent = "MONCAD tools for this workspace tab will be added here.";
+      placeholder.textContent = emptyMessages[tab.id] || "No commands are assigned to this tab yet.";
       panel.appendChild(placeholder);
     }
     const isHome = tab.id === "HOME";
