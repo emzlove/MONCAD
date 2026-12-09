@@ -58,6 +58,8 @@ Latest confirmed browser run:
 
 - Geometry regression suite: **96/96 passed**.
 - Geometry recognition suite: **10/10 passed**.
+- Browser checks passed for line-linked dimension refresh after source-line length and angle changes; JOIN preserves both measured sub-ranges; BREAK reattaches dimensions to retained segments and flags dimensions spanning removed geometry.
+- A separate browser helper check passed for four base room perimeter dimensions after width/height changes and a 90° room rotation. This does not yet validate the Smart Builder's 16 wall-chain dimensions or full interactive room-edit workflow.
 - Welcome/account/editor launch checks passed.
 - No uncaught browser JavaScript errors were reported.
 - Smart Builder generated a 10 m × 10 m envelope with 2.80 m wall height, 0.15 m wall thickness, four connected wall segments and 16 associative dimensions.
@@ -70,6 +72,13 @@ Latest confirmed browser run:
 - Playwright performs canvas pointer clicks for both TRIM and EXTEND. Both commands correctly reject connected room walls with the parent-room protection message.
 - Expected and asserted: four connected joints remain intact; all four generated walls are protected from independent TRIM and EXTEND; no wall endpoints change.
 
+### Associative dimension maintenance (2026-12-09)
+
+- Source-line dimension endpoints and displayed measurements refresh after line length and angle changes.
+- JOIN retains the measured parameter ranges from both source segments on the combined segment.
+- BREAK reattaches dimensions that fit a retained segment and marks a dimension spanning the removed gap as `REVIEW` / `detached-after-break-review`.
+- Base room perimeter dimensions refresh after width/height changes and a 90° rotation in a helper-level browser check. The 16 Smart Builder wall-chain dimensions, visual offsets, live inspector interaction, undo/redo and persistence remain unverified.
+
 ### Free-line TRIM / EXTEND, history and dimensions (2026-12-09)
 
 - The browser test creates independent boundary and target line objects, then uses Playwright mouse clicks at deterministic canvas coordinates to select the boundary and target for a crossing-line TRIM and an endpoint EXTEND.
@@ -81,11 +90,11 @@ Latest confirmed browser run:
 
 ## Recommended engineering sequence
 
-1. Complete the live room-creation check and retain its result.
-2. Add tests using actual `ensureRoomWallTopology` output to verify that selected room-owned walls remain protected from direct geometry edits.
-3. Expand real free-line TRIM / EXTEND interaction coverage for nearest-boundary selection, endpoint choice, no-hit, parallel, collinear, endpoint-touch, multiple-boundary and arc-boundary cases.
-4. Extend undo/redo and associative-dimension checks to the remaining geometry cases and confirm dimension detachment/review behavior when a measured segment is removed.
-5. Test OFFSET/FILLET/CHAMFER against free geometry and near room boundaries.
-6. Only then consider separating pure geometry calculations from editor UI/state management into a dedicated geometry engine module.
+1. Extend real-canvas interaction tests for TRIM / EXTEND edge cases: nearest boundary, endpoint choice, no-hit, parallel, collinear, endpoint-touch and arc boundaries.
+2. Validate OFFSET, FILLET and CHAMFER against free geometry and near room boundaries, including history and dimension effects.
+3. Validate room editing through the actual editor controls: resize, rotate, move, undo/redo and the 16 Smart Builder wall-chain dimensions; inspect visual dimension offsets and save/reopen persistence.
+4. Exercise JOIN and BREAK through real canvas clicks, not only helper-level calls, and test their undo/redo behavior.
+5. After the above behavior is stable, separate pure geometry calculations from editor UI/state management into a dedicated geometry engine module. Keep editor adapters for history, selection, rendering, room topology and dimensions.
+6. Re-run all browser, geometry, recognition, history and data-integrity checks after each extraction.
 
-**Do not mark a tool engineering-complete based only on its helper tests.** Interactive behavior, data integrity, topology, dimensions, history and edge cases need evidence too.
+**Do not mark a tool engineering-complete based only on its helper tests.** Interactive behavior, data integrity, topology, dimensions, history and edge cases need evidence.
