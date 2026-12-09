@@ -12183,11 +12183,11 @@ function moncadBuildDrawingSheetPanel() {
     "<input id='moncadSheetProject' type='text' " +
       "style='width:100%;margin:5px 0;'>" +
 
-    "<label for='moncadSheetDesigner'>Designer</label>" +
+    "<label for='moncadSheetDesigner'>Engineer</label>" +
     "<input id='moncadSheetDesigner' type='text' " +
       "style='width:100%;margin:5px 0;'>" +
 
-    "<label for='moncadSheetClient'>Client</label>" +
+    "<label for='moncadSheetClient'>Owner / Client</label>" +
     "<input id='moncadSheetClient' type='text' " +
       "style='width:100%;margin:5px 0;'>" +
 
@@ -12353,6 +12353,20 @@ function moncadPrintDrawingSheet() {
     moncadSheetSettings.scale
   );
 
+  var drawingTypeLabels = {
+    "floor-plan": "ARCHITECTURAL FLOOR PLAN",
+    "foundation-plan": "FOUNDATION PLAN",
+    "roof-plan": "ROOF PLAN",
+    "front-elevation": "FRONT ELEVATION",
+    "rear-elevation": "REAR ELEVATION",
+    "side-elevations": "SIDE ELEVATIONS",
+    "building-section": "BUILDING SECTIONS",
+    "site-plan": "SITE PLAN",
+    "electrical-plan": "ELECTRICAL PLAN",
+    "plumbing-plan": "PLUMBING PLAN"
+  };
+  var drawingTitle = drawingTypeLabels[moncadDrawingType] || "ARCHITECTURAL DRAWING";
+
   var printWindow = window.open("", "_blank");
 
   if (!printWindow) {
@@ -12381,6 +12395,7 @@ function moncadPrintDrawingSheet() {
         "padding:2mm;font-size:8pt;overflow:hidden;}" +
       ".cell strong{display:block;font-size:7pt;margin-bottom:2mm;}" +
       ".brand{color:#182c48;font-weight:bold;font-size:15pt;}" +
+      ".sheet-name{display:block;font-size:8pt;font-weight:700;margin-top:1mm;color:#182c48;}" +
       "@media screen{body{background:#ddd}.sheet{margin:20px auto;" +
         "box-shadow:0 0 8px #888;}}" +
     "</style></head><body>" +
@@ -12391,12 +12406,13 @@ function moncadPrintDrawingSheet() {
       "<div class='titleblock'>" +
         "<div class='cell'><strong>PROJECT</strong>" +
           "<span class='brand'>MONCAD</span><br>" +
-          projectName + "</div>" +
+          projectName + "<br><span class='sheet-name'>" +
+          drawingTitle + "</span></div>" +
 
-        "<div class='cell'><strong>CLIENT</strong>" +
+        "<div class='cell'><strong>OWNER / CLIENT</strong>" +
           client + "</div>" +
 
-        "<div class='cell'><strong>DESIGNER</strong>" +
+        "<div class='cell'><strong>ENGINEER</strong>" +
           designer + "</div>" +
 
         "<div class='cell'><strong>DRAWING NUMBER</strong>" +
