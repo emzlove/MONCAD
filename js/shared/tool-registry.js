@@ -117,27 +117,51 @@
     return "Design & Sketch";
   }
 
+  var domObserver = null;
+  var watchedDomSelector = null;
+  var watchedDomStudio = "shared";
+  var watchedDomPattern = null;
+
   function registerDomControls(selector, studio, idPattern) {
-    var nodes = document.querySelectorAll(selector || "button[id]");
+    watchedDomSelector = selector || "button[id]";
+    watchedDomStudio = studio || "shared";
+    watchedDomPattern = idPattern || null;
+    var nodes = document.querySelectorAll(watchedDomSelector);
     var added = 0;
     Array.prototype.forEach.call(nodes, function (node) {
-      if (!node || !node.id || (idPattern && !idPattern.test(node.id))) return;
+      if (!node || !node.id || (watchedDomPattern && !watchedDomPattern.test(node.id))) return;
       var label = (node.getAttribute("aria-label") || node.title || node.textContent || node.id)
         .replace(/\\s+/g, " ").trim();
+      var category = watchedDomStudio === "fashion" ? fashionCategory(node.id) : "Shared Workspace";
       var item = add({
         id: node.id,
         label: label || node.id,
-        group: studio === "fashion" ? "Fashion Studio" : "Shared Workspace",
-        category: studio === "fashion" ? fashionCategory(node.id) : "Shared Workspace",
-        studio: studio || "shared",
+        group: watchedDomStudio === "fashion" ? "Fashion Studio" : "Shared Workspace",
+        category: category,
+        studio: watchedDomStudio,
         handler: "DOM-bound control (handler trace pending)",
         status: "needs-validation",
-        settingsPanel: node.closest(".panel-section, .fashion-tools, .fashion-main")?.id || null,
+        settingsPanel: node.closest(".panel-section, .fashion-tools, .fashion-main, section")?.id || null,
         source: "editor.html",
         notes: "Discovered from a DOM control. Verify its event binding and complete workflow before marking available."
       });
       if (item && item.id === node.id) added++;
     });
+
+    /* Fashion modules are progressively inserted by later initialization blocks.
+       Observe those additions so their controls enter the same registry without
+       changing their existing event handlers. */
+    if (!domObserver && document.body && window.MutationObserver) {
+      domObserver = new MutationObserver(function (mutations) {
+        var hasAddedElements = mutations.some(function (mutation) {
+          return mutation.addedNodes && mutation.addedNodes.length > 0;
+        });
+        if (hasAddedElements && watchedDomSelector) {
+          registerDomControls(watchedDomSelector, watchedDomStudio, watchedDomPattern);
+        }
+      });
+      domObserver.observe(document.body, { childList: true, subtree: true });
+    }
     return added;
   }
 
