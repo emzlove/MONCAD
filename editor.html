@@ -919,6 +919,7 @@ header.brand.moncad-editor-header .ribbon-tab{
   </div>
 </div>
 
+<script src="js/shared/tool-registry.js"></script>
 <script>
 "use strict";
 
@@ -1332,8 +1333,9 @@ function buildRibbon() {
     });
   });
 
-  const partialToolIds = new Set(["planned-layers","planned-snap","planned-properties","planned-zoom-in","planned-zoom-out","planned-fit","planned-styles"]);
-  const commandStatus = tool => tool.startsWith("planned-") ? (partialToolIds.has(tool) ? "partial" : "planned") : "needs-verification";
+  const toolRegistry = window.MONCAD_TOOL_REGISTRY || null;
+  const commandStatus = tool => toolRegistry ? toolRegistry.getStatus(tool) :
+    (tool.startsWith("planned-") ? "planned" : "needs-validation");
   const allTools = [];
   toolGroups.forEach((group,groupIndex) => {
     group.tools.forEach(([icon,label,tool],toolIndex) => {
@@ -1350,16 +1352,23 @@ function buildRibbon() {
     ["▧","Material Estimator","planned-material-estimator"],
     ["⌂","Building Wizard","planned-building-wizard"]
   ];
+  if (toolRegistry) toolRegistry.registerRibbon(toolGroups, smartBuilderTools);
   smartBuilderTools.forEach(([icon,label,tool],index) => {
     allTools.push({icon,label,tool,group:{name:"Smart Builder"},groupIndex:15,toolIndex:index});
   });
 
   function makeCommandButton(icon,label,tool,compact) {
     const status = commandStatus(tool);
+    const registryRecord = toolRegistry && toolRegistry.get(tool);
     const button = document.createElement("button");
     button.type = "button";
     button.className = "rtool" + (status === "planned" ? " is-planned" : status === "partial" ? " is-partial" : "");
     button.dataset.commandStatus = status;
+    if (registryRecord) {
+      button.dataset.toolStudio = registryRecord.studio;
+      button.dataset.toolCategory = registryRecord.category;
+      button.dataset.toolImplementation = registryRecord.status;
+    }
     button.dataset.toolId = tool;
     button.dataset.toolLabel = label.toLowerCase();
     button.dataset.toolGroup = "smart builder";
