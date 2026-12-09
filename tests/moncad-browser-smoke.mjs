@@ -25,6 +25,12 @@ try {
   await page.locator("#ribbon").waitFor({ state: "attached", timeout: 15000 });
   await page.locator("#designCanvas").waitFor({ state: "attached", timeout: 15000 });
 
+  await page.waitForFunction(
+    () => window.MONCAD_TOOL_REGISTRY &&
+      window.MONCAD_TOOL_REGISTRY.list({ studio: "fashion" }).length >= 15,
+    null,
+    { timeout: 10000 }
+  );
   const registryCheck = await page.evaluate(() => {
     const registry = window.MONCAD_TOOL_REGISTRY;
     if (!registry) return null;
