@@ -2771,6 +2771,19 @@ function moncadSelectionHitDistance(point,element,scale){
   return distance<=tolerance?distance:null;
 }
 
+function moncadAttachRoomToWall(segment, room) {
+  if (!segment || !room || room.type !== "room") return segment;
+  /* A direct room reference is runtime-only. Keeping it non-enumerable avoids
+     circular JSON snapshots while retaining fast ownership checks in-editor. */
+  Object.defineProperty(segment, "parentRoom", {
+    value: room,
+    writable: true,
+    configurable: true,
+    enumerable: false
+  });
+  return segment;
+}
+
 function findElementAtPoint(point) {
   var best=null,bestDistance=Infinity;
   var scale=Math.max(Number(viewScale)||1,0.01),tieTolerance=0.5/scale;
@@ -2795,7 +2808,7 @@ function findElementAtPoint(point) {
       var distance=Math.hypot(point.x-(a.x+t*dx),point.y-(a.y+t*dy));
       var threshold=Math.max(8/scale,(Number(segment.wallThickness)||0.15)*SCALE/2+4/scale);
       if(distance<=threshold&&distance<bestDistance){
-        segment.parentRoom=room;
+        moncadAttachRoomToWall(segment,room);
         segment.displayX1=a.x;segment.displayY1=a.y;
         segment.displayX2=b.x;segment.displayY2=b.y;
         best=segment;bestDistance=distance;
@@ -2831,7 +2844,7 @@ function moncadFindRoomWallAtPoint(point) {
       var distance=Math.hypot(point.x-(a.x+t*dx),point.y-(a.y+t*dy));
       var threshold=Math.max(8/scale,(Number(segment.wallThickness)||0.15)*SCALE/2+4/scale);
       if(distance<=threshold&&distance<bestDistance){
-        segment.parentRoom=room;
+        moncadAttachRoomToWall(segment,room);
         segment.displayX1=a.x;segment.displayY1=a.y;
         segment.displayX2=b.x;segment.displayY2=b.y;
         best=segment;bestDistance=distance;
@@ -2868,7 +2881,7 @@ function getAlignmentBounds(item) {
       var current=ensureRoomWallTopology(parentRoom).find(function(w){return w.id===item.id;});
       if(!current){setStatus("Wall is no longer part of this room");return;}
       current.wallHeight=h;current.wallThickness=t;
-      current.parentRoom=parentRoom;
+      moncadAttachRoomToWall(current,parentRoom);
       updateInspector();renderCanvas();updateEstimate();
       setStatus((current.side||"Wall")+" wall properties updated; connected corners preserved");
     });
@@ -14380,7 +14393,7 @@ function moncadFindSelectedWall() {
         return item && item.type === "room" && item.id === selectedElement.roomId;
       });
       if (owner) {
-        selectedElement.parentRoom = owner;
+        moncadAttachRoomToWall(selectedElement,owner);
         return selectedElement;
       }
     }
@@ -14760,7 +14773,7 @@ window.moncadRunAttachedOpeningTests = function() {
   var room={id:"opening-test-room",type:"room",x:0,y:0,width:500,height:400,wallHeight:3,wallThicknessMetres:0.15};
   var walls=ensureRoomWallTopology(room);
   var north=walls[0];
-  north.parentRoom=room;
+  moncadAttachRoomToWall(north,room);
   var len=Math.hypot(north.x2-north.x1,north.y2-north.y1);
   var checks=[
     ["Room walls expose a stable host identity",north.roomId===room.id&&north.side==="north"],
