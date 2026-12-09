@@ -9,9 +9,11 @@ This ledger separates code presence from verified behavior. "Present" means code
 
 - Extracted the welcome-screen timeout fallback to `js/shared/welcome-fallback.js`.
 - Extracted the official emblem loader to `js/shared/official-emblem-loader.js`.
-- Kept both script references at their original positions in `editor.html` to preserve execution order.
-- GitHub source-validation workflow passed after the extraction.
-- Playwright browser smoke test passed for welcome screen, account tabs, and editor launch. This does not validate drawing commands or engineering geometry.
+- Extracted tool dock placement to `js/shared/tool-dock-host.js`.
+- Extracted the project material price library to `js/architecture/price-library.js`; it stores local user-entered overrides and is not a verified market-price feed.
+- Kept each extracted script reference at their original positions in `editor.html` to preserve execution order.
+- GitHub source-validation workflow passed after each extraction, including the price-library extraction.
+- Playwright browser smoke test passed for welcome screen, account tabs, and editor launch after the tool-dock extraction. The latest run after the price-library extraction is still pending at the time of this update. This does not validate drawing commands or engineering geometry.
 - Removed a duplicate validation workflow; the existing repository validator already checks HTML script references and JavaScript syntax.
 
 ## Application foundation
