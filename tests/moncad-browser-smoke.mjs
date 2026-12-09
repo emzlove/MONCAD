@@ -515,6 +515,114 @@ try {
   console.log("PASS: four actual Smart Builder wall objects reject independent TRIM and EXTEND; all four joints remain connected and wall endpoints remain unchanged.");
   assert(roomCheck.generatedRoomCount > 0, "Smart Builder did not generate any internal rooms.");
 
+
+  // Exercise OFFSET, FILLET and CHAMFER through real canvas pointer events.
+  async function prepareCornerCase(kind) {
+    return page.evaluate(kind => {
+      const canvas=document.getElementById("designCanvas"),r=canvas.getBoundingClientRect();
+      const cx=(r.width/2-viewOffsetX)/viewScale,cy=(r.height/2-viewOffsetY)/viewScale;
+      const y=cy+(kind==="offset"?-120:kind==="chamfer"?120:0);
+      const line=(id,x,y,x2,y2)=>({id,type:"line",x,y,x2,y2,width:x2-x,height:y2-y,layer:activeLayer||"0"});
+      const dim=(id,sourceId,x1,y1,x2,y2)=>({id,type:"dimension",sourceId,x1,y1,x2,y2,offsetX:0,offsetY:18,label:formatMeasurement(Math.hypot(x2-x1,y2-y1))});
+      const out={kind,corner:{x:cx,y},ids:[]};
+      if(kind==="offset"){
+        const source=line("browser-offset-source",cx-80,y,cx+80,y);
+        const d=dim("browser-offset-dimension",source.id,cx-80,y,cx+80,y);
+        elements.push(d,source);out.ids=[source.id,d.id];
+        out.clicks=[{x:cx,y},{x:cx,y:y-40}];
+        document.getElementById("moncadOffsetDistance").value="25";
+      }else{
+        const a=line("browser-"+kind+"-first",cx-100,y,cx,y);
+        const b=line("browser-"+kind+"-second",cx,y-100,cx,y);
+        const da=dim("browser-"+kind+"-first-dim",a.id,cx-100,y,cx,y);
+        const db=dim("browser-"+kind+"-second-dim",b.id,cx,y-100,cx,y);
+        elements.push(da,db,a,b);out.ids=[a.id,b.id,da.id,db.id];
+        out.clicks=[{x:cx-50,y},{x:cx,y:y-50}];
+        if(kind==="fillet")document.getElementById("moncadFilletRadius").value="20";
+        if(kind==="chamfer"){
+          document.getElementById("moncadChamferDistance1").value="20";
+          document.getElementById("moncadChamferDistance2").value="20";
+        }
+      }
+      renderCanvas();
+      out.client=out.clicks.map(p=>({x:r.left+viewOffsetX+p.x*viewScale,y:r.top+viewOffsetY+p.y*viewScale}));
+      return out;
+    },kind);
+  }
+
+  async function runUndoRedo(kind, ids, validate) {
+    const after=await page.evaluate(({kind,ids})=>{
+      const get=id=>elements.find(e=>e&&e.id===id);
+      const len=e=>e?Math.hypot(e.x2-e.x,e.y2-e.y):null;
+      if(kind==="offset"){
+        const d=get(ids[1]),copies=elements.filter(e=>e&&e.name==="Line Offset");
+        return {source:!!get(ids[0]),dimensionSource:d&&d.sourceId,copies:copies.length,
+          copy:copies.length?{x:copies[copies.length-1].x,y:copies[copies.length-1].y}:null};
+      }
+      const op=elements.find(e=>e&&e.id&&e.id.startsWith(kind==="fillet"?"fillet-":"chamfer-"));
+      return {first:get(ids[0])&&{id:get(ids[0]).id,length:len(get(ids[0]))},
+        second:get(ids[1])&&{id:get(ids[1]).id,length:len(get(ids[1]))},
+        d1:get(ids[2])&&{sourceId:get(ids[2]).sourceId,label:get(ids[2]).label},
+        d2:get(ids[3])&&{sourceId:get(ids[3]).sourceId,label:get(ids[3]).label},
+        operation:op&&{id:op.id,type:op.type,radius:op.radius,length:len(op)}};
+    },{kind,ids});
+    assert(validate(after),"Unexpected "+kind.toUpperCase()+" result: "+JSON.stringify(after));
+    await page.keyboard.press("Control+z");
+    const undone=await page.evaluate(({kind,ids})=>{
+      const get=id=>elements.find(e=>e&&e.id===id);
+      if(kind==="offset")return {source:!!get(ids[0]),copy:elements.some(e=>e&&e.name==="Line Offset")};
+      return {first:!!get(ids[0]),second:!!get(ids[1]),d1:get(ids[2])?.sourceId,d2:get(ids[3])?.sourceId,
+        op:elements.some(e=>e&&e.id&&e.id.startsWith(kind==="fillet"?"fillet-":"chamfer-"))};
+    },{kind,ids});
+    if(kind==="offset")assert(undone.source&&!undone.copy,"OFFSET undo failed: "+JSON.stringify(undone));
+    else{
+      assert(undone.first&&undone.second&&!undone.op,"Undo failed for "+kind+": "+JSON.stringify(undone));
+      assert.equal(undone.d1,ids[0]);assert.equal(undone.d2,ids[1]);
+    }
+    await page.keyboard.press("Control+y");
+    const redone=await page.evaluate(({kind,ids})=>{
+      const get=id=>elements.find(e=>e&&e.id===id);
+      if(kind==="offset")return {source:!!get(ids[0]),copy:elements.some(e=>e&&e.name==="Line Offset")};
+      return {first:!!get(ids[0]),second:!!get(ids[1]),d1:get(ids[2])?.sourceId,d2:get(ids[3])?.sourceId,
+        op:elements.some(e=>e&&e.id&&e.id.startsWith(kind==="fillet"?"fillet-":"chamfer-"))};
+    },{kind,ids});
+    if(kind==="offset")assert(redone.source&&redone.copy,"OFFSET redo failed: "+JSON.stringify(redone));
+    else{
+      assert(!redone.first&&!redone.second&&redone.op,"Redo failed for "+kind+": "+JSON.stringify(redone));
+      assert.notEqual(redone.d1,ids[0]);assert.notEqual(redone.d2,ids[1]);
+    }
+    return after;
+  }
+
+  const offsetCase=await prepareCornerCase("offset");
+  await page.evaluate(()=>moncadActivateAdvancedTool("offset"));
+  await page.mouse.click(offsetCase.client[0].x,offsetCase.client[0].y);
+  await page.mouse.click(offsetCase.client[1].x,offsetCase.client[1].y);
+  await runUndoRedo("offset",offsetCase.ids,r=>r.source&&r.copies===1&&
+    Math.abs(r.copy.y-(offsetCase.corner.y-25))<1e-5&&r.dimensionSource===offsetCase.ids[0]);
+  console.log("PASS: OFFSET real mouse clicks, parallel distance, dimension preservation, undo and redo.");
+
+  const filletCase=await prepareCornerCase("fillet");
+  await page.evaluate(()=>moncadActivateAdvancedTool("fillet"));
+  await page.mouse.click(filletCase.client[0].x,filletCase.client[0].y);
+  await page.mouse.click(filletCase.client[1].x,filletCase.client[1].y);
+  await runUndoRedo("fillet",filletCase.ids,r=>r.operation&&r.operation.type==="filletArc"&&
+    Math.abs(r.operation.radius-20)<1e-7&&r.first&&r.second&&
+    Math.abs(r.first.length-80)<1e-5&&Math.abs(r.second.length-80)<1e-5&&
+    r.d1?.sourceId!==filletCase.ids[0]&&r.d2?.sourceId!==filletCase.ids[1]);
+  console.log("PASS: FILLET real mouse clicks, tangent radius, retained lengths, dimension rebinding, undo and redo.");
+
+  const chamferCase=await prepareCornerCase("chamfer");
+  await page.evaluate(()=>moncadActivateAdvancedTool("chamfer"));
+  await page.mouse.click(chamferCase.client[0].x,chamferCase.client[0].y);
+  await page.mouse.click(chamferCase.client[1].x,chamferCase.client[1].y);
+  await runUndoRedo("chamfer",chamferCase.ids,r=>r.operation&&r.operation.type==="line"&&
+    r.first&&r.second&&Math.abs(r.first.length-80)<1e-5&&
+    Math.abs(r.second.length-80)<1e-5&&Math.abs(r.operation.length-Math.sqrt(800))<1e-5&&
+    r.d1?.sourceId!==chamferCase.ids[0]&&r.d2?.sourceId!==chamferCase.ids[1]);
+  console.log("PASS: CHAMFER real mouse clicks, 20-by-20 bevel, retained lengths, dimension rebinding, undo and redo.");
+  await page.evaluate(()=>moncadCancelAdvancedTool(false));
+
   await page.waitForTimeout(500);
   assert.equal(pageErrors.length, 0, `Uncaught browser errors:\\n${pageErrors.join("\\n")}`);
 
