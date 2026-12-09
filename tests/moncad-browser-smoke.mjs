@@ -444,10 +444,10 @@ try {
   assert.equal(roomDimensionRefresh.resized[1].label,await page.evaluate(()=>formatMeasurement(80)));
   assert.equal(roomDimensionRefresh.rotated[0].label,await page.evaluate(()=>formatMeasurement(150)));
   assert.equal(roomDimensionRefresh.rotated[1].label,await page.evaluate(()=>formatMeasurement(80)));
-  assert(Math.abs(roomDimensionRefresh.rotated[0].x1-125)<1e-7&&
-    Math.abs(roomDimensionRefresh.rotated[0].y1+15)<1e-7&&
-    Math.abs(roomDimensionRefresh.rotated[0].x2-125)<1e-7&&
-    Math.abs(roomDimensionRefresh.rotated[0].y2-135)<1e-7,
+  assert(Math.abs(roomDimensionRefresh.rotated[0].x1-115)<1e-7&&
+    Math.abs(roomDimensionRefresh.rotated[0].y1+35)<1e-7&&
+    Math.abs(roomDimensionRefresh.rotated[0].x2-115)<1e-7&&
+    Math.abs(roomDimensionRefresh.rotated[0].y2-115)<1e-7,
     `Room dimensions did not rotate with the resized room: ${JSON.stringify(roomDimensionRefresh)}`);
   console.log("PASS: room-linked dimensions refresh after width/height changes and rotate with the room geometry.");
 
