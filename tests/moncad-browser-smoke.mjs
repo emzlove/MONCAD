@@ -39,6 +39,51 @@ try {
   assert(recognition, "MONCAD geometry recognition tests are not available.");
   assert.equal(recognition.failed, 0, `Geometry recognition failures (${recognition.failed}): ${recognition.tests.filter(test => !test[1]).map(test => test[0]).join("; ")}`);
 
+  const roomCheck = await page.evaluate(() => {
+    const fields = {
+      length: document.getElementById("roomLength"),
+      width: document.getElementById("roomWidth"),
+      wallHeight: document.getElementById("wallHeight"),
+      wallThickness: document.getElementById("wallThickness")
+    };
+    if (Object.values(fields).some(field => !field)) return { available: false };
+    fields.length.value = "10";
+    fields.width.value = "10";
+    fields.wallHeight.value = "2.8";
+    fields.wallThickness.value = "15";
+    if (typeof window.createRoomFromInputs !== "function") return { available: false };
+    window.createRoomFromInputs(true);
+    const room = elements.find(item => item && item.type === "room");
+    if (!room) return { available: true, created: false };
+    const walls = Array.isArray(room.wallSegments) ? room.wallSegments : [];
+    const dimensions = elements.filter(item => item && item.type === "dimension" && item.roomId === room.id);
+    const wallLengths = walls.map(wall => Math.hypot(wall.x2 - wall.x1, wall.y2 - wall.y1) / SCALE);
+    return {
+      available: true,
+      created: true,
+      widthMetres: room.width / SCALE,
+      depthMetres: room.height / SCALE,
+      area: room.area,
+      wallHeight: room.wallHeight,
+      wallThickness: room.wallThickness,
+      wallCount: walls.length,
+      wallLengths,
+      dimensions: dimensions.length,
+      wallsLinked: walls.every(wall => wall.roomId === room.id && wall.connected === true)
+    };
+  });
+  assert(roomCheck.available, "Room creation controls or function are unavailable.");
+  assert(roomCheck.created, "10 m × 10 m test room was not created.");
+  assert.equal(roomCheck.widthMetres, 10, "Room clear width is not 10 m.");
+  assert.equal(roomCheck.depthMetres, 10, "Room clear depth is not 10 m.");
+  assert.equal(roomCheck.area, 100, "Room area is not 100 m².");
+  assert.equal(roomCheck.wallHeight, 2.8, "Wall height is not 2.80 m.");
+  assert.equal(roomCheck.wallThickness, 0.15, "Wall thickness is not 0.15 m.");
+  assert.equal(roomCheck.wallCount, 4, "Room does not have four topology wall segments.");
+  assert(roomCheck.wallLengths.every(length => Math.abs(length - 10) < 1e-7), "One or more generated walls are not 10 m long.");
+  assert.equal(roomCheck.dimensions, 4, "Room did not receive four associative perimeter dimensions.");
+  assert(roomCheck.wallsLinked, "Generated wall segments are not linked to the parent room.");
+
   await page.waitForTimeout(500);
   assert.equal(pageErrors.length, 0, `Uncaught browser errors:\\n${pageErrors.join("\\n")}`);
 
@@ -49,6 +94,7 @@ try {
   console.log("PASS: editor ribbon and design canvas are present.");
   console.log(`PASS: geometry regression suite (${geometry.passed}/${geometry.total}).`);
   console.log(`PASS: geometry recognition suite (${recognition.passed}/${recognition.passed + recognition.failed}).`);
+  console.log("PASS: live editor created a 10 m × 10 m room with 2.80 m walls, 0.15 m thickness, four connected wall segments, and four dimensions.");
   console.log("PASS: no uncaught browser JavaScript errors.");
 } finally {
   await browser.close();
