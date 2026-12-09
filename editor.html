@@ -12428,7 +12428,16 @@ function moncadPrintDrawingSheet() {
     "</div>" +
 
     "<script>window.onload=function(){window.print();};<\/script>" +
-    "
+    "</body></html>";
+
+
+
+  printWindow.document.open();
+  printWindow.document.write(html);
+  printWindow.document.close();
+  moncadProjectStatus("Drawing sheet opened for printing.");
+}</script>
+
 <style id="moncad-toolbar-tool-dock-v1">
 /* Move architectural settings and panels into ribbon-associated tool shelves. */
 #rightpanel.rightpanel{display:none!important;width:0!important;min-width:0!important;max-width:0!important;flex:0 0 0!important;overflow:hidden!important;border:0!important;padding:0!important;margin:0!important}
@@ -12619,13 +12628,6 @@ function moncadPrintDrawingSheet() {
 })();
 </script>
 
-</body></html>";
-
-  printWindow.document.open();
-  printWindow.document.write(html);
-  printWindow.document.close();
-  moncadProjectStatus("Drawing sheet opened for printing.");
-}</script>
 
 
 <script id="moncad-official-emblem-loader">
