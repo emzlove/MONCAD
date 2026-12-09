@@ -419,6 +419,41 @@ try {
     `Dimension endpoint did not follow the angled source line: ${JSON.stringify(dimensionRefresh)}`);
   console.log("PASS: associative dimensions refresh their endpoints and measured labels after source-line length and angle changes.");
 
+  const breakDimensionCheck = await page.evaluate(() => {
+    const source={id:"browser-break-dimension-source",type:"line",x:0,y:0,x2:100,y2:0};
+    const makeDimension=(id,x1,x2)=>({id,type:"dimension",sourceId:source.id,
+      x1,y1:0,x2,y2:0,offsetX:0,offsetY:20,label:formatMeasurement(x2-x1)});
+    const left=makeDimension("browser-break-dim-left",10,30);
+    const right=makeDimension("browser-break-dim-right",70,90);
+    const acrossGap=makeDimension("browser-break-dim-gap",20,80);
+    elements.push(source,left,right,acrossGap);
+    const result=moncadBreakLineEntity(source,{x:40,y:0},{x:60,y:0});
+    if(result.changed)moncadReassociateBrokenDimensions(source.id,result.replacements);
+    const outcome={
+      changed:result.changed,
+      pieces:result.replacements?.map(piece=>({id:piece.id,x:piece.x,x2:piece.x2})),
+      left:{sourceId:left.sourceId,status:left.associationStatus,label:left.label},
+      right:{sourceId:right.sourceId,status:right.associationStatus,label:right.label},
+      acrossGap:{sourceId:acrossGap.sourceId,status:acrossGap.associationStatus,label:acrossGap.label,needsReview:acrossGap.needsReview}
+    };
+    elements=elements.filter(item=>![source,left,right,acrossGap].includes(item));
+    return outcome;
+  });
+  assert.equal(breakDimensionCheck.changed,true,`BREAK did not create retained segments: ${JSON.stringify(breakDimensionCheck)}`);
+  assert.equal(breakDimensionCheck.pieces.length,2,`BREAK should preserve two outside segments: ${JSON.stringify(breakDimensionCheck)}`);
+  assert.equal(breakDimensionCheck.left.sourceId,breakDimensionCheck.pieces[0].id,
+    `Left retained dimension was not reassociated: ${JSON.stringify(breakDimensionCheck)}`);
+  assert.equal(breakDimensionCheck.right.sourceId,breakDimensionCheck.pieces[1].id,
+    `Right retained dimension was not reassociated: ${JSON.stringify(breakDimensionCheck)}`);
+  assert.equal(breakDimensionCheck.left.status,"associative");
+  assert.equal(breakDimensionCheck.right.status,"associative");
+  assert.equal(breakDimensionCheck.acrossGap.sourceId,undefined,
+    `A dimension spanning removed geometry must not remain attached: ${JSON.stringify(breakDimensionCheck)}`);
+  assert.equal(breakDimensionCheck.acrossGap.status,"detached-after-break-review");
+  assert.equal(breakDimensionCheck.acrossGap.label,"REVIEW");
+  assert.equal(breakDimensionCheck.acrossGap.needsReview,true);
+  console.log("PASS: BREAK reattaches dimensions to retained segments and flags dimensions crossing removed geometry for review.");
+
   await page.evaluate(() => {
     moncadCancelAdvancedTool(false);
     if(window.__moncadFreeGeometryRestore){
