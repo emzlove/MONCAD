@@ -73,6 +73,9 @@ Shared modules extracted without changing their original execution positions:
 Architecture module extracted at its original script position:
 
 - `js/architecture/price-library.js`
+- `js/geometry/recognition.js`
+
+The geometry recognition module is non-destructive and depends on the editor's global `elements` array plus the previously initialized floor-plan import panel. Its script tag remains at the original position after the DXF import logic. Recognition hints are not confirmed architectural objects.
 
 The price library currently stores user-entered country/currency-specific overrides in browser local storage. Its “standard reference price” column is not populated with verified market data; do not present it as a live supplier-price feed.
 
