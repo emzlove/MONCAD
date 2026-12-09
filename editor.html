@@ -4905,6 +4905,16 @@ if (addRoomButton) {
 /* ---------- FOUR-SIDE DIMENSION PLACEHOLDER ---------- */
 /* Detailed adjustable dimension tools will be added in a later part. */
 
+/* Shared association entry point used by geometry-modify handlers.
+   Replacements keep only dimensions that still fit the new segment; split or
+   removed sources detach affected dimensions for explicit review. */
+function moncadRebindDimensions(oldSourceId, replacementSource, detach) {
+  if (detach || !replacementSource) {
+    return moncadReassociateBrokenDimensions(oldSourceId, []);
+  }
+  return moncadReassociateJoinedDimensions(oldSourceId, replacementSource);
+}
+
 function addAutomaticDimensions() {
   if (!selectedElement || selectedElement.type !== "room") {
     setStatus("Select a room first to add dimensions");
