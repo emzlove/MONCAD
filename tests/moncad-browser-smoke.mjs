@@ -288,8 +288,18 @@ try {
   }, freeGeometry.trimTarget);
   console.log("Free target hit-test: "+JSON.stringify(freeTargetProbe));
   await page.evaluate(() => moncadActivateAdvancedTool("trim"));
-  await page.mouse.click(freeGeometry.trimBoundary.x,freeGeometry.trimBoundary.y);
-  await page.mouse.click(freeGeometry.trimTarget.x,freeGeometry.trimTarget.y);
+  await page.evaluate(points => {
+    const canvas=document.getElementById("designCanvas");
+    const dispatch=point=>{
+      const event=new PointerEvent("pointerdown",{bubbles:true,cancelable:true,clientX:point.x,clientY:point.y,
+        pointerId:1,pointerType:"mouse",isPrimary:true,button:0,buttons:1});
+      canvas.dispatchEvent(event);
+      canvas.dispatchEvent(new PointerEvent("pointerup",{bubbles:true,cancelable:true,clientX:point.x,clientY:point.y,
+        pointerId:1,pointerType:"mouse",isPrimary:true,button:0,buttons:0}));
+    };
+    dispatch(points.trimBoundary);
+    dispatch(points.trimTarget);
+  }, freeGeometry);
   let freeTrim = await page.evaluate(() => {
     const item=elements.find(element=>element&&element.id==="browser-free-trim-target");
     return item?{x:item.x,y:item.y,x2:item.x2,y2:item.y2,status:document.getElementById("moncadAdvancedStatus")?.textContent||""}:null;
