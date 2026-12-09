@@ -280,6 +280,13 @@ try {
     };
   });
   console.log("Free geometry pointer coordinates: "+JSON.stringify({bounds:freeGeometry.bounds,boundary:freeGeometry.trimBoundary,target:freeGeometry.trimTarget}));
+  const freeTargetProbe = await page.evaluate(clientPoint => {
+    const point = getCanvasPoint({clientX:clientPoint.x,clientY:clientPoint.y});
+    const hit = findElementAtPoint(point);
+    return { point, hitId:hit&&hit.id||null, hitType:hit&&hit.type||null, currentTool,
+      rect:(()=>{const r=document.getElementById("designCanvas").getBoundingClientRect();return {left:r.left,top:r.top,width:r.width,height:r.height};})() };
+  }, freeGeometry.trimTarget);
+  console.log("Free target hit-test: "+JSON.stringify(freeTargetProbe));
   await page.evaluate(() => moncadActivateAdvancedTool("trim"));
   await page.mouse.click(freeGeometry.trimBoundary.x,freeGeometry.trimBoundary.y);
   await page.mouse.click(freeGeometry.trimTarget.x,freeGeometry.trimTarget.y);
