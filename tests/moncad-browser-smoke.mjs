@@ -262,7 +262,7 @@ try {
     const rect = canvas.getBoundingClientRect();
     const centerX = (rect.width/2-viewOffsetX)/viewScale;
     const centerY = (rect.height/2-viewOffsetY)/viewScale;
-    const x = centerX + 40, y = centerY + 30;
+    const x = centerX - 50, y = centerY + 30;
     const trimBoundary = { id:"browser-free-trim-boundary", type:"line", x:x+100, y:y-50, x2:x+100, y2:y+50 };
     const trimTarget = { id:"browser-free-trim-target", type:"line", x:x, y:y, x2:x+200, y2:y };
     const extendBoundary = { id:"browser-free-extend-boundary", type:"line", x:x+180, y:y+130-50, x2:x+180, y2:y+130+50 };
