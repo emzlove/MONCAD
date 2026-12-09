@@ -46,13 +46,15 @@ try {
       wallHeight: document.getElementById("wallHeight"),
       wallThickness: document.getElementById("wallThickness")
     };
-    if (Object.values(fields).some(field => !field)) return { available: false };
+    const createButton = document.getElementById("createRoom");
+    if (Object.values(fields).some(field => !field) || !createButton) {
+      return { available: false, missing: Object.entries(fields).filter(([, field]) => !field).map(([name]) => name).concat(createButton ? [] : ["createRoom button"]) };
+    }
     fields.length.value = "10";
     fields.width.value = "10";
     fields.wallHeight.value = "2.8";
     fields.wallThickness.value = "15";
-    if (typeof window.createRoomFromInputs !== "function") return { available: false };
-    window.createRoomFromInputs(true);
+    createButton.click();
     const room = elements.find(item => item && item.type === "room");
     if (!room) return { available: true, created: false };
     const walls = Array.isArray(room.wallSegments) ? room.wallSegments : [];
