@@ -3169,7 +3169,13 @@ function updateInspector() {
         "<label>Furniture display style<select id='editFurnitureDisplayStyle'>" +
           "<option value='technical'" + ((item.displayStyle || "technical") === "technical" ? " selected" : "") + ">Black-and-white technical</option>" +
           "<option value='colour'" + (item.displayStyle === "colour" ? " selected" : "") + ">Coloured presentation</option>" +
-        "</select></label>" : "") +
+        "</select></label>" +
+        (item.featureType === "indoor-plant" ?
+          "<div class='panel-section'><b>Plant appearance</b></div>" +
+          "<label>Foliage colour<input id='editPlantLeafColor' type='color' value='" +
+          (/^#[0-9a-f]{6}$/i.test(item.plantLeafColor || "") ? item.plantLeafColor : "#6f9676") + "'></label>" +
+          "<label>Pot / planter colour<input id='editPlantPotColor' type='color' value='" +
+          (/^#[0-9a-f]{6}$/i.test(item.plantPotColor || "") ? item.plantPotColor : "#c9b08c") + "'></label>" : "") : "") +
       (item.type === "room" ?
         "<label>Wall height (m)<input id='editRoomWallHeight' type='number' min='0.1' max='30' step='0.01' value='" +
         (Number(item.wallHeight) || 3) + "'></label>" +
@@ -3274,6 +3280,10 @@ function updateInspector() {
       var color = document.getElementById("editColor").value;
       var furnitureDisplayStyle = item.type === "furniture"
         ? document.getElementById("editFurnitureDisplayStyle").value : null;
+      var plantLeafColor = item.featureType === "indoor-plant"
+        ? document.getElementById("editPlantLeafColor").value : null;
+      var plantPotColor = item.featureType === "indoor-plant"
+        ? document.getElementById("editPlantPotColor").value : null;
       var layerName = document.getElementById("editLayer").value.trim();
       var roomWallHeight = item.type === "room" ? Number(document.getElementById("editRoomWallHeight").value) : null;
       var roomWallThickness = item.type === "room" ? Number(document.getElementById("editRoomWallThickness").value) : null;
@@ -3313,6 +3323,12 @@ function updateInspector() {
       if (![width, height, x, y].every(Number.isFinite) ||
           (!isLinearObject && (width < 0 || height < 0))) {
         setStatus("Enter valid positions and dimensions");
+        return;
+      }
+      if (item.featureType === "indoor-plant" &&
+          (!/^#[0-9a-f]{6}$/i.test(plantLeafColor) ||
+           !/^#[0-9a-f]{6}$/i.test(plantPotColor))) {
+        setStatus("Choose valid foliage and pot colours");
         return;
       }
       if (isCircle && Math.abs(width - height) > 0.01) {
@@ -3378,6 +3394,10 @@ function updateInspector() {
       if (item.type === "furniture" &&
           ["technical", "colour"].includes(furnitureDisplayStyle)) {
         item.displayStyle = furnitureDisplayStyle;
+      }
+      if (item.featureType === "indoor-plant") {
+        item.plantLeafColor = plantLeafColor;
+        item.plantPotColor = plantPotColor;
       }
       item.layer = layerName;
       if (isLinearObject) {
@@ -15268,7 +15288,7 @@ function moncadDrawFurnitureSymbol(c, item) {
   } else if(n.includes('wash basin')||n.includes('sink')){
     box(-w/2,-h/2,w,h,fill,m*.1);c.beginPath();c.ellipse(0,0,w*.31,h*.32,0,0,Math.PI*2);c.fillStyle=paper;c.fill();c.stroke();
   } else if(n.includes('plant')||n.includes('palm')||n.includes('fig')||n.includes('snake')||n.includes('green wall')||n.includes('planter')){
-    var leafTone=tone('#6f9676'),leafLight=tone('#9bb58d'),potTone=tone('#c9b08c');
+    var leafTone=tone(item.plantLeafColor||'#6f9676'),leafLight=tone(item.plantLeafColor||'#9bb58d'),potTone=tone(item.plantPotColor||'#c9b08c');
     if(n.includes('green wall')){
       box(-w/2,-h/2,w,h,tone('#dce5d5'),m*.025);
       var rows=3,cols=7;
