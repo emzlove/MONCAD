@@ -831,6 +831,31 @@ header.brand.moncad-editor-header .ribbon-tab{
 }
 </style>
 
+<style id="moncad-expanded-autocad-ribbon-v1">
+/* One AutoCAD-inspired application bar: logo + quick access only. */
+#menus.moncad-menu-bar{display:none!important}
+#moncadQuickAccess{display:flex!important;align-items:center;gap:4px;flex:0 0 auto;margin-left:8px}
+#moncadQuickAccess button{width:30px;height:30px;display:inline-flex;align-items:center;justify-content:center;border:1px solid #435872;border-radius:3px;background:#203550;color:#f3e4bf;cursor:pointer}
+#moncadQuickAccess button:hover{background:#34516f;border-color:#d6b56d}
+#moncadQuickAccess button svg{width:17px;height:17px;stroke:currentColor;fill:none;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
+#ribbon.ribbon{max-height:none!important;overflow:visible!important}
+#ribbon .ribbon-panel{display:flex!important;flex-wrap:nowrap!important;align-items:stretch!important;min-height:124px!important;max-height:150px!important;overflow-x:auto!important;overflow-y:hidden!important;scroll-behavior:smooth!important}
+#ribbon .ribbon-panel .moncad-ribbon-group{flex:0 0 auto!important;min-width:max-content!important}
+#ribbon .ribbon-panel .rtools{display:grid!important;grid-auto-flow:column!important;grid-template-rows:repeat(2,minmax(48px,1fr))!important;grid-auto-columns:52px!important;gap:3px!important;align-items:stretch!important}
+#ribbon .ribbon-panel .rtool{width:52px!important;min-width:52px!important;height:49px!important;min-height:49px!important;flex:0 0 52px!important}
+#ribbon .ribbon-panel .rtool .tool-caption{font-size:8px!important;max-width:48px!important}
+#ribbon .ribbon-tabs{flex:0 0 auto!important}
+#ribbon .moncad-smart-builder{display:block!important;flex:0 0 auto!important}
+#ribbon .moncad-smart-builder[hidden]{display:block!important}
+@media(max-width:700px){
+ #moncadQuickAccess{gap:2px;margin-left:3px}
+ #moncadQuickAccess button{width:26px;height:27px}
+ #ribbon .ribbon-panel{min-height:116px!important;max-height:132px!important}
+ #ribbon .ribbon-panel .rtools{grid-template-rows:repeat(2,46px)!important;grid-auto-columns:46px!important}
+ #ribbon .ribbon-panel .rtool{width:46px!important;min-width:46px!important;height:46px!important;min-height:46px!important}
+}
+</style>
+
 </head>
 
 <body>
@@ -1264,7 +1289,7 @@ function buildRibbon() {
   const panel = document.createElement("div");
   panel.className = "ribbon-panel";
   panel.id = "moncadRibbonPanel";
-  panel.setAttribute("aria-label","Selected ribbon tab command panels");
+  panel.setAttribute("aria-label","All MONCAD ribbon command groups, always visible");
   const smartBuilder = document.createElement("section");
   smartBuilder.className = "moncad-smart-builder";
   smartBuilder.setAttribute("aria-label","MONCAD Smart Builder");
@@ -1371,48 +1396,10 @@ function buildRibbon() {
     section.setAttribute("aria-label",group.name);
     const tools = document.createElement("div");
     tools.className = "rtools cad-ribbon-tools";
-    const primaryCount = Math.max(1,Math.min(Number(group.primary)||3,group.tools.length));
-    group.tools.forEach(([icon,label,tool],index) => {
-      if (index < primaryCount) tools.appendChild(makeCommandButton(icon,label,tool,false));
+    /* Expanded ribbon: render every command button in its group, not a hidden More menu. */
+    group.tools.forEach(([icon,label,tool]) => {
+      tools.appendChild(makeCommandButton(icon,label,tool,false));
     });
-    if (group.tools.length > primaryCount) {
-      const moreWrap = document.createElement("div");
-      moreWrap.className = "rgroup-more-wrap";
-      const moreButton = document.createElement("button");
-      moreButton.type = "button";
-      moreButton.className = "rgroup-more-button";
-      moreButton.textContent = "More ▾";
-      moreButton.setAttribute("aria-expanded","false");
-      const menu = document.createElement("div");
-      menu.className = "rgroup-more-menu";
-      menu.hidden = true;
-      group.tools.slice(primaryCount).forEach(([icon,label,tool]) => {
-        const item = document.createElement("button");
-        item.type = "button";
-        item.className = "rgroup-more-item";
-        item.innerHTML = '<span class="more-icon"></span><span class="more-label"></span><small></small>';
-        item.querySelector(".more-icon").textContent = icon;
-        item.querySelector(".more-label").textContent = label;
-        const status = commandStatus(tool);
-        item.querySelector("small").textContent = status === "planned" ? "Not implemented" : status === "partial" ? "Partial · verify" : "Needs testing";
-        item.addEventListener("click",() => {
-          menu.hidden = true;
-          moreButton.setAttribute("aria-expanded","false");
-          activateTool(tool);
-        });
-        menu.appendChild(item);
-      });
-      moreButton.addEventListener("click",event => {
-        event.stopPropagation();
-        const opening = menu.hidden;
-        document.querySelectorAll(".rgroup-more-menu").forEach(other => {other.hidden=true;});
-        document.querySelectorAll(".rgroup-more-button").forEach(other => other.setAttribute("aria-expanded","false"));
-        menu.hidden = !opening;
-        moreButton.setAttribute("aria-expanded",String(opening));
-      });
-      moreWrap.append(moreButton,menu);
-      tools.appendChild(moreWrap);
-    }
     const caption = document.createElement("div");
     caption.className = "rlabel";
     caption.textContent = group.name === "Architecture Objects" ? "Build" : group.name;
@@ -1428,23 +1415,13 @@ function buildRibbon() {
       button.setAttribute("aria-selected",String(active));
       button.tabIndex = active ? 0 : -1;
     });
-    panel.replaceChildren();
-    tab.groups.forEach(name => {
-      const group = toolGroups.find(item => item.name === name);
-      if (group) panel.appendChild(renderGroup(group));
-    });
-    if (!tab.groups.length) {
-      const emptyMessages = {
-        ADDINS: "No external add-ins are connected yet. This tab is reserved for verified extensions and integrations."
-      };
-      const placeholder = document.createElement("div");
-      placeholder.className = "ribbon-empty-panel";
-      placeholder.textContent = emptyMessages[tab.id] || "No commands are assigned to this tab yet.";
-      panel.appendChild(placeholder);
-    }
-    const isHome = tab.id === "HOME";
-    smartBuilder.hidden = true;
+    /* All command groups remain visible. Tabs act as navigation anchors only. */
     ribbon.dataset.activeTab = tab.id;
+    panel.dataset.activeMainTab = tab.id;
+    const target = tab.groups.map(name =>
+      Array.from(panel.querySelectorAll(".moncad-ribbon-group")).find(group => group.dataset.groupName === name)
+    ).find(Boolean);
+    if (target) panel.scrollTo({left:Math.max(0,target.offsetLeft-panel.offsetLeft),behavior:"smooth"});
   }
 
   tabs.forEach((tab,index) => {
@@ -1530,9 +1507,9 @@ function buildRibbon() {
   }
 
   ribbon.append(searchRow,tabBar,panel,smartBuilder);
-  smartBuilder.hidden = true;
+  smartBuilder.hidden = false;
   selectTab("HOME");
-  ribbon.dataset.layout = "autocad-style-tabs";
+  ribbon.dataset.layout = "autocad-expanded-all-groups";
   ribbon.dataset.commandCount = String(allTools.length);
   ribbon.dataset.groupCount = String(toolGroups.length);
 }
