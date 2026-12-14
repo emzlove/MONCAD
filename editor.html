@@ -29962,7 +29962,8 @@ body{display:flex!important;flex-direction:column!important;background:#111a26!i
   nav.id="moncadModuleNav";
   nav.setAttribute("aria-label","MONCAD workspaces");
   nav.appendChild(builderPrimary);
-  header.insertAdjacentElement("afterend",nav);
+  /* Keep Smart Builder/workspace navigation below the complete CAD ribbon. */
+  ribbon.insertAdjacentElement("afterend",nav);
 
   var architectureNav=document.getElementById("moncadSixSectionNav");
   builderPrimary.querySelectorAll("[data-builder-studio]").forEach(function(button){
