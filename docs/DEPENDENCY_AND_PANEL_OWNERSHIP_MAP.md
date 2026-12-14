@@ -177,3 +177,93 @@ Part 21 begins a separate fabric/garment workspace with its own state and librar
 6. leaving registry status at `needs-validation` until the workflow is tested.
 
 No source code was changed during this follow-up inspection.
+
+
+## 10. Canonical Architecture Studio structure — user-confirmed
+
+This is the intended information architecture for MONCAD. It supersedes the earlier ambiguous presentation of a standalone upper "2D" area beside a separate Architecture workspace. **This is an organization correction, not a restart or a request to discard existing features.**
+
+### Main Architecture navigation
+
+The Architecture Studio contains six primary sections, in this order:
+
+1. **2D Drawing**
+2. **Interior Design**
+3. **Exterior Design**
+4. **PDF & Printing**
+5. **3D Viewer**
+6. **Tutorials**
+
+Fashion Studio and Learning Academy remain separate top-level destinations. The six sections above belong inside Architecture Studio.
+
+### 2D Drawing section
+
+The 2D Drawing section owns drawing creation, opening, importing, editing and technical drafting commands. The **Create New Drawing** control must retain a dropdown arrow on its right. Its menu must contain these drawing types, in this order:
+
+| Drawing type | Intended status / behavior |
+|---|---|
+| Floor Plan | Existing selectable entry; route and actual creation workflow still require validation |
+| Foundation Plan | Planned until its own coordinated drawing workflow is implemented |
+| Side Elevation | Planned |
+| Front Elevation | Planned |
+| Section Drawing | Planned |
+| Site Plan | Planned |
+| Electrical Plan | Planned |
+| Plumbing Plan | Planned |
+
+The seven non-floor-plan entries must not be presented as implemented merely because their menu labels exist. Keep their **Planned** indication until each type has a real generation/editing workflow and validation evidence. Preserve existing control IDs and handlers while moving or grouping the controls.
+
+### Responsibilities of the other five sections
+
+| Section | Owns |
+|---|---|
+| Interior Design | Interior space planning and room use; furniture and fixtures; kitchens, bedrooms, bathrooms and living spaces; interior doors/partitions; flooring, ceilings, lighting, materials and finishes |
+| Exterior Design | Building façades; exterior doors/windows; roof design; landscape/garden; driveways, paths and site surroundings; exterior materials and finishes |
+| PDF & Printing | Sheet setup, paper size, orientation, scale, print/export, title blocks, owner and engineer fields, drawing identifiers/revisions/dates, multi-sheet packages, site maps and navigation plans |
+| 3D Viewer | 3D building visualization, camera/navigation, rotate/pan/zoom, interior/exterior inspection, materials/textures, lighting and model views |
+| Tutorials | Guided learning for MONCAD, 2D drafting, interior/exterior design, PDF/printing and 3D workflows |
+
+These are ownership boundaries for organizing existing and future controls. A listed responsibility is not a claim that its complete implementation currently exists.
+
+### Shared coordinated building model — core product requirement
+
+All architectural drawing types and design views must ultimately read from and update a **single shared building/project model**, rather than maintaining unrelated copies of the same building.
+
+Target dependency flow:
+
+1. Project/site inputs and the initial floor plan establish the building geometry, dimensions, levels, rooms, walls and openings.
+2. Foundation plans derive their building footprint and relevant geometry from the shared model, while requiring separately supplied geotechnical, loading, code and engineering inputs for design calculations.
+3. Side/front elevations and section drawings derive from the same geometry, levels, openings and view/section definitions.
+4. Site plans relate the building model to explicit site boundaries, orientation, access and site features.
+5. Electrical and plumbing layouts reference the same rooms, walls, floors, openings and service locations, with their own discipline-specific objects and rules.
+6. Interior and exterior design features attach to the relevant rooms, surfaces, building elements and site context.
+7. The 3D Viewer visualizes the shared model; PDF & Printing publishes coordinated sheets and title-block metadata from it.
+8. A change to a source object should mark dependent views, sheets and calculations for regeneration or update. The system must expose unresolved/stale dependencies rather than silently showing outdated output.
+
+**Engineering boundary:** Automatic coordination and quantity recalculation are target requirements, not currently certified capabilities. Quantities must be derived from actual geometry/specifications and visibly disclose assumptions and waste allowances. Structural/foundation outputs must not imply code compliance or safety approval without the required site-specific data, applicable design checks and qualified engineer review. Site maps/navigation require real site/georeferencing inputs; do not invent coordinates or survey data.
+
+### Existing source findings that must be preserved
+
+The earlier workspace-control inspection found that the upper 2D workflow controls include Create New Drawing, existing-drawing actions and PDF actions, but did not find event wiring for `moncad2DWorkflowToggle`, `moncad2DCreateMenu`, `data-drawing-type` or `data-pdf-action`. It also found that only Floor Plan was enabled and the other drawing types were marked Planned. This is a source-level finding from the inspected version, not proof about a later browser/runtime state.
+
+The earlier source inspection also found:
+- File Open / Import and Edit Existing Drawing route to `#importProject`, which is JSON project import, not native DWG/DXF import.
+- The Architecture zone selector updates drawing-type metadata but does not itself generate specialized drawing sheets.
+- The 3D preview and building-view previews must not be described as full parametric solid/BIM modeling.
+- The drawing generator currently produces preliminary vector sheets; it is not yet a complete coordinated structural/MEP drawing package.
+- The Tool Settings dock is a panel host/organizer. It is not a complete command-specific settings resolver.
+
+### Safe implementation order — no restart
+
+1. Keep the existing editor, geometry, project data, external modules, command IDs and working handlers. Do not replace the application or rebuild features from zero.
+2. Trace the current upper 2D controls and their actual source handlers against the latest branch before moving anything.
+3. Create an explicit navigation/panel manifest for the six Architecture sections and assign each existing control to exactly one primary owner; shared controls may be referenced without duplicating their implementation.
+4. Wire the Create New Drawing arrow/menu to explicit drawing-type actions. Preserve Planned states for incomplete drawing generators.
+5. Map each drawing type to the shared project/building model and identify which source geometry, discipline objects, calculations and output sheets it depends on.
+6. Reuse existing interior, exterior, PDF, 3D and tutorial functionality where it exists; list missing integrations separately.
+7. Only after this ownership map is reviewed, reorganize the visible UI while preserving IDs, handlers and script order.
+8. Run minimal regression checks for the organization changes. Defer comprehensive engineering validation until the agreed organization and dependency work is complete.
+
+### User-confirmed decision
+
+The user explicitly confirmed this six-section Architecture Studio hierarchy and the Create New Drawing dropdown contents above. Do not ask the user to redesign this structure again. Proceed by mapping and reusing the existing implementation, and ask only when a genuinely unresolved product decision blocks the next step.
