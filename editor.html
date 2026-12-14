@@ -1229,13 +1229,14 @@ function buildRibbon() {
   ribbon.replaceChildren();
 
   const tabs = [
-    {id:"HOME",label:"Home",groups:["File & Drawing","Architecture Objects","Draw","Modify","Measurement & Engineering","Spaces & Structure","Sections, Elevations & Details"]},
+    {id:"HOME",label:"Home",groups:["File & Drawing","Draw","Modify","Selection & Layers"]},
     {id:"INSERT",label:"Insert",groups:["Blocks & Components","References & Project"]},
     {id:"ANNOTATE",label:"Annotate",groups:["Annotation & Dimensions"]},
-    {id:"RENDER",label:"Render",groups:["3D Modelling & Visualisation"]},
+    {id:"ARCHITECTURE",label:"Architecture",groups:["Architecture Objects","Spaces & Structure","Sections, Elevations & Details"]},
     {id:"PARAMETRIC",label:"Parametric",groups:["Parametric & Constraints"]},
-    {id:"VIEW",label:"View",groups:[]},
-    {id:"MANAGE",label:"Manage",groups:["Selection & Layers","Collaboration & Utilities"]},
+    {id:"VIEW",label:"View",groups:["3D Modelling & Visualisation"]},
+    {id:"MANAGE",label:"Manage",groups:["Collaboration & Utilities"]},
+    {id:"ANALYZE",label:"Analyze",groups:["Measurement & Engineering"]},
     {id:"OUTPUT",label:"Output",groups:["Layout, Print & Publish"]},
     {id:"ADDINS",label:"Add-ins",groups:[]}
   ];  const searchRow = document.createElement("div");
@@ -1276,7 +1277,7 @@ function buildRibbon() {
   /* Primary Smart Builder destinations: studios first, architecture tools second. */
   const builderNav=document.createElement("div");
   builderNav.className="moncad-builder-navigation";
-  builderNav.innerHTML='<div class="moncad-builder-primary"><button type="button" data-builder-studio="architectural" class="active">Architectural</button><button type="button" data-builder-studio="fashion">Fashion Studio</button><button type="button" data-builder-studio="academy">Tutorial</button></div><div class="moncad-builder-architecture"><span>ARCHITECTURAL WORKSPACE</span><div class="moncad-builder-zones"><button type="button" data-builder-zone="floorplan">2D Drawings</button><button type="button" data-builder-zone="interior">Interior Design</button><button type="button" data-builder-zone="exterior">Exterior &amp; Landscape</button><button type="button" data-builder-zone="pdf">PDF &amp; Printing</button><button type="button" data-builder-zone="analysis">Analysis &amp; Engineering Reports</button></div><p class="moncad-builder-note">Choose a workspace area. Features that are not yet connected are clearly identified in the Tool Settings panel.</p></div>';
+  builderNav.innerHTML='<div class="moncad-builder-primary"><button type="button" data-builder-studio="smart-builder" class="active">Smart Builder</button><button type="button" data-builder-studio="architectural">Architecture</button><button type="button" data-builder-studio="fashion">Fashion Studio</button><button type="button" data-builder-studio="academy">Learning Academy</button><button type="button" data-builder-studio="automotive" disabled title="Future module">Automotive · Future</button></div><div class="moncad-builder-architecture"><span>ARCHITECTURE WORKSPACE</span><div class="moncad-builder-zones"><button type="button" data-builder-zone="floorplan">2D Drawing</button><button type="button" data-builder-zone="interior">Interior Design</button><button type="button" data-builder-zone="exterior">Exterior Design</button><button type="button" data-builder-zone="pdf">PDF &amp; Printing</button><button type="button" data-builder-zone="view3d">3D Viewer</button><button type="button" data-builder-zone="tutorials">Tutorials</button></div><p class="moncad-builder-note">Choose a workspace area. Features not yet connected remain clearly identified as planned or requiring validation.</p></div>';
   smartBuilder.appendChild(builderNav);
   builderNav.querySelectorAll("[data-builder-studio]").forEach(button=>{
     button.addEventListener("click",()=>{
@@ -1284,6 +1285,9 @@ function buildRibbon() {
       builderNav.querySelectorAll("[data-builder-studio]").forEach(item=>item.classList.toggle("active",item===button));
       if(studio==="architectural"){
         builderNav.querySelector(".moncad-builder-architecture").hidden=false;
+        if(typeof switchStudio==="function")switchStudio("architecture");
+      }else if(studio==="smart-builder"){
+        builderNav.querySelector(".moncad-builder-architecture").hidden=true;
         if(typeof switchStudio==="function")switchStudio("architecture");
       }else{
         builderNav.querySelector(".moncad-builder-architecture").hidden=true;
@@ -1294,7 +1298,10 @@ function buildRibbon() {
   builderNav.querySelectorAll("[data-builder-zone]").forEach(button=>{
     button.addEventListener("click",()=>{
       builderNav.querySelectorAll("[data-builder-zone]").forEach(item=>item.classList.toggle("active",item===button));
-      if(typeof window.moncadSetArchitectureZoneUI==="function")window.moncadSetArchitectureZoneUI(button.dataset.builderZone);
+      const zone=button.dataset.builderZone;
+      if(zone==="view3d"){if(typeof openMoncadVisualization==="function")openMoncadVisualization();}
+      else if(zone==="tutorials"){if(typeof switchStudio==="function")switchStudio("academy");}
+      else if(typeof window.moncadSetArchitectureZoneUI==="function")window.moncadSetArchitectureZoneUI(zone);
     });
   });
 
@@ -1425,9 +1432,6 @@ function buildRibbon() {
     });
     if (!tab.groups.length) {
       const emptyMessages = {
-        PARAMETRIC: "Parametric constraints are not yet implemented. This tab is reserved for dimension-driven relationships and constraint controls.",
-        VIEW: "View controls are being organized. Use the existing canvas view controls until the ribbon commands are connected.",
-        MANAGE: "Project properties and available settings are shown in the Tool Settings shelf below. Additional management commands still need implementation and testing.",
         ADDINS: "No external add-ins are connected yet. This tab is reserved for verified extensions and integrations."
       };
       const placeholder = document.createElement("div");
