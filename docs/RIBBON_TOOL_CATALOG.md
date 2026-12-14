@@ -16,7 +16,8 @@ This is a source-code inventory, not a certification that the tools work. A comm
 
 | Ribbon tab | Assigned command groups |
 |---|---|
-| Home | File & Drawing; Draw |
+| File | File & Drawing |
+| Home | Draw |
 | Edit | Modify; Selection & Layers |
 | Insert | Blocks & Components; References & Project |
 | Annotate | Annotation & Dimensions |
@@ -28,7 +29,7 @@ This is a source-code inventory, not a certification that the tools work. A comm
 | Output | Layout, Print & Publish |
 | Add-ins | Reserved for verified external integrations; currently empty |
 
-All 15 command groups are assigned once. The 206 catalogued ribbon commands remain in their original groups with their existing command IDs. Home is limited to file/drawing access and core geometry creation. Edit has its own permanent ribbon tab for geometry modification, selection, layers, object properties and precision drafting aids. Building-specific commands are grouped under Architecture; 3D model, navigation and visualisation commands are under View; measurement and diagnostics have their own Analyze tab. Add-ins remains a clearly reserved extension area rather than being populated with invented commands.
+All 15 command groups are assigned once. The 206 catalogued ribbon commands remain in their original groups with their existing command IDs. File is the first ribbon tab and contains File & Drawing commands. Home is dedicated to core geometry creation. Edit has its own permanent ribbon tab for geometry modification, selection, layers, object properties and precision drafting aids. Building-specific commands are grouped under Architecture; 3D model, navigation and visualisation commands are under View; measurement and diagnostics have their own Analyze tab. Add-ins remains a clearly reserved extension area rather than being populated with invented commands.
 
 The MONCAD workspace/module navigation is separate from the CAD ribbon: Smart Builder, Architecture, Fashion Studio and Learning Academy are module destinations; Automotive is explicitly a future module. The Architecture workspace destinations remain exactly: **2D Drawing, Interior Design, Exterior Design, PDF & Printing, 3D Viewer, Tutorials**. The Smart Builder navigation source now uses these six labels and no longer includes the unapproved “Analysis & Engineering Reports” destination. These module navigation controls do not certify the underlying tools as implemented.
 
@@ -349,8 +350,8 @@ Support drawing comparison, review markup, revision tracking, shared views, data
 
 ## Workspace organization check
 
-1. The source now declares eleven ribbon tabs. All 15 command groups are assigned exactly once, and the 206 commands in `toolGroups` retain 206 unique command IDs.
-2. Home contains File & Drawing and Draw. The dedicated Edit tab contains Modify and Selection & Layers, keeping editing and selection controls separate from initial geometry creation.
+1. The source now declares twelve ribbon tabs. All 15 command groups are assigned exactly once, and the 206 commands in `toolGroups` retain 206 unique command IDs.
+2. File is the first ribbon tab and contains File & Drawing. Home contains Draw only. The dedicated Edit tab contains Modify and Selection & Layers, keeping editing and selection controls separate from initial geometry creation.
 3. Architecture contains Architecture Objects, Spaces & Structure, and Sections, Elevations & Details. The six destinations are exactly: **2D Drawing, Interior Design, Exterior Design, PDF & Printing, 3D Viewer, Tutorials**.
 4. Insert contains Blocks & Components and References & Project; Annotate contains Annotation & Dimensions; View contains 3D Modelling & Visualisation (including model viewing and navigation controls); Parametric contains Parametric & Constraints; Manage contains Collaboration & Utilities; Analyze contains Measurement & Engineering; Output contains Layout, Print & Publish.
 5. Add-ins remains reserved for verified extensions and currently has no commands. It is intentionally empty rather than populated with invented controls.
