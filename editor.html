@@ -29886,6 +29886,14 @@ body{display:flex!important;flex-direction:column!important;background:#111a26!i
 <style id="moncad-six-section-navigation-styles">
 #moncadArchitectureZones{display:none!important}
 .moncad-builder-navigation{display:none!important}
+/* Dedicated MONCAD module switcher: separate from the AutoCAD ribbon. */
+#moncadModuleNav{display:flex;align-items:center;gap:8px;min-height:42px;flex:0 0 auto;padding:5px 12px;background:#101e31;border-bottom:1px solid #c9a45c;overflow-x:auto;scrollbar-width:thin}
+#moncadModuleNav:before{content:"MONCAD WORKSPACES";flex:0 0 auto;color:#d6b56d;font-size:9px;font-weight:800;letter-spacing:.12em;margin-right:5px}
+#moncadModuleNav .moncad-builder-primary{display:flex;align-items:center;gap:6px;flex-wrap:nowrap}
+#moncadModuleNav .moncad-builder-primary button{flex:0 0 auto;min-height:30px;padding:6px 12px;border:1px solid #52647b;border-radius:4px;background:#1b304b;color:#edf2f8;font-size:11px;font-weight:700;white-space:nowrap}
+#moncadModuleNav .moncad-builder-primary button:hover{border-color:#d6b56d;background:#263e5c}
+#moncadModuleNav .moncad-builder-primary button.active{background:#d6b56d;color:#101b2a;border-color:#e6cb8b}
+#moncadModuleNav .moncad-builder-primary button:disabled{opacity:.55;cursor:not-allowed;border-style:dashed}
 #moncadSixSectionNav{display:flex;align-items:stretch;gap:6px;flex-wrap:wrap;padding:7px 9px;background:#e8edf3;border-bottom:1px solid #c6d0dc}
 #moncadSixSectionNav .moncad-section-item{display:flex;align-items:center;gap:5px;min-height:34px;padding:4px 6px;border:1px solid #c5cfdb;border-radius:5px;background:#f8fafc}
 #moncadSixSectionNav .moncad-section-item>button{border:0;background:transparent;color:#34465d;padding:5px 7px;font-size:11px;font-weight:600;white-space:nowrap}
@@ -29969,5 +29977,31 @@ body{display:flex!important;flex-direction:column!important;background:#111a26!i
     });
   });
   nav.hidden=false;
+})();
+</script>
+
+<script id="moncad-module-navigation-placement-v1">
+(function installMoncadModuleNavigation(){
+  "use strict";
+  var header=document.querySelector("header.brand.moncad-editor-header")||document.querySelector("header.brand");
+  var ribbon=document.getElementById("ribbon");
+  var builderPrimary=document.querySelector(".moncad-builder-navigation .moncad-builder-primary");
+  if(!header||!ribbon||!builderPrimary||document.getElementById("moncadModuleNav"))return;
+
+  var nav=document.createElement("nav");
+  nav.id="moncadModuleNav";
+  nav.setAttribute("aria-label","MONCAD workspaces");
+  nav.appendChild(builderPrimary);
+  header.insertAdjacentElement("afterend",nav);
+
+  var architectureNav=document.getElementById("moncadSixSectionNav");
+  builderPrimary.querySelectorAll("[data-builder-studio]").forEach(function(button){
+    button.addEventListener("click",function(){
+      if(!architectureNav)architectureNav=document.getElementById("moncadSixSectionNav");
+      var destination=button.dataset.builderStudio;
+      if(architectureNav)architectureNav.hidden=destination==="fashion"||destination==="academy";
+    });
+  });
+  if(architectureNav)architectureNav.hidden=false;
 })();
 </script>
