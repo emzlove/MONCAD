@@ -2,7 +2,7 @@
 
 **Source branch:** `moncad-v5-development`  
 **Source file:** `editor.html`  
-**Source blob at inventory:** `dae7327172db63fb31cee696343ff370ea8c8c5f`  
+**Source blob at inventory:** `6580e30c37946cbe314146ae21d94cfa514cdab9`  
 **Inventory date:** 2026-12-14  
 **Purpose:** Establish the complete command inventory and intended professional ribbon organization before implementation/repair work.
 
@@ -346,20 +346,24 @@ Support drawing comparison, review markup, revision tracking, shared views, data
 | Express Tools | `planned-express` | Planned |
 | Command Search | `command-search` | Needs validation |
 
-## Workspace organization findings to resolve in the next layout pass
+## Workspace organization check
 
-1. The source now declares ten ribbon tabs. All 15 command groups are assigned exactly once; Home is limited to core drafting commands and Architecture, View and Analyze have dedicated workflows.
-2. The current builder creates a Smart Builder navigation area inside the ribbon. It duplicates studio/workspace navigation already available elsewhere and includes an **Analysis & Engineering Reports** destination that is not part of the agreed six Architecture destinations. This must be reconciled, not promoted as a seventh Architecture section.
-3. The agreed Architecture destinations remain exactly: **2D Drawing, Interior Design, Exterior Design, PDF & Printing, 3D Viewer, Tutorials**. Fashion Studio and Learning Academy remain separate top-level destinations.
-4. The current ribbon uses compact primary commands plus per-group “More” menus for additional commands. The final design must keep all 206 commands discoverable and must not hide planned commands in a way that implies they are implemented.
-5. The current source contains several successive layout CSS layers. The next refinement should consolidate/override the effective layout deliberately rather than adding another competing row or another unrelated style patch.
-6. The right-side Tool Settings dock, drawing tabs, central canvas, command line and status strip remain part of the intended application shell.
+1. The source now declares ten ribbon tabs. All 15 command groups are assigned exactly once, and the 206 commands in `toolGroups` retain 206 unique command IDs.
+2. Home contains the core drafting workflow: File & Drawing, Draw, Modify, and Selection & Layers.
+3. Architecture contains Architecture Objects, Spaces & Structure, and Sections, Elevations & Details. The six destinations are exactly: **2D Drawing, Interior Design, Exterior Design, PDF & Printing, 3D Viewer, Tutorials**.
+4. Insert contains Blocks & Components and References & Project; Annotate contains Annotation & Dimensions; View contains 3D Modelling & Visualisation; Parametric contains Parametric & Constraints; Manage contains Collaboration & Utilities; Analyze contains Measurement & Engineering; Output contains Layout, Print & Publish.
+5. Add-ins remains reserved for verified extensions and currently has no commands. It is intentionally empty rather than populated with invented controls.
+6. Smart Builder is a distinct MONCAD module concept, not a CAD ribbon tab. Its navigation source now lists Smart Builder, Architecture, Fashion Studio, Learning Academy and a disabled Automotive · Future destination. Its Architecture choices match the six agreed destinations. The current Smart Builder section is still hidden by the existing CSS, so its visible placement/accessibility remains an outstanding workspace-shell task; this pass does not claim it is live.
+7. The command search now opens the correct ribbon tab for Architecture Objects rather than incorrectly switching to Home.
+8. The source still contains multiple historical CSS layers. Do not append another layout patch casually; a later shell pass should consolidate effective styles after the ribbon/tab organization is accepted.
+9. The left tool strip, central canvas, right Tool Settings dock, drawing tabs, command line and status strip remain part of the fixed professional CAD shell.
 
 ## Next sequence
 
-1. Finalize tab/group placement and remove duplicate navigation from the ribbon while preserving all existing tool IDs and handlers.
-2. Document each command's purpose and dependencies in a separate control/dependency map.
-3. Only after the workspace catalog and positions are stable, connect or repair command behavior.
-4. Then test each command against defined geometry/project test cases and record results.
+1. Complete the visible placement of the MONCAD module selector without disturbing the established CAD application bar and ribbon.
+2. Finish the workspace shell and palette hierarchy, then inspect the rendered layout at desktop and touch/tablet widths.
+3. Document command purposes and cross-tool dependencies.
+4. Only after the workspace structure is stable, connect or repair command behavior.
+5. Test each command against defined geometry/project cases and record results.
 
 **Verification boundary:** This catalog was generated by inspecting the current `toolGroups` and `buildRibbon()` source. It does not include browser rendering, touch interaction, or command-engine tests. Do not deploy this development branch to production without explicit approval.
