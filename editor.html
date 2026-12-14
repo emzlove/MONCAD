@@ -1484,7 +1484,7 @@ function buildRibbon() {
       result.addEventListener("click",() => {
         searchResults.classList.remove("open");
         searchInput.value = "";
-        if (match.group.name === "Smart Builder" || match.group.name === "Architecture Objects") selectTab("HOME");
+        if (match.group.name === "Smart Builder") selectTab("HOME");
         else {
           const targetTab = tabs.find(tab => tab.groups.includes(match.group.name));
           if (targetTab) selectTab(targetTab.id);
