@@ -267,3 +267,20 @@ The earlier source inspection also found:
 ### User-confirmed decision
 
 The user explicitly confirmed this six-section Architecture Studio hierarchy and the Create New Drawing dropdown contents above. Do not ask the user to redesign this structure again. Proceed by mapping and reusing the existing implementation, and ask only when a genuinely unresolved product decision blocks the next step.
+
+
+## 11. Source-verification correction — 2D workflow wiring
+
+A follow-up inspection of the current editor source on 2026-12-14 corrected the earlier broad statement in section 10 that the 2D workflow controls had no event wiring. The upper 2D workflow is present in `editor.html` and partially connected:
+- Workflow toggle opens/closes the menu.
+- Create New Drawing opens/closes its submenu.
+- Floor Plan closes the menu, switches to Architecture and opens the existing drawing-creation modal.
+- Edit New Drawing switches to Architecture and leaves the current geometry intact, displaying a continue-editing status.
+- Edit Existing Drawing and Import Existing Drawings both open the existing DXF import/edit modal.
+- Import PDF submenu opens a PDF reference modal and dispatches import/edit/extract/convert/page/calibration actions to existing controls. These are partial workflows and must not be represented as full PDF-to-CAD conversion or complete PDF editing.
+
+The seven non-floor-plan drawing type entries remain disabled and marked Planned. The separately injected Architecture zone navigation currently has four buttons (2D Floor Plan, Interior Design, Exterior & Landscape, Materials); its drawing-type selector changes project metadata/status but does not generate specialized sheets.
+
+**Corrected assessment:** The upper workflow is not markup-only. It is an existing partially routed workflow and must be retained and migrated under the user-confirmed **2D Drawing** section. The separate Architecture zone row is the duplicate navigation presentation to reorganize. Preserve the existing IDs, handlers, modal contracts and script order during the move. See section 9 of `WORKSPACE_CONTROL_MAP.md` for the detailed event-to-handler table.
+
+Source inspection only; no application code or browser behavior was changed/tested in this correction.
