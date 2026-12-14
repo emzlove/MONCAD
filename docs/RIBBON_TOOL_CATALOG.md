@@ -2,7 +2,7 @@
 
 **Source branch:** `moncad-v5-development`  
 **Source file:** `editor.html`  
-**Source blob at inventory:** `c3cdcd3876cd92f4187154b089755c905bf94791`  
+**Source blob at inventory:** `dae7327172db63fb31cee696343ff370ea8c8c5f`  
 **Inventory date:** 2026-12-14  
 **Purpose:** Establish the complete command inventory and intended professional ribbon organization before implementation/repair work.
 
@@ -16,17 +16,22 @@ This is a source-code inventory, not a certification that the tools work. A comm
 
 | Ribbon tab | Assigned command groups |
 |---|---|
-| Home | File & Drawing; Architecture Objects; Draw; Modify; Measurement & Engineering; Spaces & Structure; Sections, Elevations & Details |
+| Home | File & Drawing; Draw; Modify; Selection & Layers |
 | Insert | Blocks & Components; References & Project |
 | Annotate | Annotation & Dimensions |
-| Render | 3D Modelling & Visualisation |
+| Architecture | Architecture Objects; Spaces & Structure; Sections, Elevations & Details |
 | Parametric | Parametric & Constraints |
-| View | View controls (currently placeholder; group inventory not yet assigned) |
-| Manage | Selection & Layers; Collaboration & Utilities |
+| View | 3D Modelling & Visualisation |
+| Manage | Collaboration & Utilities |
+| Analyze | Measurement & Engineering |
 | Output | Layout, Print & Publish |
-| Add-ins | No command groups currently assigned |
+| Add-ins | Reserved for verified external integrations; currently empty |
 
-The View and Add-ins tabs currently have no assigned command groups. Their placeholders should be resolved in the final ribbon inventory rather than left as empty tabs. The six Architecture destinations are navigation/workspace destinations, not additional ribbon tabs.
+All 15 command groups are assigned once. The 206 catalogued ribbon commands remain in their original groups with their existing command IDs. Home is limited to the core drafting workflow; building-specific commands are grouped under Architecture; 3D model/view commands are under View; measurement and diagnostics have their own Analyze tab. Add-ins remains a clearly reserved extension area rather than being populated with invented commands.
+
+The MONCAD workspace/module navigation is separate from the CAD ribbon: Smart Builder, Architecture, Fashion Studio and Learning Academy are module destinations; Automotive is explicitly a future module. The Architecture workspace destinations remain exactly: **2D Drawing, Interior Design, Exterior Design, PDF & Printing, 3D Viewer, Tutorials**. The Smart Builder navigation source now uses these six labels and no longer includes the unapproved “Analysis & Engineering Reports” destination. These module navigation controls do not certify the underlying tools as implemented.
+
+
 
 ## Command groups and intended purposes
 
@@ -343,7 +348,7 @@ Support drawing comparison, review markup, revision tracking, shared views, data
 
 ## Workspace organization findings to resolve in the next layout pass
 
-1. The source currently declares nine ribbon tabs. Home carries seven command groups and is likely too crowded for a clear professional ribbon; groups should be distributed by workflow without deleting or duplicating their command IDs.
+1. The source now declares ten ribbon tabs. All 15 command groups are assigned exactly once; Home is limited to core drafting commands and Architecture, View and Analyze have dedicated workflows.
 2. The current builder creates a Smart Builder navigation area inside the ribbon. It duplicates studio/workspace navigation already available elsewhere and includes an **Analysis & Engineering Reports** destination that is not part of the agreed six Architecture destinations. This must be reconciled, not promoted as a seventh Architecture section.
 3. The agreed Architecture destinations remain exactly: **2D Drawing, Interior Design, Exterior Design, PDF & Printing, 3D Viewer, Tutorials**. Fashion Studio and Learning Academy remain separate top-level destinations.
 4. The current ribbon uses compact primary commands plus per-group “More” menus for additional commands. The final design must keep all 206 commands discoverable and must not hide planned commands in a way that implies they are implemented.
