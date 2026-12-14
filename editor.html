@@ -1255,7 +1255,7 @@ function buildRibbon() {
   searchResults.className = "ribbon-search-results";
   searchResults.setAttribute("role","listbox");
   searchWrap.append(searchInput,searchResults);
-  searchRow.append(searchLabel,searchWrap);
+  searchRow.append(searchWrap);
 
   const tabBar = document.createElement("nav");
   tabBar.className = "ribbon-tabs";
@@ -27178,15 +27178,9 @@ moncad30BuildWorkspace();
     });
 
     var head=document.querySelector(".brand");
-    if(head&&!document.getElementById("moncadTop3DButton")){
-      var b=document.createElement("button");
-      b.type="button";b.id="moncadTop3DButton";b.textContent="3D VIEW";b.title="Open MONCAD 3D visualization";
-      b.addEventListener("click",function(){
-        if(typeof openMoncadVisualization==="function")openMoncadVisualization();
-        else if(typeof buildMoncadVisualization==="function")buildMoncadVisualization();
-      });
-      head.appendChild(b);
-    }
+    /* 3D Viewer is accessed from the Architecture section bar, not beside the logo. */
+    var obsolete3DButton=document.getElementById("moncadTop3DButton");
+    if(obsolete3DButton)obsolete3DButton.remove();
     var logo=head&&head.querySelector("strong");if(logo){logo.textContent="MONCAD";logo.title="MONCAD Architectural & Fashion Design";}
     var slogan=head&&head.querySelector("span");if(slogan)slogan.textContent="IMAGINE. DESIGN. BUILD.";
     if(typeof resizeCanvas==="function")requestAnimationFrame(resizeCanvas);
@@ -29885,7 +29879,7 @@ body{display:flex!important;flex-direction:column!important;background:#111a26!i
 
 <!-- MONCAD SIX-SECTION ARCHITECTURE NAVIGATION -->
 <style id="moncad-six-section-navigation-styles">
-#moncadArchitectureZones{display:none!important}
+#moncadArchitectureZones{display:none!important}\n/* One navigation hierarchy: the old 2D/Fashion selector is superseded by the module and section bars. */\n.studio-tabs{display:none!important}\n/* Avoid repeating the workspace title in the ribbon search strip. */\n.ribbon-search-row .moncad-ribbon-context{display:none!important}\n#moncadTop3DButton{display:none!important}
 .moncad-builder-navigation{display:none!important}
 /* Dedicated MONCAD module switcher: separate from the AutoCAD ribbon. */
 #moncadModuleNav{display:flex;align-items:center;gap:8px;min-height:42px;flex:0 0 auto;padding:5px 12px;background:#101e31;border-bottom:1px solid #c9a45c;overflow-x:auto;scrollbar-width:thin}
@@ -29947,20 +29941,7 @@ body{display:flex!important;flex-direction:column!important;background:#111a26!i
     });
     item.appendChild(button);
     if(entry[1]==="floorplan"&&workflow)item.appendChild(workflow);
-    if(entry[1]==="interior"){
-      var materials=document.createElement("button");
-      materials.type="button";
-      materials.className="moncad-context-link";
-      materials.textContent="Materials";
-      materials.title="Open contextual material and floor-finish controls";
-      materials.addEventListener("click",function(event){
-        event.stopPropagation();
-        if(typeof switchStudio==="function")switchStudio("architecture");
-        if(typeof window.moncadSetArchitectureZoneUI==="function")window.moncadSetArchitectureZoneUI("materials");
-        setActive("interior");
-      });
-      item.appendChild(materials);
-    }
+    /* Materials remain available inside Interior Design tools, not as a seventh navigation destination. */
     nav.appendChild(item);
   });
   studioTabs.insertAdjacentElement("afterend",nav);
