@@ -5841,8 +5841,17 @@ var moncadFurniture = {
     { name: "Floor Lamp", width: 0.35, height: 0.35 },
     { name: "Wall Light", width: 0.3, height: 0.2 }
   ],
+  "Indoor Greenery": [
+    { name: "Small Tabletop Plant", width: 0.25, height: 0.25 },
+    { name: "Medium Potted Plant", width: 0.4, height: 0.4 },
+    { name: "Large Indoor Palm", width: 0.8, height: 0.8 },
+    { name: "Fiddle-Leaf Fig", width: 0.65, height: 0.65 },
+    { name: "Snake Plant", width: 0.3, height: 0.3 },
+    { name: "Hanging Planter", width: 0.35, height: 0.35 },
+    { name: "Indoor Planter Box", width: 1.0, height: 0.35 },
+    { name: "Indoor Green Wall", width: 2.0, height: 0.25 }
+  ],
   "Accessories": [
-    { name: "Plant", width: 0.45, height: 0.45 },
     { name: "Rug", width: 1.8, height: 1.2 },
     { name: "Mirror", width: 0.7, height: 0.08 },
     { name: "Decorative Table", width: 0.7, height: 0.7 }
@@ -5858,6 +5867,8 @@ function addFurnitureToCanvas(item) {
     type: "furniture",
     name: item.name,
     category: furnitureCategory,
+    designZone: furnitureCategory === "Indoor Greenery" ? "interior" : "interior",
+    featureType: furnitureCategory === "Indoor Greenery" ? "indoor-plant" : "furniture",
     x: Math.max(20, canvas.clientWidth / 2 -
       item.width * SCALE / 2),
     y: Math.max(20, canvas.clientHeight / 2 -
