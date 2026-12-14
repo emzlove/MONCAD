@@ -29921,8 +29921,10 @@ body{display:flex!important;flex-direction:column!important;background:#111a26!i
   setActive("floorplan");
   document.querySelectorAll(".studio-tabs button[data-studio]").forEach(function(tab){
     tab.addEventListener("click",function(){
+      nav.hidden=tab.dataset.studio!=="architecture";
       if(tab.dataset.studio==="architecture")setActive("floorplan");
     });
   });
+  nav.hidden=false;
 })();
 </script>
