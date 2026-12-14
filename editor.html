@@ -1506,6 +1506,8 @@ function buildRibbon() {
     });
   }
 
+  /* Build the complete ribbon once; tab clicks only navigate between groups. */
+  toolGroups.forEach(group => panel.appendChild(renderGroup(group)));
   ribbon.append(searchRow,tabBar,panel,smartBuilder);
   smartBuilder.hidden = false;
   selectTab("HOME");
