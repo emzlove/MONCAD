@@ -1,0 +1,360 @@
+# MONCAD Ribbon and Tool Catalog
+
+**Source branch:** `moncad-v5-development`  
+**Source file:** `editor.html`  
+**Source blob at inventory:** `c3cdcd3876cd92f4187154b089755c905bf94791`  
+**Inventory date:** 2026-12-14  
+**Purpose:** Establish the complete command inventory and intended professional ribbon organization before implementation/repair work.
+
+## Important status rule
+
+This is a source-code inventory, not a certification that the tools work. A command ID beginning with `planned-` is explicitly marked as planned in the current source. Other IDs only mean that a command route or control is present; they still require implementation review and functional testing. The visible presence of a button is never proof of engineering-grade behavior.
+
+**Current inventory:** 15 command groups and 206 ribbon commands. 162 commands carry an explicit `planned-` ID; the remaining 44 are not thereby certified complete.
+
+## Ribbon tab arrangement in source
+
+| Ribbon tab | Assigned command groups |
+|---|---|
+| Home | File & Drawing; Architecture Objects; Draw; Modify; Measurement & Engineering; Spaces & Structure; Sections, Elevations & Details |
+| Insert | Blocks & Components; References & Project |
+| Annotate | Annotation & Dimensions |
+| Render | 3D Modelling & Visualisation |
+| Parametric | Parametric & Constraints |
+| View | View controls (currently placeholder; group inventory not yet assigned) |
+| Manage | Selection & Layers; Collaboration & Utilities |
+| Output | Layout, Print & Publish |
+| Add-ins | No command groups currently assigned |
+
+The View and Add-ins tabs currently have no assigned command groups. Their placeholders should be resolved in the final ribbon inventory rather than left as empty tabs. The six Architecture destinations are navigation/workspace destinations, not additional ribbon tabs.
+
+## Command groups and intended purposes
+
+### File & Drawing (14 commands)
+
+Create, open, import, save, recover, audit and publish drawing files. Native DWG/DXF import/export and several maintenance actions remain planned.
+
+| Command | Source command ID | Source marker |
+|---|---|---|
+| New Drawing | `quick-new` | Needs validation |
+| Open / Import | `quick-open` | Needs validation |
+| Save Drawing | `quick-save` | Needs validation |
+| Save As | `quick-save-as` | Needs validation |
+| Recover Work | `quick-recover` | Needs validation |
+| Import DWG / DXF | `planned-import-dwg` | Planned |
+| Export DWG / DXF | `planned-export-dwg` | Planned |
+| Audit Drawing | `planned-drawing-audit` | Planned |
+| Purge Unused | `planned-purge` | Planned |
+| Drawing Units | `planned-drawing-units` | Planned |
+| Drawing Properties | `planned-drawing-properties` | Planned |
+| Version History | `quick-version-history` | Needs validation |
+| Export PNG | `quick-export-png` | Needs validation |
+| Print Drawing | `quick-print` | Needs validation |
+
+### Draw (21 commands)
+
+Create base 2D and construction geometry such as lines, rectangles, circles, curves, polylines, boundaries and hatches.
+
+| Command | Source command ID | Source marker |
+|---|---|---|
+| Line | `line` | Needs validation |
+| Rectangle | `rectangle` | Needs validation |
+| Circle | `circle` | Needs validation |
+| Arc | `advanced-arc` | Needs validation |
+| Curve | `curve` | Needs validation |
+| Polygon | `advanced-polygon` | Needs validation |
+| Double Line | `double-line` | Needs validation |
+| Polyline | `planned-polyline` | Planned |
+| 3D Polyline | `planned-3d-polyline` | Planned |
+| Ellipse | `planned-ellipse` | Planned |
+| Spline | `planned-spline` | Planned |
+| Construction Line | `planned-xline` | Planned |
+| Ray | `planned-ray` | Planned |
+| Point | `planned-point` | Planned |
+| Donut | `planned-donut` | Planned |
+| Helix | `planned-helix` | Planned |
+| Boundary | `planned-boundary` | Planned |
+| Region | `planned-region` | Planned |
+| Hatch | `planned-hatch` | Planned |
+| Gradient | `planned-gradient` | Planned |
+| Revision Cloud | `planned-revision-cloud` | Planned |
+
+### Modify (19 commands)
+
+Transform or edit selected geometry, including move, copy, rotate, scale, mirror, offset, trim, extend, fillet and chamfer.
+
+| Command | Source command ID | Source marker |
+|---|---|---|
+| Move | `move` | Needs validation |
+| Copy | `copy` | Needs validation |
+| Rotate | `rotate` | Needs validation |
+| Scale / Resize | `resize` | Needs validation |
+| Mirror | `mirror` | Needs validation |
+| Delete / Erase | `delete` | Needs validation |
+| Stretch | `planned-stretch` | Planned |
+| Offset | `geometry-offset` | Needs validation |
+| Trim | `geometry-trim` | Needs validation |
+| Extend | `geometry-extend` | Needs validation |
+| Fillet | `geometry-fillet` | Needs validation |
+| Chamfer | `geometry-chamfer` | Needs validation |
+| Array | `planned-array` | Planned |
+| Break | `planned-break` | Planned |
+| Join | `planned-join` | Planned |
+| Explode | `planned-explode` | Planned |
+| Align | `planned-align` | Planned |
+| Lengthen | `planned-lengthen` | Planned |
+| Reverse | `planned-reverse` | Planned |
+
+### Selection & Layers (23 commands)
+
+Select and filter entities, manage layers and groups, control object visibility, and apply precision drafting aids such as object snaps, ortho and polar tracking.
+
+| Command | Source command ID | Source marker |
+|---|---|---|
+| Select | `select` | Needs validation |
+| Selection / Groups | `planned-selection` | Planned |
+| Layer Manager | `planned-layers` | Planned |
+| Grid Snap | `planned-snap` | Planned |
+| Element Properties | `planned-properties` | Planned |
+| Clipboard | `planned-clipboard` | Planned |
+| Window / Crossing | `planned-window-selection` | Planned |
+| Lasso / Fence | `planned-lasso-selection` | Planned |
+| Quick Select / Filters | `planned-quick-select` | Planned |
+| Group / Ungroup | `planned-group` | Planned |
+| Isolate / Hide | `planned-isolate` | Planned |
+| End Isolation | `planned-unisolate` | Planned |
+| Endpoint Snap | `planned-osnap-endpoint` | Planned |
+| Midpoint Snap | `planned-osnap-midpoint` | Planned |
+| Center Snap | `planned-osnap-center` | Planned |
+| Intersection Snap | `planned-osnap-intersection` | Planned |
+| Perpendicular Snap | `planned-osnap-perpendicular` | Planned |
+| Tangent Snap | `planned-osnap-tangent` | Planned |
+| Parallel / Tracking | `planned-osnap-tracking` | Planned |
+| Ortho / Polar | `planned-ortho-polar` | Planned |
+| Dynamic Input | `planned-dynamic-input` | Planned |
+| Match Properties | `planned-match-properties` | Planned |
+| Layer States | `planned-layer-states` | Planned |
+
+### Annotation & Dimensions (17 commands)
+
+Add measured dimensions, notes, leaders, tables, text styles and dimension styles to communicate drawing intent.
+
+| Command | Source command ID | Source marker |
+|---|---|---|
+| Horizontal Dimension | `dim-horizontal` | Needs validation |
+| Vertical Dimension | `dim-vertical` | Needs validation |
+| Aligned Dimension | `dim-aligned` | Needs validation |
+| Auto 4 Sides | `auto-dimension` | Needs validation |
+| Text / Notes | `planned-annotation` | Planned |
+| Multiline Text | `planned-mtext` | Planned |
+| Leader / Multileader | `planned-leader` | Planned |
+| Tables | `planned-tables` | Planned |
+| Angular Dimension | `planned-dim-angular` | Planned |
+| Radius Dimension | `planned-dim-radius` | Planned |
+| Diameter Dimension | `planned-dim-diameter` | Planned |
+| Arc Length Dimension | `planned-dim-arc` | Planned |
+| Ordinate Dimension | `planned-dim-ordinate` | Planned |
+| Baseline / Continue | `planned-dim-baseline` | Planned |
+| Dimension Styles | `planned-dim-styles` | Planned |
+| Text Styles / Fields | `planned-text-styles` | Planned |
+| Spell Check | `planned-spellcheck` | Planned |
+
+### Blocks & Components (11 commands)
+
+Insert reusable symbols and building components, including furniture libraries and room-specific furniture collections; manage reusable blocks.
+
+| Command | Source command ID | Source marker |
+|---|---|---|
+| Blocks / Components | `planned-blocks` | Planned |
+| Furniture Library | `furniture` | Needs validation |
+| Bedroom | `bedroom` | Needs validation |
+| Dining | `dining` | Needs validation |
+| Kitchen | `kitchen` | Needs validation |
+| Create Block | `planned-create-block` | Planned |
+| Write / Export Block | `planned-wblock` | Planned |
+| Block Editor | `planned-block-editor` | Planned |
+| Attributes | `planned-attributes` | Planned |
+| Dynamic Blocks | `planned-dynamic-blocks` | Planned |
+| Symbol Catalog | `planned-symbol-catalog` | Planned |
+
+### Architecture Objects (12 commands)
+
+Create and manage architectural building elements such as walls, doors, windows, openings, slabs, roofs, ceilings and object styles.
+
+| Command | Source command ID | Source marker |
+|---|---|---|
+| Wall | `wall` | Needs validation |
+| Door | `door` | Needs validation |
+| Window | `window` | Needs validation |
+| Door / Window Assembly | `planned-door-window-assembly` | Planned |
+| Opening | `planned-opening` | Planned |
+| Curtain Wall | `planned-curtain-wall` | Planned |
+| Slab | `planned-slab` | Planned |
+| Roof | `planned-roof` | Planned |
+| Ceiling Grid | `planned-ceiling-grid` | Planned |
+| Object Styles | `planned-aec-styles` | Planned |
+| Style Manager | `planned-styles` | Planned |
+| Coordinate System / UCS | `planned-ucs` | Planned |
+
+### Spaces & Structure (11 commands)
+
+Create rooms and spatial objects, stairs, columns, structural grids and related building-space data.
+
+| Command | Source command ID | Source marker |
+|---|---|---|
+| Room | `room` | Needs validation |
+| Stairs | `stairs` | Needs validation |
+| Column | `column` | Needs validation |
+| Space Object | `planned-space` | Planned |
+| Space Boundaries | `planned-space-boundaries` | Planned |
+| Space Evaluation | `planned-space-evaluation` | Planned |
+| Railings | `planned-railings` | Planned |
+| Structural Members | `planned-structural-members` | Planned |
+| Column / Structural Grid | `planned-structural-grid` | Planned |
+| Mass Elements | `planned-mass-elements` | Planned |
+| Area / Room Data | `planned-room-data` | Planned |
+
+### Sections, Elevations & Details (9 commands)
+
+Generate and annotate building sections, elevations, callouts, detail components, keynotes, legends and title marks.
+
+| Command | Source command ID | Source marker |
+|---|---|---|
+| Section | `planned-section` | Planned |
+| Elevation | `planned-elevation` | Planned |
+| Callouts | `planned-callouts` | Planned |
+| Detail Components | `planned-detail-components` | Planned |
+| Keynotes | `planned-keynotes` | Planned |
+| Legends | `planned-legends` | Planned |
+| Tags / Title Marks | `planned-tags` | Planned |
+| AEC Dimensions | `planned-aec-dimensions` | Planned |
+| Hatch / Masking | `planned-detail-hatch` | Planned |
+
+### 3D Modelling & Visualisation (20 commands)
+
+View the current model in 3D and provide the future 3D modelling, solid operations, materials, lighting, camera and navigation command set.
+
+| Command | Source command ID | Source marker |
+|---|---|---|
+| 3D Preview | `view3D` | Needs validation |
+| Modeling Tools | `planned-modeling` | Planned |
+| Box / Cylinder | `planned-3d-primitives` | Planned |
+| Sphere / Cone | `planned-3d-sphere-cone` | Planned |
+| Extrude / Presspull | `planned-extrude` | Planned |
+| Revolve | `planned-revolve` | Planned |
+| Sweep / Loft | `planned-sweep-loft` | Planned |
+| Union | `planned-union` | Planned |
+| Subtract | `planned-subtract` | Planned |
+| Intersect | `planned-intersect` | Planned |
+| Slice / Section | `planned-slice` | Planned |
+| Shell / Thicken | `planned-shell` | Planned |
+| Visual Styles | `planned-visual-styles` | Planned |
+| Materials / Textures | `planned-materials` | Planned |
+| Lights / Cameras / Render | `planned-render` | Planned |
+| Orbit View | `planned-orbit` | Planned |
+| Pan View | `pan` | Needs validation |
+| Zoom In | `planned-zoom-in` | Planned |
+| Zoom Out | `planned-zoom-out` | Planned |
+| Fit Drawing | `planned-fit` | Planned |
+
+### Parametric & Constraints (11 commands)
+
+Constrain geometry relationships and dimensions, manage parameters, layout curves, grids and anchors.
+
+| Command | Source command ID | Source marker |
+|---|---|---|
+| Constraints | `planned-constraints` | Planned |
+| Coincident | `planned-constraint-coincident` | Planned |
+| Parallel | `planned-constraint-parallel` | Planned |
+| Perpendicular | `planned-constraint-perpendicular` | Planned |
+| Tangent | `planned-constraint-tangent` | Planned |
+| Horizontal / Vertical | `planned-constraint-horizontal-vertical` | Planned |
+| Equal / Fix | `planned-constraint-equal-fix` | Planned |
+| Dimensional Constraints | `planned-dimensional-constraints` | Planned |
+| Parameters Manager | `planned-parameters` | Planned |
+| Layout Curves / Grids | `planned-layout-curves` | Planned |
+| Anchors | `planned-anchors` | Planned |
+
+### References & Project (10 commands)
+
+Attach and manage external drawing/image/PDF references and organize projects, levels, divisions and standards.
+
+| Command | Source command ID | Source marker |
+|---|---|---|
+| Reference Manager | `planned-references` | Planned |
+| Attach DWG / Xref | `planned-attach-dwg` | Planned |
+| Attach Image / PDF | `planned-attach-underlay` | Planned |
+| Reload / Detach | `planned-reference-manage` | Planned |
+| Clip Reference | `planned-reference-clip` | Planned |
+| Project Manager | `planned-project-manager` | Planned |
+| Project Navigator | `planned-project-navigator` | Planned |
+| Constructs / Levels | `planned-constructs-levels` | Planned |
+| Divisions | `planned-divisions` | Planned |
+| Project Standards | `planned-project-standards` | Planned |
+
+### Measurement & Engineering (10 commands)
+
+Inspect geometry and coordinates, measure distances/areas/angles, evaluate quantities and run engineering diagnostics.
+
+| Command | Source command ID | Source marker |
+|---|---|---|
+| Measure / Inquiry | `planned-inquiry` | Planned |
+| Distance | `planned-distance` | Planned |
+| Area | `planned-area` | Planned |
+| Angle / Radius | `planned-angle-radius` | Planned |
+| Point ID / Coordinates | `planned-point-id` | Planned |
+| Entity Information | `planned-entity-info` | Planned |
+| Mass Properties | `planned-mass-properties` | Planned |
+| Quick Measure | `planned-quick-measure` | Planned |
+| Space / Area Evaluation | `planned-space-quantity` | Planned |
+| Engineering Diagnostics | `planned-engineering-diagnostics` | Planned |
+
+### Layout, Print & Publish (9 commands)
+
+Prepare sheets, paper-space viewports, page setup, plot styles, PDF output and batch publishing.
+
+| Command | Source command ID | Source marker |
+|---|---|---|
+| Layout / Sheets | `planned-layout` | Planned |
+| Publish / Export | `planned-output` | Planned |
+| Print Preview | `planned-print-preview` | Planned |
+| Batch Publish | `planned-batch-publish` | Planned |
+| Paper Space / Viewports | `planned-paper-space` | Planned |
+| Page Setup | `planned-page-setup` | Planned |
+| Plot Styles / Preview | `planned-plot-preview` | Planned |
+| Export PDF | `planned-export-pdf` | Planned |
+| Sheet Sets / Packages | `planned-sheet-sets` | Planned |
+
+### Collaboration & Utilities (9 commands)
+
+Support drawing comparison, review markup, revision tracking, shared views, data links, cleanup and command search.
+
+| Command | Source command ID | Source marker |
+|---|---|---|
+| Collaboration | `planned-collaboration` | Planned |
+| Drawing Compare | `planned-drawing-compare` | Planned |
+| Markup / Review | `planned-markup` | Planned |
+| Revision Notes | `planned-revision-notes` | Planned |
+| Shared Views | `planned-shared-views` | Planned |
+| Data Links | `planned-data-links` | Planned |
+| Cleanup / Audit | `planned-cleanup` | Planned |
+| Express Tools | `planned-express` | Planned |
+| Command Search | `command-search` | Needs validation |
+
+## Workspace organization findings to resolve in the next layout pass
+
+1. The source currently declares nine ribbon tabs. Home carries seven command groups and is likely too crowded for a clear professional ribbon; groups should be distributed by workflow without deleting or duplicating their command IDs.
+2. The current builder creates a Smart Builder navigation area inside the ribbon. It duplicates studio/workspace navigation already available elsewhere and includes an **Analysis & Engineering Reports** destination that is not part of the agreed six Architecture destinations. This must be reconciled, not promoted as a seventh Architecture section.
+3. The agreed Architecture destinations remain exactly: **2D Drawing, Interior Design, Exterior Design, PDF & Printing, 3D Viewer, Tutorials**. Fashion Studio and Learning Academy remain separate top-level destinations.
+4. The current ribbon uses compact primary commands plus per-group “More” menus for additional commands. The final design must keep all 206 commands discoverable and must not hide planned commands in a way that implies they are implemented.
+5. The current source contains several successive layout CSS layers. The next refinement should consolidate/override the effective layout deliberately rather than adding another competing row or another unrelated style patch.
+6. The right-side Tool Settings dock, drawing tabs, central canvas, command line and status strip remain part of the intended application shell.
+
+## Next sequence
+
+1. Finalize tab/group placement and remove duplicate navigation from the ribbon while preserving all existing tool IDs and handlers.
+2. Document each command's purpose and dependencies in a separate control/dependency map.
+3. Only after the workspace catalog and positions are stable, connect or repair command behavior.
+4. Then test each command against defined geometry/project test cases and record results.
+
+**Verification boundary:** This catalog was generated by inspecting the current `toolGroups` and `buildRibbon()` source. It does not include browser rendering, touch interaction, or command-engine tests. Do not deploy this development branch to production without explicit approval.
