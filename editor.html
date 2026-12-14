@@ -926,10 +926,10 @@ header.brand.moncad-editor-header .ribbon-tab{
 
 <div class="modal hidden" id="furnitureModal" aria-label="MONCAD Furniture Library">
   <div class="modal-card furniture-card">
-    <div class="furniture-head"><div><h2>Furniture Library</h2><p class="small">Choose a top-view symbol, then place it in your plan.</p></div><button id="closeFurniture" class="close-furniture">✕</button></div>
-    <div class="furniture-controls"><input id="furnitureSearch" type="search" placeholder="Search furniture..."><div id="furnitureCategories" class="furniture-categories"></div></div>
+    <div class="furniture-head"><div><h2>Furniture &amp; Fixtures Library</h2><p class="small">Choose a category, then tap an item to place it at the centre of the visible drawing. The item is added immediately.</p></div><button id="closeFurniture" class="close-furniture" aria-label="Close furniture library">✕</button></div>
+    <div class="furniture-controls"><input id="furnitureSearch" type="search" placeholder="Search within this category..." aria-label="Search furniture and fixtures"><div id="furnitureCategories" class="furniture-categories" aria-label="Furniture categories"></div></div>
     <div id="furnitureItems" class="furniture-items"></div>
-    <p class="small">Selected item: <b id="furnitureSelection">None</b>. Use the Properties panel to adjust its dimensions after placement.</p>
+    <p class="small">After placement, select the item and use Properties to adjust its width, depth, position and rotation.</p>
   </div>
 </div>
 
@@ -5873,10 +5873,12 @@ function addFurnitureToCanvas(item) {
     category: furnitureCategory,
     designZone: furnitureCategory === "Indoor Greenery" ? "interior" : "interior",
     featureType: furnitureCategory === "Indoor Greenery" ? "indoor-plant" : "furniture",
-    x: Math.max(20, canvas.clientWidth / 2 -
-      item.width * SCALE / 2),
-    y: Math.max(20, canvas.clientHeight / 2 -
-      item.height * SCALE / 2),
+    /* Convert the visible canvas centre back into drawing coordinates.
+       This keeps new furniture correctly placed after zooming or panning. */
+    x: (canvas.clientWidth / 2 - viewOffsetX) / viewScale -
+      item.width * SCALE / 2,
+    y: (canvas.clientHeight / 2 - viewOffsetY) / viewScale -
+      item.height * SCALE / 2,
     width: item.width * SCALE,
     height: item.height * SCALE,
     rotation: 0,
@@ -5891,7 +5893,7 @@ function addFurnitureToCanvas(item) {
   updateEstimate();
   renderCanvas();
 
-  setStatus(item.name + " added to drawing");
+  setStatus(item.name + " placed at the centre of the visible drawing. Adjust dimensions and rotation in Properties.");
 }
 
 function buildFurnitureCategories() {
@@ -5904,9 +5906,11 @@ function buildFurnitureCategories() {
     var button = document.createElement("button");
 
     button.type = "button";
-    button.textContent = category;
+    button.textContent = category + " (" +
+      (moncadFurniture[category] || []).length + ")";
     button.className =
       category === furnitureCategory ? "active" : "";
+    button.setAttribute("aria-pressed", String(category === furnitureCategory));
 
     button.addEventListener("click", function() {
       furnitureCategory = category;
@@ -5946,8 +5950,7 @@ function buildFurnitureItems() {
 
       var selection = document.getElementById("furnitureSelection");
       if (selection) {
-        selection.textContent =
-          item.name + " selected — click Insert to place it";
+        selection.textContent = item.name + " placed in the drawing.";
       }
 
       addFurnitureToCanvas(item);
