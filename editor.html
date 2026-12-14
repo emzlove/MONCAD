@@ -15371,6 +15371,29 @@ function moncadDrawFurnitureSymbol(c, item) {
         ln(0,-h*.47,0,-potRadius);
       }
     }
+  } else if(n.includes('washing machine')||n.includes('tumble dryer')||n.includes('washer dryer')){
+    box(-w/2,-h/2,w,h,fill,m*.05);
+    ln(-w*.42,-h*.27,w*.42,-h*.27);
+    c.beginPath();c.arc(0,h*.10,Math.min(w,h)*.29,0,Math.PI*2);c.fillStyle=paper;c.fill();c.stroke();
+    c.beginPath();c.arc(0,h*.10,Math.min(w,h)*.22,0,Math.PI*2);c.stroke();
+    c.beginPath();c.arc(w*.32,-h*.38,m*.035,0,Math.PI*2);c.stroke();
+  } else if(n.includes('laundry basket')){
+    box(-w*.38,-h*.34,w*.76,h*.68,fill,m*.08);
+    ln(-w*.30,-h*.12,w*.30,-h*.12);ln(-w*.30,h*.08,w*.30,h*.08);
+    ln(-w*.30,h*.28,w*.30,h*.28);
+    c.beginPath();c.arc(0,-h*.30,w*.38,Math.PI,0);c.stroke();
+  } else if(n.includes('room divider')){
+    box(-w/2,-h*.42,w*.28,h*.84,fill,m*.025);
+    box(-w*.14,-h*.42,w*.28,h*.84,fill,m*.025);
+    box(w*.22,-h*.42,w*.28,h*.84,fill,m*.025);
+    ln(-w*.14,-h*.42,-w*.14,h*.42);ln(w*.22,-h*.42,w*.22,h*.42);
+  } else if(n.includes('coat stand')){
+    c.beginPath();c.arc(0,0,m*.12,0,Math.PI*2);c.fillStyle=paper;c.fill();c.stroke();
+    for(var cp=0;cp<6;cp++){
+      var ca=cp*Math.PI/3;
+      ln(Math.cos(ca)*m*.10,Math.sin(ca)*m*.10,Math.cos(ca)*m*.43,Math.sin(ca)*m*.43);
+      c.beginPath();c.arc(Math.cos(ca)*m*.43,Math.sin(ca)*m*.43,m*.055,0,Math.PI*2);c.stroke();
+    }
   } else if(n.includes('rug')){
     box(-w/2,-h/2,w,h,fill,m*.04);box(-w*.42,-h*.42,w*.84,h*.84,null,m*.02);ln(-w*.3,-h*.25,w*.3,h*.25);ln(w*.3,-h*.25,-w*.3,h*.25);
   } else if(n.includes('lamp')||n.includes('light')){
