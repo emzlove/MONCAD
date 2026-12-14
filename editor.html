@@ -29991,3 +29991,28 @@ body{display:flex!important;flex-direction:column!important;background:#111a26!i
    navigation script, so the drawing workflow remains available. */
 .app .workspace > .studio-tabs{display:none!important}
 </style>
+
+
+<style id="moncad-dropdown-layering-fix-v1">
+/* Keep the Architecture section bar above the drawing canvas so its
+   absolutely positioned workflow menu is never painted underneath it. */
+#moncadSixSectionNav{
+  position:relative!important;
+  z-index:10000!important;
+  overflow:visible!important;
+  flex:0 0 auto!important;
+}
+#moncadSixSectionNav .moncad-section-item{
+  position:relative!important;
+  z-index:10001!important;
+}
+#moncadSixSectionNav .moncad-2d-workflow{
+  position:relative!important;
+  z-index:10002!important;
+}
+#moncadSixSectionNav .moncad-2d-workflow-menu{
+  position:absolute!important;
+  z-index:10003!important;
+  pointer-events:auto!important;
+}
+</style>
