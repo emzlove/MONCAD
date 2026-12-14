@@ -15267,8 +15267,46 @@ function moncadDrawFurnitureSymbol(c, item) {
     box(-w*.35,-h*.48,w*.70,h*.24,fill,m*.04);c.beginPath();c.ellipse(0,h*.12,w*.39,h*.38,0,0,Math.PI*2);c.fillStyle=paper;c.fill();c.stroke();c.beginPath();c.ellipse(0,h*.12,w*.22,h*.22,0,0,Math.PI*2);c.stroke();
   } else if(n.includes('wash basin')||n.includes('sink')){
     box(-w/2,-h/2,w,h,fill,m*.1);c.beginPath();c.ellipse(0,0,w*.31,h*.32,0,0,Math.PI*2);c.fillStyle=paper;c.fill();c.stroke();
-  } else if(n.includes('plant')){
-    c.beginPath();c.arc(0,0,m*.30,0,Math.PI*2);c.fillStyle=tone('#8fa889');c.fill();c.stroke();for(var q=0;q<6;q++){var a=q*Math.PI/3;c.beginPath();c.ellipse(Math.cos(a)*m*.17,Math.sin(a)*m*.17,m*.12,m*.07,a,0,Math.PI*2);c.fillStyle=tone('#6f9676');c.fill();c.stroke();}
+  } else if(n.includes('plant')||n.includes('palm')||n.includes('fig')||n.includes('snake')||n.includes('green wall')||n.includes('planter')){
+    var leafTone=tone('#6f9676'),leafLight=tone('#9bb58d'),potTone=tone('#c9b08c');
+    if(n.includes('green wall')){
+      box(-w/2,-h/2,w,h,tone('#dce5d5'),m*.025);
+      var rows=3,cols=7;
+      for(var gr=0;gr<rows;gr++)for(var gc=0;gc<cols;gc++){
+        var gx=-w*.40+(gc+.5)*(w*.80/cols),gy=-h*.36+(gr+.5)*(h*.72/rows);
+        c.beginPath();c.ellipse(gx,gy,Math.max(2,w*.045),Math.max(2,h*.22),((gr+gc)%2)*.35,0,Math.PI*2);
+        c.fillStyle=(gr+gc)%2?leafTone:leafLight;c.fill();c.stroke();
+      }
+    }else if(n.includes('box')||n.includes('planter box')){
+      box(-w/2,-h*.34,w,h*.68,potTone,m*.06);
+      for(var pb=0;pb<5;pb++){
+        var px=-w*.36+(pb+.5)*(w*.72/5);
+        c.beginPath();c.ellipse(px,0,w*.075,h*.28,(pb%2?-.45:.45),0,Math.PI*2);
+        c.fillStyle=pb%2?leafTone:leafLight;c.fill();c.stroke();
+      }
+    }else{
+      var potRadius=m*(n.includes('large')||n.includes('palm')||n.includes('fig')?.19:.25);
+      c.beginPath();c.arc(0,0,potRadius,0,Math.PI*2);c.fillStyle=potTone;c.fill();c.stroke();
+      c.beginPath();c.arc(0,0,potRadius*.72,0,Math.PI*2);c.stroke();
+      var leafCount=n.includes('snake')?5:(n.includes('palm')?9:7);
+      for(var q=0;q<leafCount;q++){
+        var a=q*Math.PI*2/leafCount;
+        var reach=n.includes('snake')?m*.40:(n.includes('palm')?m*.43:m*.34);
+        var lx=Math.cos(a)*reach*.48,ly=Math.sin(a)*reach*.48;
+        c.save();c.translate(lx,ly);c.rotate(a);
+        c.beginPath();
+        if(n.includes('snake')){
+          c.ellipse(0,-reach*.27,m*.055,reach*.31,0,0,Math.PI*2);
+        }else{
+          c.ellipse(0,-reach*.22,m*.085,reach*.27,0,0,Math.PI*2);
+        }
+        c.fillStyle=q%2?leafTone:leafLight;c.fill();c.stroke();c.restore();
+      }
+      if(n.includes('hanging')){
+        c.beginPath();c.arc(0,0,potRadius*.28,0,Math.PI*2);c.stroke();
+        ln(0,-h*.47,0,-potRadius);
+      }
+    }
   } else if(n.includes('rug')){
     box(-w/2,-h/2,w,h,fill,m*.04);box(-w*.42,-h*.42,w*.84,h*.84,null,m*.02);ln(-w*.3,-h*.25,w*.3,h*.25);ln(w*.3,-h*.25,-w*.3,h*.25);
   } else if(n.includes('lamp')||n.includes('light')){
