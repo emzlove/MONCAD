@@ -1143,7 +1143,6 @@ const menuDefinitions = {
     "Cost Estimate"
   ],
   Help: [
-    "Learning Academy",
     "About MONCAD"
   ]
 };
@@ -1278,7 +1277,7 @@ function buildRibbon() {
   /* Primary navigation: Smart Builder plus the three studio destinations. Tutorials remain in-product help, not a training academy. */
   const builderNav=document.createElement("div");
   builderNav.className="moncad-builder-navigation";
-  builderNav.innerHTML='<div class="moncad-builder-primary"><button type="button" data-builder-studio="smart-builder" class="active">Smart Builder</button><button type="button" data-builder-studio="architectural">Architectural Studio</button><button type="button" data-builder-studio="fashion">Fashion Studio</button><button type="button" data-builder-studio="automotive" disabled title="Planned future studio">Automotive Studio · Future</button></div><div class="moncad-builder-architecture"><span>ARCHITECTURE WORKSPACE</span><div class="moncad-builder-zones"><button type="button" data-builder-zone="floorplan">2D Drawing</button><button type="button" data-builder-zone="interior">Interior Design</button><button type="button" data-builder-zone="exterior">Exterior Design</button><button type="button" data-builder-zone="pdf">PDF &amp; Printing</button><button type="button" data-builder-zone="view3d">3D Viewer</button><button type="button" data-builder-zone="tutorials">Tutorials</button></div><p class="moncad-builder-note">Choose a workspace area. Features not yet connected remain clearly identified as planned or requiring validation.</p></div>';
+  builderNav.innerHTML='<div class="moncad-builder-primary"><button type="button" data-builder-studio="smart-builder" class="active">Smart Builder</button><button type="button" data-builder-studio="architectural">Architectural</button><button type="button" data-builder-studio="fashion">Fashion Studio</button><button type="button" data-builder-studio="automotive" disabled title="Planned future studio">Automotive</button></div><div class="moncad-builder-architecture"><span>ARCHITECTURE WORKSPACE</span><div class="moncad-builder-zones"><button type="button" data-builder-zone="floorplan">2D Drawing</button><button type="button" data-builder-zone="interior">Interior Design</button><button type="button" data-builder-zone="exterior">Exterior Design</button><button type="button" data-builder-zone="pdf">PDF &amp; Printing</button><button type="button" data-builder-zone="view3d">3D Viewer</button><button type="button" data-builder-zone="tutorials">Tutorials</button></div><p class="moncad-builder-note">Choose a workspace area. Features not yet connected remain clearly identified as planned or requiring validation.</p></div>';
   smartBuilder.appendChild(builderNav);
   builderNav.querySelectorAll("[data-builder-studio]").forEach(button=>{
     button.addEventListener("click",()=>{
@@ -1290,9 +1289,12 @@ function buildRibbon() {
       }else if(studio==="smart-builder"){
         builderNav.querySelector(".moncad-builder-architecture").hidden=true;
         if(typeof switchStudio==="function")switchStudio("architecture");
-      }else{
+      }else if(studio==="fashion"){
         builderNav.querySelector(".moncad-builder-architecture").hidden=true;
-        if(typeof switchStudio==="function")switchStudio(studio==="fashion"?"fashion":"academy");
+        if(typeof switchStudio==="function")switchStudio("fashion");
+      }else if(studio==="automotive"){
+        builderNav.querySelector(".moncad-builder-architecture").hidden=true;
+        if(typeof setStatus==="function")setStatus("Automotive Studio is planned for a future MONCAD release.");
       }
     });
   });
