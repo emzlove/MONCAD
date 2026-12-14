@@ -2072,7 +2072,7 @@ function drawGrid() {
   const rect = canvas.getBoundingClientRect();
 
   ctx.save();
-  ctx.strokeStyle = "#1c2a3a";
+  ctx.strokeStyle = "#e6e6e6";
   ctx.lineWidth = 0.6;
 
   for (let x = 0; x < rect.width; x += GRID_SIZE) {
@@ -2103,7 +2103,7 @@ function renderCanvas() {
 
   ctx.clearRect(0, 0, rect.width, rect.height);
 
-  ctx.fillStyle = "#080e16";
+  ctx.fillStyle = "#ffffff";
   ctx.fillRect(0, 0, rect.width, rect.height);
 
   /* Apply the same viewport transform to the grid, objects and previews. */
@@ -2113,9 +2113,13 @@ function renderCanvas() {
 
   drawGrid();
 
+  /* Architectural geometry is rendered in grayscale; background, grid and guides remain separate. */
+  ctx.save();
+  ctx.filter = "grayscale(1)";
   elements.forEach(element => {
     drawElement(element);
   });
+  ctx.restore();
 
   if (moncadHoveredElement && elements.indexOf(moncadHoveredElement)>=0 &&
       selectedElements.indexOf(moncadHoveredElement)<0 && moncadHoveredElement!==selectedElement) {
@@ -6416,8 +6420,8 @@ function drawDimensionLine(item) {
   var label = item.labelOverride || item.label || formatMeasurement(length);
 
   ctx.save();
-  ctx.strokeStyle = item.color || moncadDimensionSettings.color;
-  ctx.fillStyle = item.color || moncadDimensionSettings.color;
+  ctx.strokeStyle = "#111111";
+  ctx.fillStyle = "#111111";
   ctx.lineWidth = 1;
   var dimensionTextSize = Math.max(6, Math.min(72,
     Number(item.textSize) || Number(moncadDimensionSettings.textSize) || 12));
@@ -6453,7 +6457,7 @@ function drawDimensionLine(item) {
 
   var textWidth = ctx.measureText(label).width;
 
-  ctx.fillStyle = "#111827";
+  ctx.fillStyle = "#ffffff";
   ctx.fillRect(
     -textWidth / 2 - 4,
     -dimensionTextSize - 2,
@@ -6461,7 +6465,7 @@ function drawDimensionLine(item) {
     dimensionTextSize + 5
   );
 
-  ctx.fillStyle = item.color || moncadDimensionSettings.color;
+  ctx.fillStyle = "#111111";
   ctx.fillText(label, 0, -2);
   ctx.restore();
 
@@ -6883,11 +6887,11 @@ function drawRoomLabel(room) {
   ctx.textBaseline = "middle";
 
   ctx.font = "bold 13px Arial";
-  ctx.fillStyle = "#f3d99b";
+  ctx.fillStyle = "#111111";
   ctx.fillText(label, centerX, centerY - 8);
 
   ctx.font = "11px Arial";
-  ctx.fillStyle = "#d8dce5";
+  ctx.fillStyle = "#333333";
   ctx.fillText(area.toFixed(2) + " m²", centerX, centerY + 10);
 
   ctx.restore();
@@ -6943,7 +6947,7 @@ function drawDoorSymbol(item) {
   var height = Math.max(12, Math.abs(item.height || 45));
 
   ctx.save();
-  ctx.strokeStyle = "#e5c47b";
+  ctx.strokeStyle = "#111111";
   ctx.lineWidth = 2;
 
   /* Door frame */
@@ -6979,7 +6983,7 @@ function drawWindowSymbol(item) {
   var height = Math.max(8, Math.abs(item.height || 12));
 
   ctx.save();
-  ctx.strokeStyle = "#83c9e8";
+  ctx.strokeStyle = "#111111";
   ctx.lineWidth = 2;
 
   ctx.strokeRect(x, y, width, height);
@@ -11918,7 +11922,7 @@ function moncadBuildDrawingSVG() {
   elements.forEach(function(item) {
     if (!item) return;
 
-    var color = moncadEscapeXML(item.color || "#24364b");
+    var color = "#111111";
     var strokeWidth = Number(item.lineWidth) || 2;
     var x = Number(item.x) || 0;
     var y = Number(item.y) || 0;
@@ -11951,7 +11955,7 @@ function moncadBuildDrawingSVG() {
       var dAngle = Math.atan2(dby - day, dbx - dax);
       var dLength = Math.hypot(dbx - dax, dby - day);
       var dLabel = moncadEscapeXML(item.labelOverride || item.label || formatMeasurement(dLength));
-      var dColor = moncadEscapeXML(item.color || moncadDimensionSettings.color || "#24364b");
+      var dColor = "#111111";
       var dSize = Math.max(6, Math.min(72,
         Number(item.textSize) || Number(moncadDimensionSettings.textSize) || 12));
       var dArrow = 6;
