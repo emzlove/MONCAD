@@ -1229,12 +1229,13 @@ function buildRibbon() {
   ribbon.replaceChildren();
 
   const tabs = [
-    {id:"HOME",label:"Home",groups:["File & Drawing","Draw","Modify","Selection & Layers"]},
+    {id:"HOME",label:"Home",groups:["File & Drawing","Draw"]},
+    {id:"EDIT",label:"Edit",groups:["Modify","Selection & Layers"]},
     {id:"INSERT",label:"Insert",groups:["Blocks & Components","References & Project"]},
     {id:"ANNOTATE",label:"Annotate",groups:["Annotation & Dimensions"]},
     {id:"ARCHITECTURE",label:"Architecture",groups:["Architecture Objects","Spaces & Structure","Sections, Elevations & Details"]},
-    {id:"PARAMETRIC",label:"Parametric",groups:["Parametric & Constraints"]},
     {id:"VIEW",label:"View",groups:["3D Modelling & Visualisation"]},
+    {id:"PARAMETRIC",label:"Parametric",groups:["Parametric & Constraints"]},
     {id:"MANAGE",label:"Manage",groups:["Collaboration & Utilities"]},
     {id:"ANALYZE",label:"Analyze",groups:["Measurement & Engineering"]},
     {id:"OUTPUT",label:"Output",groups:["Layout, Print & Publish"]},
