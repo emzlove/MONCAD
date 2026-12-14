@@ -30072,7 +30072,7 @@ body{display:flex!important;flex-direction:column!important;background:#111a26!i
     ["Materials & Finishes","Basic room finish","materials"],
     ["Lighting & Electrical","Planned","planned"],
     ["Interior Detailing","Planned","planned"],
-    ["Plants & Greenery","Planned","planned"],
+    ["Plants & Greenery","Indoor plant library","plants"],
     ["Kitchen & Wardrobe Customizer","Planned","planned"],
     ["3D Interior Visualization","Planned","planned"],
     ["Quantity & Cost Estimator","Planned","planned"],
@@ -30091,6 +30091,16 @@ body{display:flex!important;flex-direction:column!important;background:#111a26!i
       if(entry[2]==="furniture"){
         if(typeof window.openFurnitureLibrary==="function")window.openFurnitureLibrary();
         else if(typeof setStatus==="function")setStatus("Furniture Library is not available in this workspace.");
+      }else if(entry[2]==="plants"){
+        if(typeof furnitureCategory!=="undefined")furnitureCategory="Indoor Greenery";
+        var plantSearch=document.getElementById("furnitureSearch");
+        if(plantSearch)plantSearch.value="";
+        if(typeof window.openFurnitureLibrary==="function"){
+          window.openFurnitureLibrary();
+          if(typeof setStatus==="function")setStatus("Indoor plant library opened. Select a plant to place it in the 2D plan.");
+        }else if(typeof setStatus==="function"){
+          setStatus("Indoor plant library is not available in this workspace.");
+        }
       }else if(entry[2]==="materials"){
         if(typeof window.moncadSetArchitectureZoneUI==="function")window.moncadSetArchitectureZoneUI("materials");
         if(typeof setStatus==="function")setStatus("Materials & Finishes opened. Current support: basic floor finishes on selected rooms.");
