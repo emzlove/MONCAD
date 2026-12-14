@@ -222,3 +222,45 @@ The Create New Drawing submenu must retain the exact eight drawing types and ord
 - Preserve script order, IDs, global function contracts and current project state. No UI source was changed during this source-verification pass.
 
 **Source inspected:** `editor.html`, branch `moncad-v5-development`, blob `c62faa6293834906fe723005a27532886fd4cd9c`. This was source inspection only; no browser/manual test is claimed.
+
+
+## 10. Six-section Architecture Studio ownership map — current source pass (2026-12-14)
+
+This map assigns existing source controls to the user's six canonical Architecture Studio sections. It is a navigation/ownership map, not a claim that all capabilities are complete. The current editor source inspected is `editor.html` blob `c62faa6293834906fe723005a27532886fd4cd9c` on `moncad-v5-development`.
+
+| Canonical section | Existing controls/modules to own | Existing capability and limitation |
+|---|---|---|
+| **1. 2D Drawing** | Upper 2D workflow controls `#moncad2DWorkflowToggle`, `#moncad2DWorkflowMenu`, `#moncad2DCreateMenu`, `#moncad2DCreateSubmenu`; edit/import controls; existing drawing canvas `#designCanvas`; ribbon Draw/Modify/Annotate tools; grid/snap, dimensions, layers, room/furniture/openings and project JSON actions; tool-dock shelves for relevant drafting commands | Existing measured 2D drawing workflows are present. Floor Plan creation opens the existing modal. Existing Drawing import/edit path is DXF-scoped and explicitly limited; project JSON import is not DWG/DXF. Seven drawing types remain Planned. |
+| **2. Interior Design** | Existing Architecture zone `interior`; `#moncadOpenFurniture` and `openFurnitureLibrary()`; furniture insertion/presets; room floor-finish controls `#moncadFloorFinish` and `#moncadApplyFloorFinish`; room/door/window/fixture/partition and material controls already in the editor and dock | Furniture insertion and selected-room floor-finish application have source handlers. This is not yet a complete interior-design suite: ceiling/lighting/material schedules and advanced placement/coordination need separate integration and validation. |
+| **3. Exterior Design** | Existing Architecture zone `exterior`; `[data-site-feature]` buttons for pool, patio, driveway and tree; shared `elements` collection and canvas rendering/selection/inspector | Four simple site-feature object insertions are wired into the shared drawing elements. They are conceptual editable objects, not a georeferenced site plan, terrain model or full façade/roof/landscape design system. |
+| **4. PDF & Printing** | Existing PDF import menu `#moncad2DImportPdf`, `#moncadPdfSubmenu`, `[data-pdf-action]`; PDF reference modal `#moncadPdfImportModal`; print command in the File/quick-action menu; `#moncadOpenPrintPreview` delegates to `handleMenuAction("Print Drawing")`; existing sheet/print helper around editor line 12490 | PDF reference-underlay import, page selection and calibration controls are present; extract/convert actions route to controls but require validation and do not establish reliable editable CAD conversion. Print Drawing opens the existing drawing sheet/print path. Full professional sheet setup, title blocks, multi-sheet packages and PDF export workflow are not yet established as complete. |
+| **5. 3D Viewer** | Existing ribbon command `view3D`; `openMoncadVisualization()`; dynamically created `#moncad3DWindow`; visualization canvas `#moncadPreviewCanvas`; controls `#moncadIsoView`, `#moncadTopView`, rotate/front/side/zoom/reset, wall colour and PNG export | A connected conceptual 3D-style visualization window exists, with camera-like navigation controls and preview export. Its own header calls it “Conceptual 3D-style visualization”; it is not a certified parametric solid-modeling engine or proof of fully coordinated 3D BIM. |
+| **6. Tutorials** | Top-level Learning Academy destination `[data-studio="academy"]`; `#academy`, `.academy-layout`, `.academy-main`; current cards for architecture basics, drawing tools, projects/drafts and materials | Academy currently contains short static guidance cards. A dedicated Architecture Tutorials section with sequenced lessons, interactive guided projects, progress and validation is not implemented. Fashion Studio remains a separate top-level destination. |
+
+### Shared controls and shell ownership
+
+- `.studio-tabs` currently mixes the Architecture entry, the 2D workflow dropdown, Fashion Studio and Learning Academy. Keep Fashion Studio and Learning Academy as separate top-level destinations; do not fold them into the six Architecture sections.
+- `#ribbon`, `#leftbar`, `#moncadToolDock`, `#designCanvas`, project state, selection, status and command routing are shared Architecture workspace infrastructure. They should not be duplicated separately inside each of the six sections.
+- `#rightpanel` is currently hidden by a late CSS rule; `#moncadToolDock` is the visible panel host. The dock groups/moves existing panel content into shelves. It is not itself a complete section-specific command settings engine.
+- Smart Builder navigation (around editor lines 1310–1330) currently offers Architectural, Fashion Studio and Tutorial as primary destinations. Its architecture sub-navigation currently includes 2D Drawings, Interior Design, Exterior & Landscape, PDF & Printing and Analysis & Engineering Reports. It has no 3D Viewer destination and its “Tutorial” destination switches to the separate Academy studio. The “Analysis & Engineering Reports” destination is not one of the user's six canonical sections and should be reassigned as a contextual tool group, not retained as a seventh section.
+- The injected `#moncadArchitectureZones` row (around editor lines 29240–29340) separately creates 2D Floor Plan, Interior Design, Exterior & Landscape and Materials. This duplicates part of Smart Builder's architecture navigation. Retain and map the useful underlying handlers, but consolidate the visible navigation so users see one canonical six-section structure.
+- The 3D Preview command is in the ribbon's “3D Modelling & Visualisation” group and routes to the conceptual visualization. Do not rename it as full 3D modeling without a real model engine.
+- The current Academy cards can be reused as initial Tutorials content, but must be labelled as introductory static lessons until a guided lesson system exists.
+
+### Proposed section routing (no source changes in this pass)
+
+- **2D Drawing:** retain existing drawing workflow dropdown and all drafting/project actions; move its navigation ownership under section 1.
+- **Interior Design:** route existing interior zone and furniture/material controls here.
+- **Exterior Design:** route existing exterior zone and site-feature controls here.
+- **PDF & Printing:** route print/sheet publishing actions here; keep PDF underlay import reachable from 2D Drawing's import context as well, since it is a drawing reference input.
+- **3D Viewer:** expose the existing visualization window from section 5 while preserving its current command ID and function.
+- **Tutorials:** expose Architecture-focused Academy cards/content here; preserve Fashion Studio and Learning Academy as top-level studio destinations as already agreed.
+
+### Not in scope for the first navigation migration
+
+- No implementation of foundation/elevation/section/site/MEP generation.
+- No claim of native DWG round-trip, PDF-to-editable-CAD conversion, professional sheet publishing, georeferencing, full BIM, structural approval or code compliance.
+- No geometry engine refactor, command-engine rewrite or deletion of old handlers.
+- No comprehensive engineering test pass yet. After navigation ownership is implemented, perform only minimal checks that existing route targets and handlers remain intact, then continue the agreed sequence.
+
+**Inspection boundary:** source inspection only; no browser/manual runtime test was performed in this mapping pass.
