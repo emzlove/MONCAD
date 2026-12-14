@@ -264,3 +264,21 @@ This map assigns existing source controls to the user's six canonical Architectu
 - No comprehensive engineering test pass yet. After navigation ownership is implemented, perform only minimal checks that existing route targets and handlers remain intact, then continue the agreed sequence.
 
 **Inspection boundary:** source inspection only; no browser/manual runtime test was performed in this mapping pass.
+
+## 11. CAD workspace shell consolidation — 2026-12-14
+
+**Source change:** `editor.html` commit `d465a6c365e7d45a2ecbd49370134c6b45520629` on `moncad-v5-development`.
+
+This pass establishes one coherent AutoCAD-referenced application shell rather than adding another independent toolbar row:
+
+- Added a Quick Access toolbar beside the MONCAD emblem for New Project, Open/Import, Save, Undo, Redo and Print.
+- Moved File, Edit, View, Architecture, Tools and Help into the same top application-menu row. The old dynamically generated lower Edit/View/Architecture menu row is no longer created and any existing instance is removed.
+- Added the six agreed Architecture destinations to the Architecture application menu: 2D Drawing, Interior Design, Exterior Design, PDF & Printing, 3D Viewer and Tutorials. These are navigation routes only; they do not certify the underlying feature engines as complete.
+- Moved the existing contextual Tool Settings dock from a full-width strip below the ribbon to a right-side docked palette inside the application workspace.
+- Added a final consolidated layout layer for the application bar, ribbon search/tabs/panels, drawing/workspace tabs, left tool strip, central canvas, right palette and bottom command/status strip.
+- Preserved the existing 2D drawing workflow IDs, studio switcher, 3D visualization function, tool registry, command handlers and project state.
+
+**Verification performed:** fetched the committed `editor.html` again from `moncad-v5-development`; static source assertions confirmed the single menu-row builder, Quick Access mount, six Architecture menu destinations, right-side dock insertion, and preservation of the existing 2D and 3D route identifiers.
+
+**Not performed:** no browser rendering, responsive visual inspection, pointer/touch interaction test, or engineering-function test has been performed. The GitHub Pages deployment uses `main`; this development-branch change has not been deployed. Keep `main` untouched until the user explicitly approves promotion.
+
