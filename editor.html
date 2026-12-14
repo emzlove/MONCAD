@@ -30016,3 +30016,104 @@ body{display:flex!important;flex-direction:column!important;background:#111a26!i
   pointer-events:auto!important;
 }
 </style>
+
+
+<style id="moncad-interior-design-dropdown-v1">
+#moncadSixSectionNav .moncad-section-item[data-section="interior"]{position:relative!important}
+#moncadSixSectionNav .moncad-interior-menu{
+  position:absolute;top:calc(100% + 5px);left:0;z-index:10020;
+  display:none;grid-template-columns:repeat(2,minmax(190px,1fr));gap:5px;
+  width:min(440px,calc(100vw - 24px));max-height:min(70vh,520px);overflow:auto;
+  padding:8px;background:#172944;border:1px solid #c9a45c;border-radius:7px;
+  box-shadow:0 12px 30px #07111f66;
+}
+#moncadSixSectionNav .moncad-section-item[data-section="interior"].menu-open .moncad-interior-menu{display:grid}
+#moncadSixSectionNav .moncad-interior-menu button{
+  display:flex;align-items:center;justify-content:space-between;gap:8px;
+  min-height:38px;padding:7px 9px;text-align:left;border:1px solid #435773;
+  border-radius:4px;background:#213752;color:#f1f5f9;font-size:11px;cursor:pointer;
+}
+#moncadSixSectionNav .moncad-interior-menu button:hover{border-color:#d6b56d;background:#304967}
+#moncadSixSectionNav .moncad-interior-menu button small{color:#e4c47e;font-size:9px;white-space:nowrap}
+@media(max-width:600px){
+ #moncadSixSectionNav .moncad-interior-menu{grid-template-columns:1fr;left:auto;right:0;width:min(330px,calc(100vw - 18px))}
+}
+</style>
+<script id="moncad-interior-design-dropdown-v1">
+(function installMoncadInteriorDesignDropdown(){
+  "use strict";
+  var nav=document.getElementById("moncadSixSectionNav");
+  if(!nav)return;
+  var item=nav.querySelector('.moncad-section-item[data-section="interior"]');
+  if(!item||item.querySelector(".moncad-interior-menu"))return;
+  var toggle=item.querySelector("button");
+  if(!toggle)return;
+  toggle.setAttribute("aria-haspopup","true");
+  toggle.setAttribute("aria-expanded","false");
+  toggle.textContent="Interior Design ▾";
+
+  var menu=document.createElement("div");
+  menu.className="moncad-interior-menu";
+  menu.setAttribute("role","menu");
+  var entries=[
+    ["Room & Space Planning","Planned","planned"],
+    ["Furniture & Fixtures","Available library","furniture"],
+    ["Materials & Finishes","Basic room finish","materials"],
+    ["Lighting & Electrical","Planned","planned"],
+    ["Interior Detailing","Planned","planned"],
+    ["Plants & Greenery","Planned","planned"],
+    ["Kitchen & Wardrobe Customizer","Planned","planned"],
+    ["3D Interior Visualization","Planned","planned"],
+    ["Quantity & Cost Estimator","Planned","planned"],
+    ["Interior Design Reports","Planned","planned"]
+  ];
+  entries.forEach(function(entry){
+    var button=document.createElement("button");
+    button.type="button";
+    button.setAttribute("role","menuitem");
+    var label=document.createElement("span");label.textContent=entry[0];
+    var status=document.createElement("small");status.textContent=entry[1];
+    button.append(label,status);
+    button.addEventListener("click",function(){
+      item.classList.remove("menu-open");
+      toggle.setAttribute("aria-expanded","false");
+      if(entry[2]==="furniture"){
+        if(typeof window.openFurnitureLibrary==="function")window.openFurnitureLibrary();
+        else if(typeof setStatus==="function")setStatus("Furniture Library is not available in this workspace.");
+      }else if(entry[2]==="materials"){
+        if(typeof window.moncadSetArchitectureZoneUI==="function")window.moncadSetArchitectureZoneUI("materials");
+        if(typeof setStatus==="function")setStatus("Materials & Finishes opened. Current support: basic floor finishes on selected rooms.");
+      }else if(typeof setStatus==="function"){
+        setStatus(entry[0]+" is planned. Its real design tools still need implementation and engineering validation.");
+      }
+    });
+    menu.appendChild(button);
+  });
+  item.appendChild(menu);
+  toggle.addEventListener("click",function(event){
+    event.preventDefault();event.stopPropagation();
+    var opening=!item.classList.contains("menu-open");
+    nav.querySelectorAll(".moncad-section-item.menu-open").forEach(function(other){
+      other.classList.remove("menu-open");
+      var otherToggle=other.querySelector(":scope > button");
+      if(otherToggle)otherToggle.setAttribute("aria-expanded","false");
+    });
+    item.classList.toggle("menu-open",opening);
+    toggle.setAttribute("aria-expanded",String(opening));
+    if(typeof switchStudio==="function")switchStudio("architecture");
+    if(typeof window.moncadSetArchitectureZoneUI==="function")window.moncadSetArchitectureZoneUI("interior");
+    if(typeof nav.querySelector==="function"){
+      nav.querySelectorAll(".moncad-section-item").forEach(function(section){section.classList.toggle("active",section===item);});
+    }
+  });
+  document.addEventListener("click",function(event){
+    if(!item.contains(event.target)){
+      item.classList.remove("menu-open");
+      toggle.setAttribute("aria-expanded","false");
+    }
+  });
+  toggle.addEventListener("keydown",function(event){
+    if(event.key==="Escape"){item.classList.remove("menu-open");toggle.setAttribute("aria-expanded","false");toggle.focus();}
+  });
+})();
+</script>
