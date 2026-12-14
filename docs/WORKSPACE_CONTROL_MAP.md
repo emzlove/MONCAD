@@ -149,3 +149,76 @@ These are source-level wiring discoveries, not end-to-end certification. Their e
 ## Safety boundary
 
 This document records source inspection only. No application source was changed in this pass, and no browser testing is claimed.
+
+
+## 9. Follow-up source verification — upper 2D drawing workflow (2026-12-14)
+
+The previous first-pass statement that the upper 2D workflow dropdown was markup-only was too broad. A follow-up inspection of the current `moncad-v5-development` source confirms that the menu **already exists and has a meaningful subset of event wiring**. Preserve it and map/reuse its current handlers; do not rebuild it from zero.
+
+### Existing placement and controls
+
+In `editor.html` around lines 850–880, the upper row inside `.studio-tabs` currently contains:
+- A standalone tab labelled `2D` with `data-studio="architecture"`.
+- `#moncad2DWorkflowToggle`, which opens `#moncad2DWorkflowMenu`.
+- `#moncad2DCreateMenu`, which opens `#moncad2DCreateSubmenu`.
+- Drawing type entries: Floor Plan (enabled), Foundation Plan, Side Elevation, Front Elevation, Section Drawing, Site Plan, Electrical Plan and Plumbing Plan (the latter seven disabled and labelled Planned).
+- Edit New Drawing, Edit Existing Drawing, Import Existing Drawings.
+- Import PDF submenu entries: import, edit, extract, convert, page selection and scale/calibration.
+
+This is the existing upper 2D operations menu that the user wants retained and moved under the **2D Drawing** section of the canonical Architecture Studio navigation.
+
+### Event-to-handler trace
+
+| Existing control | Current source route | Accurate status |
+|---|---|---|
+| `#moncad2DWorkflowToggle` | Click listener toggles workflow menu and updates `aria-expanded`; outside click closes it | Routed / needs validation |
+| `#moncad2DCreateMenu` | Click listener toggles the drawing-type submenu | Routed / needs validation |
+| Floor Plan entry | Closes menu, calls `switchStudio("architecture")`, then calls `createModal.open()` | Routed to existing creation modal; complete drawing workflow needs validation |
+| Foundation Plan, Side Elevation, Front Elevation, Section Drawing, Site Plan, Electrical Plan, Plumbing Plan | Disabled in markup; no selectable action | Planned / intentionally unavailable |
+| Edit New Drawing | Closes menu, switches to Architecture and displays a status message; does not clear existing geometry | Routed as a continue-editing action, not a separate new-drawing workflow |
+| Edit Existing Drawing | Closes menu, switches to Architecture and calls `editModal.open()` | Routed to existing DXF import/edit modal; edit capabilities are explicitly limited |
+| Import Existing Drawings | Calls the same `editModal.open()` route | Routed to the same existing DXF import/edit workflow, not a distinct native DWG/DXF round-trip importer |
+| Import PDF submenu parent | Toggles the PDF submenu | Routed / needs validation |
+| Import PDF Drawing | Opens the PDF reference modal | Routed to PDF reference-underlay workflow |
+| Edit PDF Drawing | Opens PDF modal and displays guidance for editing page, placement, opacity and scale | Partial; not CAD geometry editing |
+| Extract PDF | Opens PDF modal and triggers the PDF Analyze control when available | Routed to analysis control; extraction capability needs validation |
+| Convert PDF to editable CAD | Opens PDF modal and triggers its Convert control | Routed to conversion control; output quality and supported content need validation |
+| PDF Page Selection | Opens PDF modal and focuses page selector | Routed |
+| PDF Scale & Calibration | Opens PDF modal and triggers calibration control | Routed; calibration workflow needs validation |
+
+The workflow code is in the inline script around editor lines 28600–28700. The source's PDF modal text explicitly describes PDF as a non-destructive reference underlay and says automatic conversion of PDF lines into editable CAD walls is not currently provided. The existing drawing import/edit modal also explicitly limits editing of imported room/wall dimensions; a preview-and-apply editing feature is not enabled.
+
+### Relationship to the other Architecture navigation
+
+A separate late inline block around editor lines 29240–29340 dynamically inserts `#moncadArchitectureZones` immediately after `.studio-tabs`. It currently creates four zone buttons:
+- 2D Floor Plan
+- Interior Design
+- Exterior & Landscape
+- Materials
+
+Its panel (`#moncadZoneTools`) contains a drawing-type selector, furniture entry, exterior site-feature buttons, floor-finish controls, and hidden PDF/analysis placeholders. The drawing-type selector updates `moncadDrawingType` and status text, but does **not** generate specialized drawing sheets. The PDF placeholder's print button delegates to the existing Print Drawing menu action.
+
+This is the second source of the confusing duplicated 2D presentation: the studio row contains a tab labelled `2D` and a workflow dropdown, while the injected Architecture zones row separately labels `2D Floor Plan` and Interior/Exterior/Materials. The correct fix is an information-architecture consolidation, not deletion of the upper drawing operations or replacement of their handlers.
+
+### User-confirmed destination and preservation rules
+
+The canonical Architecture Studio navigation has six sections:
+1. 2D Drawing — owns the existing upper 2D workflow menu and all drawing creation/open/import/edit commands.
+2. Interior Design.
+3. Exterior Design.
+4. PDF & Printing — owns professional sheet/print/PDF publishing, title blocks with owner and engineer, maps/navigation plans. The current PDF reference-import submenu is a separate input workflow and should remain accessible from the appropriate drawing/import context.
+5. 3D Viewer.
+6. Tutorials.
+
+The Create New Drawing submenu must retain the exact eight drawing types and order recorded in the Dependency & Panel Ownership Map. Only Floor Plan is currently selectable; the other seven stay visibly Planned until implemented.
+
+### Safe next implementation boundary
+
+- Do not delete `#moncad2DWorkflowToggle`, `#moncad2DWorkflowMenu`, `#moncad2DCreateMenu`, `#moncad2DCreateSubmenu`, the drawing type IDs/data attributes, or the existing PDF/edit controls.
+- Do not change the existing modal or event code merely to rename the navigation.
+- The next UI change should first introduce the six-section Architecture navigation and assign the current controls to 2D Drawing, then retire only the duplicate *labels/navigation affordances* after verifying all actions remain reachable.
+- Keep the four current zone controls and their handlers mapped while migrating Interior/Exterior behavior. Materials may remain a contextual capability rather than one of the six top-level sections.
+- Add PDF & Printing, 3D Viewer and Tutorials as explicit sections only to the extent their existing controls/content can be mapped; mark missing workflows honestly.
+- Preserve script order, IDs, global function contracts and current project state. No UI source was changed during this source-verification pass.
+
+**Source inspected:** `editor.html`, branch `moncad-v5-development`, blob `c62faa6293834906fe723005a27532886fd4cd9c`. This was source inspection only; no browser/manual test is claimed.
