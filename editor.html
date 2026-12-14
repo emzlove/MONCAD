@@ -831,6 +831,13 @@ header.brand.moncad-editor-header .ribbon-tab{
 }
 </style>
 
+<style id="moncad-remove-duplicate-studio-tabs-v1">
+/* The primary workspace destinations now live in #moncadModuleNav.
+   Hide the legacy studio-tabs row; its 2D workflow dropdown is reparented
+   into the single Architecture 2D Drawing section before this CSS applies. */
+.studio-tabs{display:none!important}
+</style>
+
 <style id="moncad-expanded-autocad-ribbon-v1">
 /* One AutoCAD-inspired application bar: logo + quick access only. */
 #menus.moncad-menu-bar{display:none!important}
