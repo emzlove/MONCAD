@@ -5803,45 +5803,98 @@ insertSelectedObject = function() {
 
 var moncadFurniture = {
   "Living Room": [
-    { name: "Sofa", width: 2.2, height: 0.9 },
+    { name: "Three-Seat Sofa", width: 2.2, height: 0.9 },
+    { name: "Two-Seat Loveseat", width: 1.6, height: 0.9 },
+    { name: "Sectional Sofa", width: 2.8, height: 1.8 },
     { name: "Armchair", width: 0.9, height: 0.9 },
+    { name: "Recliner", width: 0.9, height: 0.95 },
     { name: "Coffee Table", width: 1.2, height: 0.6 },
     { name: "TV Cabinet", width: 1.8, height: 0.45 },
     { name: "Side Table", width: 0.5, height: 0.5 },
-    { name: "Bookshelf", width: 1.0, height: 0.35 }
+    { name: "Console Table", width: 1.4, height: 0.35 },
+    { name: "Bookshelf", width: 1.0, height: 0.35 },
+    { name: "Display Cabinet", width: 1.2, height: 0.4 },
+    { name: "Ottoman", width: 0.7, height: 0.7 }
   ],
   "Bedroom": [
     { name: "Single Bed", width: 1.0, height: 2.0 },
     { name: "Double Bed", width: 1.5, height: 2.0 },
+    { name: "Queen Bed", width: 1.6, height: 2.0 },
     { name: "King Bed", width: 1.8, height: 2.0 },
+    { name: "Bunk Bed", width: 1.0, height: 2.0 },
     { name: "Wardrobe", width: 1.8, height: 0.6 },
-    { name: "Bedside Table", width: 0.5, height: 0.45 }
+    { name: "Sliding Door Wardrobe", width: 2.0, height: 0.65 },
+    { name: "Bedside Table", width: 0.5, height: 0.45 },
+    { name: "Dresser", width: 1.0, height: 0.45 },
+    { name: "Bedroom Bench", width: 1.1, height: 0.4 },
+    { name: "Dressing Table", width: 1.0, height: 0.45 }
   ],
   "Dining": [
-    { name: "Dining Table", width: 1.8, height: 0.9 },
+    { name: "Two-Seat Dining Table", width: 0.8, height: 0.8 },
+    { name: "Four-Seat Dining Table", width: 1.2, height: 0.8 },
+    { name: "Six-Seat Dining Table", width: 1.8, height: 0.9 },
+    { name: "Eight-Seat Dining Table", width: 2.4, height: 1.0 },
     { name: "Dining Chair", width: 0.45, height: 0.45 },
-    { name: "Bar Stool", width: 0.4, height: 0.4 }
+    { name: "Dining Bench", width: 1.2, height: 0.4 },
+    { name: "Bar Stool", width: 0.4, height: 0.4 },
+    { name: "Sideboard", width: 1.5, height: 0.45 }
   ],
   "Kitchen": [
-    { name: "Kitchen Cabinet", width: 1.2, height: 0.6 },
+    { name: "Base Kitchen Cabinet", width: 0.6, height: 0.6 },
+    { name: "Wall Kitchen Cabinet", width: 0.6, height: 0.35 },
+    { name: "Tall Pantry Cabinet", width: 0.6, height: 0.65 },
     { name: "Kitchen Island", width: 1.8, height: 0.9 },
+    { name: "Breakfast Bar", width: 1.5, height: 0.6 },
+    { name: "Kitchen Sink", width: 0.8, height: 0.5 },
+    { name: "Double Kitchen Sink", width: 1.0, height: 0.5 },
     { name: "Refrigerator", width: 0.75, height: 0.75 },
-    { name: "Oven", width: 0.6, height: 0.6 }
+    { name: "Cooktop", width: 0.6, height: 0.55 },
+    { name: "Oven", width: 0.6, height: 0.6 },
+    { name: "Dishwasher", width: 0.6, height: 0.6 },
+    { name: "Range Hood", width: 0.9, height: 0.5 }
   ],
   "Office": [
     { name: "Office Desk", width: 1.4, height: 0.7 },
+    { name: "Executive Desk", width: 1.8, height: 0.8 },
     { name: "Office Chair", width: 0.6, height: 0.6 },
+    { name: "Visitor Chair", width: 0.55, height: 0.55 },
     { name: "Filing Cabinet", width: 0.5, height: 0.5 },
-    { name: "Meeting Table", width: 2.4, height: 1.2 }
+    { name: "Meeting Table", width: 2.4, height: 1.2 },
+    { name: "Conference Chair", width: 0.55, height: 0.55 },
+    { name: "Office Bookshelf", width: 1.0, height: 0.35 }
   ],
   "Bathroom": [
     { name: "Toilet", width: 0.4, height: 0.7 },
+    { name: "Wall-Hung Toilet", width: 0.4, height: 0.55 },
+    { name: "Bidet", width: 0.4, height: 0.6 },
     { name: "Wash Basin", width: 0.6, height: 0.5 },
+    { name: "Vanity Unit", width: 0.9, height: 0.5 },
+    { name: "Double Vanity", width: 1.4, height: 0.5 },
     { name: "Bathtub", width: 1.7, height: 0.75 },
-    { name: "Shower", width: 0.9, height: 0.9 }
+    { name: "Shower Tray", width: 0.9, height: 0.9 },
+    { name: "Shower Enclosure", width: 1.0, height: 1.0 },
+    { name: "Laundry Sink", width: 0.6, height: 0.5 }
+  ],
+  "Laundry": [
+    { name: "Washing Machine", width: 0.6, height: 0.65 },
+    { name: "Tumble Dryer", width: 0.6, height: 0.65 },
+    { name: "Washer Dryer Stack", width: 0.65, height: 0.7 },
+    { name: "Laundry Counter", width: 1.5, height: 0.65 },
+    { name: "Laundry Cabinet", width: 0.8, height: 0.45 },
+    { name: "Laundry Basket", width: 0.45, height: 0.45 }
+  ],
+  "Storage": [
+    { name: "Low Storage Cabinet", width: 1.2, height: 0.45 },
+    { name: "Tall Storage Cabinet", width: 0.8, height: 0.45 },
+    { name: "Open Shelving Unit", width: 1.0, height: 0.35 },
+    { name: "Shoe Cabinet", width: 0.9, height: 0.3 },
+    { name: "Utility Cabinet", width: 0.6, height: 0.6 }
   ],
   "Lighting": [
     { name: "Ceiling Light", width: 0.35, height: 0.35 },
+    { name: "Recessed Downlight", width: 0.15, height: 0.15 },
+    { name: "Pendant Light", width: 0.3, height: 0.3 },
+    { name: "Chandelier", width: 0.75, height: 0.75 },
     { name: "Floor Lamp", width: 0.35, height: 0.35 },
     { name: "Wall Light", width: 0.3, height: 0.2 }
   ],
@@ -5856,9 +5909,11 @@ var moncadFurniture = {
     { name: "Indoor Green Wall", width: 2.0, height: 0.25 }
   ],
   "Accessories": [
-    { name: "Rug", width: 1.8, height: 1.2 },
-    { name: "Mirror", width: 0.7, height: 0.08 },
-    { name: "Decorative Table", width: 0.7, height: 0.7 }
+    { name: "Area Rug", width: 1.8, height: 1.2 },
+    { name: "Full-Length Mirror", width: 0.7, height: 0.08 },
+    { name: "Decorative Table", width: 0.7, height: 0.7 },
+    { name: "Room Divider", width: 1.2, height: 0.25 },
+    { name: "Coat Stand", width: 0.4, height: 0.4 }
   ]
 };
 
