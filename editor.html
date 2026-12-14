@@ -27126,7 +27126,9 @@ moncad30BuildWorkspace();
     save:svg('<path d="M4 3h14l3 3v15H4zM8 3v6h9V3M8 21v-7h9v7"/>'),
     undo:svg('<path d="M9 7L4 12l5 5M4 12h10a6 6 0 0 1 6 6"/>'),
     redo:svg('<path d="M15 7l5 5-5 5m5-5H10a6 6 0 0 0-6 6"/>'),
-    export:svg('<path d="M12 15V3m-5 5l5-5 5 5M4 14v7h16v-7"/>')
+    export:svg('<path d="M12 15V3m-5 5l5-5 5 5M4 14v7h16v-7"/>'),
+    share:svg('<circle cx="18" cy="5" r="3"/><circle cx="6" cy="12" r="3"/><circle cx="18" cy="19" r="3"/><path d="M8.7 10.7l6.6-4.4M8.7 13.3l6.6 4.4"/>'),
+    print:svg('<path d="M6 9V3h12v6M6 18H4a2 2 0 0 1-2-2v-5a2 2 0 0 1 2-2h16a2 2 0 0 1 2 2v5a2 2 0 0 1-2 2h-2M6 14h12v7H6z"/>')
   };
   function iconFor(tool){return icons[tool]||svg('<circle cx="12" cy="12" r="7"/>');}
   function installMoncadCadRibbon(){
@@ -27145,11 +27147,18 @@ moncad30BuildWorkspace();
       if(brand)brand.insertBefore(quick,brand.querySelector(".right"));
     }
     quick.innerHTML="";
-    [["new","New drawing"],["open","Open drawing"],["save","Save project"],["undo","Undo"],["redo","Redo"],["export","Export drawing"]].forEach(function(item){
+    [["new","New drawing"],["open","Open drawing"],["save","Save project"],["undo","Undo"],["redo","Redo"],["share","Share drawing"],["print","Print drawing"],["export","Export drawing"]].forEach(function(item){
       var b=document.createElement("button");
       b.type="button";b.title=item[1];b.setAttribute("aria-label",item[1]);b.innerHTML=iconFor(item[0]);
       b.addEventListener("click",function(){
-        var action={new:"New Drawing",open:"Open / Import MONCAD Drawing",save:"Save Project",undo:"Undo",redo:"Redo",export:"Export Drawing PNG"}[item[0]];
+        var action={new:"New Drawing",open:"Open / Import MONCAD Drawing",save:"Save Project",undo:"Undo",redo:"Redo",print:"Print Drawing",export:"Export Drawing PNG"}[item[0]];
+        if(item[0]==="share"){
+          var shareData={title:"MONCAD drawing",text:"View my MONCAD workspace",url:window.location.href};
+          if(navigator.share){navigator.share(shareData).catch(function(error){if(error&&error.name!=="AbortError"&&typeof setStatus==="function")setStatus("Sharing was cancelled or unavailable");});}
+          else if(navigator.clipboard&&navigator.clipboard.writeText){navigator.clipboard.writeText(window.location.href).then(function(){if(typeof setStatus==="function")setStatus("MONCAD link copied to clipboard");}).catch(function(){if(typeof setStatus==="function")setStatus("Sharing is not available in this browser");});}
+          else if(typeof setStatus==="function")setStatus("Sharing is not available in this browser");
+          return;
+        }
         if(typeof handleMenuAction==="function")handleMenuAction(action);
         else if(typeof setStatus==="function")setStatus(item[1]+" is not available");
       });
