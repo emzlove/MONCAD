@@ -133,3 +133,47 @@ Keep this load order unchanged until the complete cross-module references and st
 - This document adds a reviewed panel ownership and dependency map.
 - The previous missing-function note for `moncadSetArchitectureZoneUI` is corrected based on its late inline definition.
 - Production branch `main` was not changed and no deployment was requested.
+
+
+## 9. Follow-up trace: basement API and Fashion Part 20
+
+### Basement layout module contract confirmed
+
+The full module tail confirms the public API:
+- `window.MoncadBasementLayout` exposes `generatePlan`, `generateRampProfile`, `validate`, `validateConnections`, `findZoneOverlaps`, `calculateRampGeometry`, `selfTest` and `open`.
+- It installs `#moncadBasementLayoutButton` into `#moncadZoneTools` and binds that button to `open()`.
+- The generated layout is held in `window.moncadBasementLayout`; the user must explicitly attach it before the drawing generator consumes it.
+- Its self-test covers footprint/zone validation, overlap detection, zone links and ramp geometry. The source logs these tests at startup, but this inspection did not execute them in a browser.
+- The module is therefore a distinct, callable concept-geometry service with a UI entry point. It is not a building-code or structural compliance service.
+
+### Fashion Part 20 control ownership traced
+
+The Part 20 size/production section is still embedded in `editor.html`. Its controls include:
+- Size profile selection and load/save/reset actions.
+- Six measurement inputs: bust, waist, hips, shoulder, sleeve and garment length.
+- From/to size selectors and a graded-copy action.
+- Production metadata: style number, garment name, collection, designer, main fabric, lining, trims, notes and target production size.
+- Production checklist, record save and JSON export.
+
+Concrete event bindings found:
+- `moncad20LoadSize` → `moncadPart20LoadSelectedSize()`
+- `moncad20SaveProfile` → `moncadPart20SaveCurrentProfile()`
+- `moncad20ResetProfile` → `moncadPart20ResetCurrentProfile()`
+- `moncad20GradeButton` → `moncadPart20GradePatterns()`
+- `moncad20SaveProduction` → `moncadPart20SaveProduction()`
+- `moncad20ExportProduction` → `moncadPart20ExportProduction()`
+- Size selector change updates the selected size/profile workflow.
+
+**Assessment:** Part 20 is more than markup: its primary buttons have named handlers. Keep it at **routed / needs validation**, not production-ready. Grading mathematics, size-chart validity, pattern-piece transformation, persistence integrity and production pack completeness still need engineering review and test fixtures. The registry's MutationObserver only discovers these controls; it does not infer the above handler map.
+
+### Remaining Fashion trace boundary
+
+Part 21 begins a separate fabric/garment workspace with its own state and library inside the same large editor file. Continue tracing each later Fashion part by:
+1. identifying its workspace root and control IDs;
+2. listing each event listener and exact handler;
+3. identifying the state object and storage key;
+4. following any calls into the base Fashion measurements or pattern geometry;
+5. recording export and data-integrity boundaries;
+6. leaving registry status at `needs-validation` until the workflow is tested.
+
+No source code was changed during this follow-up inspection.
