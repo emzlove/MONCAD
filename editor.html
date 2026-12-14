@@ -4896,8 +4896,10 @@ function addAutomaticDimensions() {
     setStatus("Select a room first to add dimensions");
     return;
   }
-
-  setStatus("Room selected — detailed dimension controls are coming next");
+  if (typeof recordProjectHistory === "function") recordProjectHistory();
+  addDimensionsForRoom(selectedElement);
+  renderCanvas();
+  setStatus("Four room dimensions added with a minimum 36 px clearance from the walls.");
 }
 
 /* ---------- DELETE AND DUPLICATE ---------- */
@@ -6367,7 +6369,7 @@ setStatus("MONCAD Version 4 — project tools ready");
 var moncadDimensionSettings = {
   unit: "m",
   precision: 2,
-  offset: 28,
+  offset: 42,
   textSize: 12,
   color: "#c9a45c"
 };
@@ -6459,10 +6461,10 @@ function drawDimensionLine(item) {
 
   ctx.fillStyle = "#ffffff";
   ctx.fillRect(
-    -textWidth / 2 - 4,
-    -dimensionTextSize - 2,
-    textWidth + 8,
-    dimensionTextSize + 5
+    -textWidth / 2 - 7,
+    -dimensionTextSize - 4,
+    textWidth + 14,
+    dimensionTextSize + 8
   );
 
   ctx.fillStyle = "#111111";
@@ -6492,7 +6494,8 @@ function addDimensionsForRoom(room) {
   var y = room.y;
   var w = room.width;
   var h = room.height;
-  var gap = moncadDimensionSettings.offset;
+  /* Keep perimeter dimensions clear of the wall and of one another. */
+  var gap = Math.max(36, Number(moncadDimensionSettings.offset) || 42);
 
   var dimensions = [
     {
