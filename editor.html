@@ -29838,3 +29838,91 @@ body{display:flex!important;flex-direction:column!important;background:#111a26!i
 <script src="js/shared/tool-dock-host.js"></script>
 </body>
 </html>
+
+<!-- MONCAD SIX-SECTION ARCHITECTURE NAVIGATION -->
+<style id="moncad-six-section-navigation-styles">
+#moncadArchitectureZones{display:none!important}
+.moncad-builder-navigation{display:none!important}
+#moncadSixSectionNav{display:flex;align-items:stretch;gap:6px;flex-wrap:wrap;padding:7px 9px;background:#e8edf3;border-bottom:1px solid #c6d0dc}
+#moncadSixSectionNav .moncad-section-item{display:flex;align-items:center;gap:5px;min-height:34px;padding:4px 6px;border:1px solid #c5cfdb;border-radius:5px;background:#f8fafc}
+#moncadSixSectionNav .moncad-section-item>button{border:0;background:transparent;color:#34465d;padding:5px 7px;font-size:11px;font-weight:600;white-space:nowrap}
+#moncadSixSectionNav .moncad-section-item.active{background:#172944;border-color:#c9a45c}
+#moncadSixSectionNav .moncad-section-item.active>button{color:#f0d18a}
+#moncadSixSectionNav .moncad-section-item .moncad-2d-workflow{display:block;position:relative}
+#moncadSixSectionNav .moncad-2d-workflow-toggle{min-width:30px;min-height:28px;border:1px solid #c9a45c;border-radius:4px;background:#263c5b;color:#f5dfac;font-size:16px}
+#moncadSixSectionNav .moncad-2d-workflow-menu{top:calc(100% + 5px);left:0;z-index:1200}
+#moncadSixSectionNav .moncad-context-link{font-size:10px!important;opacity:.85}
+@media(max-width:700px){#moncadSixSectionNav{gap:4px;padding:5px}#moncadSixSectionNav .moncad-section-item{flex:1 1 auto;justify-content:center}#moncadSixSectionNav .moncad-section-item>button{font-size:10px;padding:4px}}
+</style>
+<script id="moncad-six-section-navigation-v1">
+(function installMoncadSixSectionNavigation(){
+  "use strict";
+  var studioTabs=document.querySelector(".studio-tabs");
+  if(!studioTabs||document.getElementById("moncadSixSectionNav"))return;
+  var workflow=document.querySelector(".studio-tabs .moncad-2d-workflow");
+  var nav=document.createElement("nav");
+  nav.id="moncadSixSectionNav";
+  nav.className="architecture-zones";
+  nav.setAttribute("aria-label","Architecture Studio sections");
+  var sections=[
+    ["2D Drawing","floorplan"],
+    ["Interior Design","interior"],
+    ["Exterior Design","exterior"],
+    ["PDF & Printing","pdf"],
+    ["3D Viewer","3d"],
+    ["Tutorials","tutorials"]
+  ];
+  sections.forEach(function(entry){
+    var item=document.createElement("div");
+    item.className="moncad-section-item";
+    item.dataset.section=entry[1];
+    var button=document.createElement("button");
+    button.type="button";
+    button.textContent=entry[0];
+    button.addEventListener("click",function(){
+      if(typeof switchStudio==="function")switchStudio("architecture");
+      if(entry[1]==="3d"){
+        if(typeof openMoncadVisualization==="function")openMoncadVisualization();
+        setActive(entry[1]);
+        if(typeof setStatus==="function")setStatus("3D Viewer opened — conceptual visualization, not parametric BIM.");
+      }else if(entry[1]==="tutorials"){
+        if(typeof switchStudio==="function")switchStudio("academy");
+        setActive(entry[1]);
+      }else{
+        if(typeof window.moncadSetArchitectureZoneUI==="function")window.moncadSetArchitectureZoneUI(entry[1]);
+        setActive(entry[1]);
+      }
+    });
+    item.appendChild(button);
+    if(entry[1]==="floorplan"&&workflow)item.appendChild(workflow);
+    if(entry[1]==="interior"){
+      var materials=document.createElement("button");
+      materials.type="button";
+      materials.className="moncad-context-link";
+      materials.textContent="Materials";
+      materials.title="Open contextual material and floor-finish controls";
+      materials.addEventListener("click",function(event){
+        event.stopPropagation();
+        if(typeof switchStudio==="function")switchStudio("architecture");
+        if(typeof window.moncadSetArchitectureZoneUI==="function")window.moncadSetArchitectureZoneUI("materials");
+        setActive("interior");
+      });
+      item.appendChild(materials);
+    }
+    nav.appendChild(item);
+  });
+  studioTabs.insertAdjacentElement("afterend",nav);
+  function setActive(section){
+    nav.querySelectorAll(".moncad-section-item").forEach(function(item){
+      item.classList.toggle("active",item.dataset.section===section);
+    });
+  }
+  if(typeof window.moncadSetArchitectureZoneUI==="function")window.moncadSetArchitectureZoneUI("floorplan");
+  setActive("floorplan");
+  document.querySelectorAll(".studio-tabs button[data-studio]").forEach(function(tab){
+    tab.addEventListener("click",function(){
+      if(tab.dataset.studio==="architecture")setActive("floorplan");
+    });
+  });
+})();
+</script>
