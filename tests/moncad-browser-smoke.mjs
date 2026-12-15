@@ -678,7 +678,9 @@ try {
         { id: "test-switch-circuit", type: "electrical", electricalKind: "switch",
           name: "Test Switch", roomId: "test-room-circuit", x: 100, y: 100, connectedLightIds: [] },
         { id: "test-light-circuit", type: "electrical", electricalKind: "ceiling-light",
-          name: "Test Ceiling Light", roomId: "test-room-circuit", x: 180, y: 100 }
+          name: "Test Ceiling Light", roomId: "test-room-circuit", x: 180, y: 100 },
+        { id: "test-light-circuit-2", type: "electrical", electricalKind: "wall-light",
+          name: "Test Wall Light", roomId: "test-room-circuit", x: 220, y: 100 }
       );
       const switchSelect = document.getElementById("moncadCircuitSwitch");
       const lightSelect = document.getElementById("moncadCircuitLight");
@@ -707,13 +709,22 @@ try {
       referenceInput.value = "L3";
       moncadConnectSwitchToLight();
       if (moncadGetCircuitConnections()[0]?.circuit !== "L3") throw new Error("Reconnect did not create the final saved link.");
+      lightSelect.innerHTML = '<option value="test-light-circuit-2">Test Wall Light</option>';
+      lightSelect.value = "test-light-circuit-2";
+      moncadConnectSwitchToLight();
+      const finalConnections = moncadGetCircuitConnections();
+      if (finalConnections.length !== 2 || finalConnections.some(item => item.circuit !== "L3"))
+        throw new Error("Second light did not join the same L3 circuit group before saving.");
       saveProject();
       const saved = JSON.parse(localStorage.getItem(storageKey) || "null");
       const savedSwitch = saved?.elements?.find(item => item.id === "test-switch-circuit");
       const savedLight = saved?.elements?.find(item => item.id === "test-light-circuit");
+      const savedLight2 = saved?.elements?.find(item => item.id === "test-light-circuit-2");
       if (!savedSwitch || !savedSwitch.connectedLightIds?.includes("test-light-circuit") ||
-          savedSwitch.circuitRef !== "L3" || savedLight?.circuitRef !== "L3") {
-        throw new Error("Saved project did not preserve circuit relationship metadata. Saved keys: " + Object.keys(saved || {}).join(", ") + "; switch: " + JSON.stringify(savedSwitch) + "; light: " + JSON.stringify(savedLight));
+          !savedSwitch.connectedLightIds?.includes("test-light-circuit-2") ||
+          savedSwitch.connectedLightIds.length !== 2 || savedSwitch.circuitRef !== "L3" ||
+          savedLight?.circuitRef !== "L3" || savedLight2?.circuitRef !== "L3") {
+        throw new Error("Saved project did not preserve both grouped lighting relationships. Saved keys: " + Object.keys(saved || {}).join(", ") + "; switch: " + JSON.stringify(savedSwitch) + "; lights: " + JSON.stringify([savedLight,savedLight2]));
       }
       // Verify a real project-data round trip, not only the localStorage JSON shape.
       elements.splice(0, elements.length);
@@ -721,10 +732,12 @@ try {
       const reopenedConnections = moncadGetCircuitConnections();
       const reopenedSwitch = elements.find(item => item.id === "test-switch-circuit");
       const reopenedLight = elements.find(item => item.id === "test-light-circuit");
-      if (reopenedConnections.length !== 1 || reopenedConnections[0]?.circuit !== "L3" ||
+      const reopenedLight2 = elements.find(item => item.id === "test-light-circuit-2");
+      if (reopenedConnections.length !== 2 || reopenedConnections.some(item => item.circuit !== "L3") ||
           !reopenedSwitch?.connectedLightIds?.includes("test-light-circuit") ||
-          reopenedLight?.circuitRef !== "L3") {
-        throw new Error("Imported project did not restore the L3 switch-to-light relationship.");
+          !reopenedSwitch?.connectedLightIds?.includes("test-light-circuit-2") ||
+          reopenedLight?.circuitRef !== "L3" || reopenedLight2?.circuitRef !== "L3") {
+        throw new Error("Imported project did not restore both L3 switch-to-light relationships.");
       }
       localStorage.removeItem(storageKey);
       return { ok: true, connect: true, edit: true, disconnect: true, undoRedo: true, saveMetadata: true, importRoundTrip: true };
