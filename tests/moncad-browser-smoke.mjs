@@ -755,11 +755,15 @@ try {
         {id:"audit-light-a",type:"electrical",electricalKind:"ceiling-light",name:"Light A",roomId:"audit-room-a"},
         {id:"audit-light-b",type:"electrical",electricalKind:"wall-light",name:"Light B",roomId:"audit-room-b"}
       );
+      renderMoncadCircuitSchedule();
       const issues=moncadGetCircuitIntegrityIssues();
-      return {issues,duplicate:issues.some(x=>/duplicate/i.test(x)),
+      const visibleWarnings=document.getElementById("moncadCircuitWarnings");
+      const warningText=visibleWarnings&&visibleWarnings.textContent||"";
+      return {issues,warningText,duplicate:issues.some(x=>/duplicate/i.test(x)),
         missing:issues.some(x=>/missing lighting point/i.test(x)),
         crossRoom:issues.some(x=>/different rooms/i.test(x)),
-        multiSwitch:issues.some(x=>/more than one switch/i.test(x))};
+        multiSwitch:issues.some(x=>/more than one switch/i.test(x)),
+        warningsVisible:!!visibleWarnings&&visibleWarnings.style.display!=="none"&&warningText.length>0};
     } finally {
       elements.splice(0,elements.length,...original);
       renderCanvas();
@@ -767,9 +771,9 @@ try {
     }
   });
   assert(circuitIntegrityCheck.duplicate&&circuitIntegrityCheck.missing&&
-    circuitIntegrityCheck.crossRoom&&circuitIntegrityCheck.multiSwitch,
-    "Electrical integrity audit missed one or more injected relationship defects: "+JSON.stringify(circuitIntegrityCheck));
-  console.log("PASS: electrical integrity audit detects duplicate links, missing lights, cross-room links and unsupported multi-switch links.");
+    circuitIntegrityCheck.crossRoom&&circuitIntegrityCheck.multiSwitch&&circuitIntegrityCheck.warningsVisible,
+    "Electrical integrity audit missed a defect or failed to display warnings: "+JSON.stringify(circuitIntegrityCheck));
+  console.log("PASS: electrical integrity audit detects relationship defects and displays actionable warnings in the editor.");
 
   await page.waitForTimeout(500);
   assert.equal(pageErrors.length, 0, `Uncaught browser errors:\\n${pageErrors.join("\\n")}`);
