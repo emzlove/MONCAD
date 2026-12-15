@@ -742,6 +742,37 @@ try {
   assert(circuitCheck.ok, `Electrical circuit regression failed: ${circuitCheck.error}`);
   console.log("PASS: electrical logical circuits connect, edit, disconnect, undo, redo, save, and restore switch-to-light relationships through project import.");
 
+  const circuitGroupingCheck = await page.evaluate(() => {
+    const original = elements.slice();
+    try {
+      elements.splice(0,elements.length,
+        {id:"group-room",type:"room",name:"Living Room"},
+        {id:"group-switch",type:"electrical",electricalKind:"switch",name:"Main Switch",roomId:"group-room",connectedLightIds:["group-light-1","group-light-2"],circuitRef:"L7"},
+        {id:"group-light-1",type:"electrical",electricalKind:"ceiling-light",name:"Ceiling Light 1",roomId:"group-room"},
+        {id:"group-light-2",type:"electrical",electricalKind:"wall-light",name:"Wall Light 2",roomId:"group-room"}
+      );
+      renderMoncadCircuitSchedule();
+      const body=document.getElementById("moncadCircuitRows");
+      const groups=body.querySelectorAll("tr.moncad-circuit-group");
+      const lights=body.querySelectorAll("tr.moncad-circuit-light-row");
+      const updates=body.querySelectorAll("[data-circuit-update]");
+      const disconnects=body.querySelectorAll("[data-circuit-disconnect]");
+      return {groupCount:groups.length,lightCount:lights.length,updateCount:updates.length,
+        disconnectCount:disconnects.length,groupText:groups[0]?.textContent||"",
+        inputCount:body.querySelectorAll("[data-circuit-ref-for]").length};
+    } finally {
+      elements.splice(0,elements.length,...original);
+      renderCanvas();
+      renderMoncadCircuitSchedule();
+    }
+  });
+  assert(circuitGroupingCheck.groupCount===1&&circuitGroupingCheck.lightCount===2&&
+    circuitGroupingCheck.updateCount===1&&circuitGroupingCheck.disconnectCount===2&&
+    circuitGroupingCheck.inputCount===1&&/Living Room/.test(circuitGroupingCheck.groupText)&&
+    /Main Switch/.test(circuitGroupingCheck.groupText)&&/2 lighting points/.test(circuitGroupingCheck.groupText),
+    "Electrical schedule grouping failed: "+JSON.stringify(circuitGroupingCheck));
+  console.log("PASS: circuit schedule groups multiple lighting points under one switch with one shared circuit update and individual disconnect controls.");
+
   const circuitIntegrityCheck = await page.evaluate(() => {
     const original = elements.slice();
     try {
