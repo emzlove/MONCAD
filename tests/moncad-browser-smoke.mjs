@@ -801,10 +801,16 @@ try {
          second.circuitRef!=="L8"||second.circuit!=="L8")
         throw new Error("One group update did not propagate L8 to the switch and both lights.");
       undo();
-      if(sw.circuitRef!=="L7"||first.circuitRef!=="L7"||second.circuitRef!=="L7")
+      const undoSwitch=elements.find(item=>item.id==="action-switch");
+      const undoFirst=elements.find(item=>item.id==="action-light-1");
+      const undoSecond=elements.find(item=>item.id==="action-light-2");
+      if(undoSwitch?.circuitRef!=="L7"||undoFirst?.circuitRef!=="L7"||undoSecond?.circuitRef!=="L7")
         throw new Error("Undo did not restore L7 across the complete circuit group.");
       redo();
-      if(sw.circuitRef!=="L8"||first.circuitRef!=="L8"||second.circuitRef!=="L8")
+      const redoSwitch=elements.find(item=>item.id==="action-switch");
+      const redoFirst=elements.find(item=>item.id==="action-light-1");
+      const redoSecond=elements.find(item=>item.id==="action-light-2");
+      if(redoSwitch?.circuitRef!=="L8"||redoFirst?.circuitRef!=="L8"||redoSecond?.circuitRef!=="L8")
         throw new Error("Redo did not restore L8 across the complete circuit group.");
       const firstDisconnect=body.querySelector("[data-circuit-disconnect='action-switch'][data-light-id='action-light-1']");
       if(!firstDisconnect)throw new Error("First light disconnect control was not rendered.");
@@ -819,11 +825,15 @@ try {
       if(remainingSecond.circuitRef!=="L8"||remainingSecond.circuit!=="L8")
         throw new Error("Disconnecting the first light damaged the remaining light's circuit metadata.");
       undo();
-      if(remainingSwitch.connectedLightIds.length!==2||remainingFirst.circuitRef!=="L8")
+      const restoredSwitch=elements.find(item=>item.id==="action-switch");
+      const restoredFirst=elements.find(item=>item.id==="action-light-1");
+      if(restoredSwitch?.connectedLightIds.length!==2||restoredFirst?.circuitRef!=="L8")
         throw new Error("Undo did not restore the individually disconnected light and its circuit metadata.");
       redo();
-      if(remainingSwitch.connectedLightIds.length!==1||remainingSwitch.connectedLightIds[0]!=="action-light-2"||
-         remainingFirst.circuitRef!==undefined)
+      const redoneSwitch=elements.find(item=>item.id==="action-switch");
+      const redoneFirst=elements.find(item=>item.id==="action-light-1");
+      if(redoneSwitch?.connectedLightIds.length!==1||redoneSwitch?.connectedLightIds[0]!=="action-light-2"||
+         redoneFirst?.circuitRef!==undefined)
         throw new Error("Redo did not reapply the individual disconnect without affecting the remaining light.");
       const remainingRows=body.querySelectorAll("tr.moncad-circuit-light-row");
       if(remainingRows.length!==1||!/Action Light 2/.test(remainingRows[0].textContent))
