@@ -12516,15 +12516,35 @@ function moncadBuildProjectToolbar() {
 
 /* ---------- PERIODIC LOCAL RECOVERY ---------- */
 
+function moncadCaptureRecoveryIfNeeded() {
+  if (!Array.isArray(elements) || !elements.length) return false;
+  return moncadSaveRecoverySnapshot();
+}
+
 function moncadStartRecoveryCapture() {
   if (window.monCADRecoveryCaptureStarted) return;
 
   window.monCADRecoveryCaptureStarted = true;
+  window.monCADRecoveryCaptureIntervalMs = 15000;
+
+  /* Keep a rolling local snapshot while the drawing is open. This protects
+     against crashes or power loss that do not dispatch beforeunload. */
+  window.monCADRecoveryCaptureTimer = window.setInterval(function() {
+    moncadCaptureRecoveryIfNeeded();
+  }, window.monCADRecoveryCaptureIntervalMs);
+
+  window.addEventListener("visibilitychange", function() {
+    if (document.visibilityState === "hidden") {
+      moncadCaptureRecoveryIfNeeded();
+    }
+  });
+
+  window.addEventListener("pagehide", function() {
+    moncadCaptureRecoveryIfNeeded();
+  });
 
   window.addEventListener("beforeunload", function() {
-    if (elements.length) {
-      moncadSaveRecoverySnapshot();
-    }
+    moncadCaptureRecoveryIfNeeded();
   });
 }
 
