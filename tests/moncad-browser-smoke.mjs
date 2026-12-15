@@ -982,6 +982,60 @@ try {
   assert(reopenedPersistence.ok,"Browser reload persistence regression failed: "+reopenedPersistence.error);
   console.log("PASS: managed multi-light circuit project survives a full editor page reload and can be reopened with both circuit links intact.");
 
+
+  const recoverySetup = await page.evaluate(() => {
+    const key=moncadProjectManager.recoveryKey;
+    const previous=localStorage.getItem(key);
+    const snapshot={
+      id:"interrupted-session-recovery-test",
+      name:"Interrupted Session Recovery Test",
+      createdAt:new Date().toISOString(),
+      updatedAt:new Date().toISOString(),
+      roomCounter:1,
+      elements:[
+        {id:"recovery-room",type:"room",name:"Recovered Room"},
+        {id:"recovery-switch",type:"electrical",electricalKind:"switch",name:"Recovered Switch",
+          roomId:"recovery-room",connectedLightIds:["recovery-light-1","recovery-light-2"],circuitRef:"E7",circuit:"E7"},
+        {id:"recovery-light-1",type:"electrical",electricalKind:"ceiling-light",name:"Recovered Light 1",
+          roomId:"recovery-room",circuitRef:"E7",circuit:"E7"},
+        {id:"recovery-light-2",type:"electrical",electricalKind:"wall-light",name:"Recovered Light 2",
+          roomId:"recovery-room",circuitRef:"E7",circuit:"E7"}
+      ],
+      building:null,
+      layers:[],
+      activeLayer:"Walls"
+    };
+    localStorage.setItem(key,JSON.stringify({[snapshot.id]:snapshot}));
+    return {key,previous};
+  });
+  await page.reload({waitUntil:"domcontentloaded"});
+  await page.locator("#ribbon").waitFor({state:"attached",timeout:15000});
+  page.once("dialog",dialog=>dialog.accept());
+  await page.locator('button[data-tool-id="quick-recover"]').click();
+  const recoveryResult=await page.evaluate(({key,previous})=>{
+    try {
+      const sw=elements.find(item=>item.id==="recovery-switch");
+      const light1=elements.find(item=>item.id==="recovery-light-1");
+      const light2=elements.find(item=>item.id==="recovery-light-2");
+      const links=typeof moncadGetCircuitConnections==="function"?moncadGetCircuitConnections():[];
+      return {
+        ok:moncadProjectManager.currentProjectId==="interrupted-session-recovery-test" &&
+          elements.length===4 && sw?.connectedLightIds?.length===2 &&
+          light1?.circuitRef==="E7" && light2?.circuitRef==="E7" &&
+          links.length===2 && links.every(link=>link.circuit==="E7"),
+        projectName:moncadProjectManager.currentProjectName,
+        elementCount:elements.length,
+        restoredConnections:links.length,
+        circuitReferences:[light1?.circuitRef,light2?.circuitRef]
+      };
+    } finally {
+      if(previous===null)localStorage.removeItem(key);
+      else localStorage.setItem(key,previous);
+    }
+  },recoverySetup);
+  assert(recoveryResult.ok,"Recover Work command failed to restore the interrupted session: "+JSON.stringify(recoveryResult));
+  console.log("PASS: Recover Work ribbon command restores the latest interrupted-session snapshot after editor reload, including both linked lights and their E7 circuit references.");
+
   await page.waitForTimeout(500);
   assert.equal(pageErrors.length, 0, `Uncaught browser errors:\\n${pageErrors.join("\\n")}`);
 
