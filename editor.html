@@ -925,6 +925,7 @@ header.brand.moncad-editor-header .ribbon-tab{
 <label>Circuit reference<input id="moncadCircuitReference" type="text" maxlength="24" value="L1" placeholder="e.g. L1"></label>
 <button type="button" class="fullbtn primary" id="moncadConnectCircuit">Connect switch to light</button>
 <div id="moncadCircuitStatus" class="small" aria-live="polite">Choose a switch and lighting point to create a documented logical connection.</div>
+<div id="moncadCircuitWarnings" class="small" role="status" aria-live="polite" style="display:none;margin-top:6px;padding:7px;border:1px solid #d9a441;border-radius:5px;background:#fff8e8;color:#704d0b"></div>
 <div style="overflow-x:auto;margin-top:7px"><table style="width:100%;min-width:420px;border-collapse:collapse;font-size:10px"><thead><tr><th style="text-align:left;padding:5px 3px;border-bottom:1px solid #cbd3df">Circuit</th><th style="text-align:left;padding:5px 3px;border-bottom:1px solid #cbd3df">Room</th><th style="text-align:left;padding:5px 3px;border-bottom:1px solid #cbd3df">Switch</th><th style="text-align:left;padding:5px 3px;border-bottom:1px solid #cbd3df">Lighting point</th><th style="text-align:left;padding:5px 3px;border-bottom:1px solid #cbd3df">Actions</th></tr></thead><tbody id="moncadCircuitRows"><tr><td colspan="5" class="small" style="padding:7px 3px">No switch-to-light connections yet.</td></tr></tbody></table></div>
 <button type="button" class="fullbtn" id="moncadExportCircuitSchedule">Export Circuit Schedule CSV</button>
 <p class="small">Connections are logical drawing relationships only. They do not calculate conductor sizes, protective devices, loads, voltage drop, earthing or code compliance. Obtain qualified electrical design review.</p></div>
@@ -5082,11 +5083,15 @@ function moncadGetCircuitIntegrityIssues(){
   return issues;
 }
 function renderMoncadCircuitSchedule(){
-  var body=document.getElementById("moncadCircuitRows"),status=document.getElementById("moncadCircuitStatus");
+  var body=document.getElementById("moncadCircuitRows"),status=document.getElementById("moncadCircuitStatus"),warningBox=document.getElementById("moncadCircuitWarnings");
   if(!body)return;
   var rows=moncadGetCircuitConnections(),issues=moncadGetCircuitIntegrityIssues();
   if(status&&status.dataset.connectionStatus!=="error"){
-    status.textContent=rows.length+" logical switch-to-light connection"+(rows.length===1?"":"s")+" recorded."+(issues.length?" Integrity warnings: "+issues.length+". Review the drawing data.":" No connection-integrity warnings detected.");
+    status.textContent=rows.length+" logical switch-to-light connection"+(rows.length===1?"":"s")+" recorded."+(issues.length?" Integrity warnings: "+issues.length+". Review the details below.":" No connection-integrity warnings detected.");
+  }
+  if(warningBox){
+    warningBox.innerHTML=issues.length?'<b>Connection integrity warnings</b><ul style="margin:4px 0 4px 18px;padding:0">'+issues.map(function(issue){return '<li>'+escapeHTML(issue)+'</li>';}).join("")+'</ul>':'';
+    warningBox.style.display=issues.length?"block":"none";
   }
   if(!rows.length){body.innerHTML='<tr><td colspan="5" class="small" style="padding:7px 3px">No switch-to-light connections yet.</td></tr>';return;}
   body.innerHTML=rows.map(function(row){return '<tr><td style="padding:5px 3px;border-bottom:1px solid #e3e8ef">'+escapeHTML(row.circuit)+'</td><td style="padding:5px 3px;border-bottom:1px solid #e3e8ef">'+escapeHTML(row.room)+'</td><td style="padding:5px 3px;border-bottom:1px solid #e3e8ef">'+escapeHTML(row.switchName)+'</td><td style="padding:5px 3px;border-bottom:1px solid #e3e8ef">'+escapeHTML(row.lightName)+'</td><td style="padding:5px 3px;border-bottom:1px solid #e3e8ef;white-space:nowrap"><input aria-label="Circuit reference for '+escapeHTML(row.switchName)+'" data-circuit-ref-for="'+escapeHTML(row.switchId)+'" value="'+escapeHTML(row.circuit)+'" maxlength="24" style="width:58px"><button type="button" data-circuit-update="'+escapeHTML(row.switchId)+'" data-light-id="'+escapeHTML(row.lightId)+'">Update</button> <button type="button" data-circuit-disconnect="'+escapeHTML(row.switchId)+'" data-light-id="'+escapeHTML(row.lightId)+'">Disconnect</button></td></tr>';}).join("");
