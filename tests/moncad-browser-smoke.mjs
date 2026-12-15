@@ -715,8 +715,19 @@ try {
           savedSwitch.circuitRef !== "L3" || savedLight?.circuitRef !== "L3") {
         throw new Error("Saved project did not preserve circuit relationship metadata. Saved keys: " + Object.keys(saved || {}).join(", ") + "; switch: " + JSON.stringify(savedSwitch) + "; light: " + JSON.stringify(savedLight));
       }
+      // Verify a real project-data round trip, not only the localStorage JSON shape.
+      elements.splice(0, elements.length);
+      importProjectData(saved);
+      const reopenedConnections = moncadGetCircuitConnections();
+      const reopenedSwitch = elements.find(item => item.id === "test-switch-circuit");
+      const reopenedLight = elements.find(item => item.id === "test-light-circuit");
+      if (reopenedConnections.length !== 1 || reopenedConnections[0]?.circuit !== "L3" ||
+          !reopenedSwitch?.connectedLightIds?.includes("test-light-circuit") ||
+          reopenedLight?.circuitRef !== "L3") {
+        throw new Error("Imported project did not restore the L3 switch-to-light relationship.");
+      }
       localStorage.removeItem(storageKey);
-      return { ok: true, connect: true, edit: true, disconnect: true, undoRedo: true, saveMetadata: true };
+      return { ok: true, connect: true, edit: true, disconnect: true, undoRedo: true, saveMetadata: true, importRoundTrip: true };
     } catch (error) {
       return { ok: false, error: error.stack || error.message };
     } finally {
@@ -729,7 +740,7 @@ try {
     }
   });
   assert(circuitCheck.ok, `Electrical circuit regression failed: ${circuitCheck.error}`);
-  console.log("PASS: electrical logical circuits connect, edit, disconnect, undo, redo, and preserve relationship metadata in saved project JSON.");
+  console.log("PASS: electrical logical circuits connect, edit, disconnect, undo, redo, save, and restore switch-to-light relationships through project import.");
 
   await page.waitForTimeout(500);
   assert.equal(pageErrors.length, 0, `Uncaught browser errors:\\n${pageErrors.join("\\n")}`);
