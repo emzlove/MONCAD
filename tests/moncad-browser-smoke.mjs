@@ -1013,13 +1013,13 @@ try {
   await page.evaluate(() => { window.confirm = () => true; });
   const recoveryBeforeCommand=await page.evaluate(({key}) => ({
     key,
-    storedRecoveryIds:Object.keys(monCADReadStorage(key,{})),
+    storedRecoveryIds:Object.keys(JSON.parse(localStorage.getItem(key)||"{}")),
     configuredKey:moncadProjectManager.recoveryKey
   }),recoverySetup);
   await page.evaluate(() => handleMenuAction("Recover Work"));
   const recoveryResult=await page.evaluate(({key,previous})=>{
     try {
-      const recoveryData=moncadReadStorage(key,{});
+      const recoveryData=JSON.parse(localStorage.getItem(key)||"{}");
       const sw=elements.find(item=>item.id==="recovery-switch");
       const light1=elements.find(item=>item.id==="recovery-light-1");
       const light2=elements.find(item=>item.id==="recovery-light-2");
