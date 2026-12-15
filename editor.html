@@ -919,7 +919,7 @@ header.brand.moncad-editor-header .ribbon-tab{
 <div class="canvas-wrap" id="academy"><div class="academy-layout"><div class="academy-tools"><h2>MONCAD Tutorials</h2><p class="small">In-product help and workspace guidance.</p></div><div class="academy-main"><h2>MONCAD Tutorials</h2><div class="academy-card"><h3>Architecture workspace basics</h3><p>Start with room dimensions, draw walls, add openings and place objects. Save your project often.</p><button class="fullbtn" onclick="switchStudio('architecture')">Return to Architecture Studio</button></div><div class="academy-card"><h3>Drawing tools</h3><p>Select a tool from the top ribbon or left toolbar. Use the canvas to draw. Grid and snap help align objects.</p></div><div class="academy-card"><h3>Projects and drafts</h3><p>Save a project backup as JSON, or keep a local draft in this browser. Local drafts are not cloud backups.</p></div><div class="academy-card"><h3>About materials</h3><p>MONCAD material estimates are conceptual and must be reviewed against local construction methods and professional specifications.</p></div></div></div></div>
 </div>
 </main>
-<aside class="rightpanel" id="rightpanel"><div class="panel-head">AUTOMATIC DRAWING</div><div class="panel-section" id="moncadCreateNewDrawing"><h3>CREATE NEW DRAWING</h3><div class="field">Room name<input id="roomName" type="text" value="Living Room" maxlength="40" placeholder="e.g. Living Room"></div><div class="field">Length (m)<input id="roomLength" type="number" value="5" min="0.1" step="0.1"></div><div class="field">Width (m)<input id="roomWidth" type="number" value="4" min="0.1" step="0.1"></div><div class="field">Wall height (m)<input id="wallHeight" type="number" value="3" min="0.1" step="0.1"></div><div class="field">Wall thickness (cm)<input id="wallThickness" type="number" value="15" min="1" step="1"></div><button class="fullbtn primary" id="createRoom">Create New Drawing</button><button class="fullbtn" id="addRoom">Add Room</button></div><details class="moncad-secondary-panel" open><summary>Object properties & project tools</summary><div class="panel-section"><h3>Selected object</h3><div id="inspector" class="small">Select an object to view its properties.</div><button class="fullbtn" id="deleteSelected">Delete Selected</button><button class="fullbtn" id="duplicateSelected">Duplicate Selected</button></div><div class="panel-section"><h3>Insert objects</h3><select id="objectType" style="width:100%;padding:7px"><option value="furniture">Furniture</option><option value="door">Door</option><option value="window">Window</option><option value="column">Column</option><option value="stairs">Stairs</option><option value="fixture">Fixture</option></select><select id="objectPreset" style="width:100%;padding:7px;margin-top:7px"><option>Sofa</option><option>Bed</option><option>Dining table</option><option>Kitchen cabinet</option><option>Wardrobe</option><option>Desk</option><option>Toilet</option><option>Wash basin</option><option>Window</option><option>Door</option><option>Column</option><option>Stairs</option></select><button class="fullbtn" id="openFurniture">Open Furniture Library</button><button class="fullbtn" id="insertObject">Insert selected item at center</button></div><div class="panel-section"><h3>Materials estimate</h3><div id="estimate" class="small">Create a room to calculate a basic conceptual estimate.</div><button class="fullbtn" id="calculate">Recalculate</button><button class="fullbtn primary" id="exportBOMWorkbook">Export Excel BOM Workbook</button><button class="fullbtn" id="openPriceLibrary">Country-Based Material Price Library</button></div><div class="panel-section"><h3>Draft & project</h3><button class="fullbtn primary" id="saveProject">Save Draft</button><button class="fullbtn" id="exportProject">Export Project JSON</button><button class="fullbtn" id="importProject">Import Project JSON</button><button class="fullbtn" id="exportImage">Export Drawing PNG</button><input id="importFile" type="file" accept=".json,application/json" class="hidden"></div></details></aside>
+<aside class="rightpanel" id="rightpanel"><div class="panel-head">AUTOMATIC DRAWING</div><div class="panel-section" id="moncadCreateNewDrawing"><h3>CREATE NEW DRAWING</h3><div class="field">Room name<input id="roomName" type="text" value="Living Room" maxlength="40" placeholder="e.g. Living Room"></div><div class="field">Room type<select id="roomType"><option value="living-room">Living room</option><option value="bedroom">Bedroom</option><option value="kitchen">Kitchen</option><option value="bathroom">Bathroom</option><option value="dining-room">Dining room</option><option value="home-office">Home office</option><option value="hallway">Hallway</option><option value="laundry">Laundry</option><option value="storage">Storage</option><option value="balcony">Balcony</option><option value="other">Other</option></select></div><div class="field">Length (m)<input id="roomLength" type="number" value="5" min="0.1" step="0.1"></div><div class="field">Width (m)<input id="roomWidth" type="number" value="4" min="0.1" step="0.1"></div><div class="field">Wall height (m)<input id="wallHeight" type="number" value="3" min="0.1" step="0.1"></div><div class="field">Wall thickness (cm)<input id="wallThickness" type="number" value="15" min="1" step="1"></div><button class="fullbtn primary" id="createRoom">Create New Drawing</button><button class="fullbtn" id="addRoom">Add Room</button></div><details class="moncad-secondary-panel" open><summary>Object properties & project tools</summary><div class="panel-section"><h3>Selected object</h3><div id="inspector" class="small">Select an object to view its properties.</div><button class="fullbtn" id="deleteSelected">Delete Selected</button><button class="fullbtn" id="duplicateSelected">Duplicate Selected</button></div><div class="panel-section"><h3>Insert objects</h3><select id="objectType" style="width:100%;padding:7px"><option value="furniture">Furniture</option><option value="door">Door</option><option value="window">Window</option><option value="column">Column</option><option value="stairs">Stairs</option><option value="fixture">Fixture</option></select><select id="objectPreset" style="width:100%;padding:7px;margin-top:7px"><option>Sofa</option><option>Bed</option><option>Dining table</option><option>Kitchen cabinet</option><option>Wardrobe</option><option>Desk</option><option>Toilet</option><option>Wash basin</option><option>Window</option><option>Door</option><option>Column</option><option>Stairs</option></select><button class="fullbtn" id="openFurniture">Open Furniture Library</button><button class="fullbtn" id="insertObject">Insert selected item at center</button></div><div class="panel-section"><h3>Materials estimate</h3><div id="estimate" class="small">Create a room to calculate a basic conceptual estimate.</div><button class="fullbtn" id="calculate">Recalculate</button><button class="fullbtn primary" id="exportBOMWorkbook">Export Excel BOM Workbook</button><button class="fullbtn" id="openPriceLibrary">Country-Based Material Price Library</button></div><div class="panel-section"><h3>Draft & project</h3><button class="fullbtn primary" id="saveProject">Save Draft</button><button class="fullbtn" id="exportProject">Export Project JSON</button><button class="fullbtn" id="importProject">Import Project JSON</button><button class="fullbtn" id="exportImage">Export Drawing PNG</button><input id="importFile" type="file" accept=".json,application/json" class="hidden"></div></details></aside>
 </div>
 <footer class="bottom"><span id="toolStatus">Tool: Select</span><span>Coordinates:</span><span id="coords">0, 0</span><input id="command" placeholder="Command input (e.g. room, wall, undo)"/><button style="background:#263c5b;color:white;border:1px solid #465c78;padding:3px 7px" id="runCommand">Enter</button><button id="gridToggle" style="background:#263c5b;color:white;border:1px solid #465c78;padding:4px 7px">Grid ON</button><button id="snapToggle" style="background:#263c5b;color:white;border:1px solid #465c78;padding:4px 7px">Snap ON</button>
 <button id="objectSnapMenuToggle" style="background:#263c5b;color:white;border:1px solid #465c78;padding:4px 7px">OSNAP</button><span class="status">MONCAD V4 foundation · Local draft</span></footer>
@@ -3172,6 +3172,19 @@ function updateInspector() {
       (item.type === "furniture" ?
         "<div class='panel-section'><b>2D display: Monochrome CAD</b><small>Black linework with white fills. Material colours are reserved for 3D.</small></div>" : "") +
       (item.type === "room" ?
+        "<label>Room type<select id='editRoomType'>" +
+          "<option value='living-room'" + ((item.roomType || "living-room") === "living-room" ? " selected" : "") + ">Living room</option>" +
+          "<option value='bedroom'" + (item.roomType === "bedroom" ? " selected" : "") + ">Bedroom</option>" +
+          "<option value='kitchen'" + (item.roomType === "kitchen" ? " selected" : "") + ">Kitchen</option>" +
+          "<option value='bathroom'" + (item.roomType === "bathroom" ? " selected" : "") + ">Bathroom</option>" +
+          "<option value='dining-room'" + (item.roomType === "dining-room" ? " selected" : "") + ">Dining room</option>" +
+          "<option value='home-office'" + (item.roomType === "home-office" ? " selected" : "") + ">Home office</option>" +
+          "<option value='hallway'" + (item.roomType === "hallway" ? " selected" : "") + ">Hallway</option>" +
+          "<option value='laundry'" + (item.roomType === "laundry" ? " selected" : "") + ">Laundry</option>" +
+          "<option value='storage'" + (item.roomType === "storage" ? " selected" : "") + ">Storage</option>" +
+          "<option value='balcony'" + (item.roomType === "balcony" ? " selected" : "") + ">Balcony</option>" +
+          "<option value='other'" + (item.roomType === "other" ? " selected" : "") + ">Other</option>" +
+        "</select></label>" +
         "<label>Wall height (m)<input id='editRoomWallHeight' type='number' min='0.1' max='30' step='0.01' value='" +
         (Number(item.wallHeight) || 3) + "'></label>" +
         "<label>Wall thickness (m)<input id='editRoomWallThickness' type='number' min='0.01' max='2' step='0.01' value='" +
@@ -3274,6 +3287,7 @@ function updateInspector() {
       var lineWidth = Number(document.getElementById("editLineWidth").value);
       var color = document.getElementById("editColor").value;
       var layerName = document.getElementById("editLayer").value.trim();
+      var roomType = item.type === "room" ? document.getElementById("editRoomType").value : null;
       var roomWallHeight = item.type === "room" ? Number(document.getElementById("editRoomWallHeight").value) : null;
       var roomWallThickness = item.type === "room" ? Number(document.getElementById("editRoomWallThickness").value) : null;
       var floorFinishType = item.type === "room" ? document.getElementById("editFloorFinishType").value : null;
@@ -3398,6 +3412,7 @@ function updateInspector() {
       }
 
       if (item.type === "room") {
+        item.roomType = roomType;
         item.area = Math.abs(item.width * item.height) / (SCALE * SCALE);
         item.wallHeight = roomWallHeight;
         item.wallThickness = roomWallThickness;
@@ -4801,6 +4816,10 @@ function createRoomFromInputs(clearExisting) {
   var wallThickness = Number(document.getElementById("wallThickness").value);
   var roomNameInput = document.getElementById("roomName");
   var requestedName = roomNameInput ? roomNameInput.value.trim() : "";
+  var roomTypeInput = document.getElementById("roomType");
+  var requestedRoomType = roomTypeInput ? roomTypeInput.value : "other";
+  var allowedRoomTypes = ["living-room","bedroom","kitchen","bathroom","dining-room","home-office","hallway","laundry","storage","balcony","other"];
+  if (allowedRoomTypes.indexOf(requestedRoomType) < 0) requestedRoomType = "other";
 
   if (!Number.isFinite(length) || !Number.isFinite(width) ||
       length <= 0 || width <= 0 || length > 500 || width > 500) {
@@ -4832,6 +4851,7 @@ function createRoomFromInputs(clearExisting) {
     id: "room-" + Date.now() + "-" + roomCounter,
     type: "room",
     name: requestedName || ("Room " + roomCounter),
+    roomType: requestedRoomType,
     x: 100 + (roomCounter - 1) * 35,
     y: 100 + (roomCounter - 1) * 35,
     /* Stored room dimensions are clear inside dimensions. Thickness input is cm. */
