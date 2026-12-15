@@ -5062,13 +5062,13 @@ function renderMoncadCircuitSchedule(){
   if(!body)return;
   var rows=moncadGetCircuitConnections();
   if(status&&status.dataset.connectionStatus!=="error")status.textContent=rows.length+" logical switch-to-light connection"+(rows.length===1?"":"s")+" recorded.";
-  if(!rows.length){body.innerHTML='<tr><td colspan="4" class="small" style="padding:7px 3px">No switch-to-light connections yet.</td></tr>';return;}
+  if(!rows.length){body.innerHTML='<tr><td colspan="5" class="small" style="padding:7px 3px">No switch-to-light connections yet.</td></tr>';return;}
   body.innerHTML=rows.map(function(row){return '<tr><td style="padding:5px 3px;border-bottom:1px solid #e3e8ef">'+escapeHTML(row.circuit)+'</td><td style="padding:5px 3px;border-bottom:1px solid #e3e8ef">'+escapeHTML(row.room)+'</td><td style="padding:5px 3px;border-bottom:1px solid #e3e8ef">'+escapeHTML(row.switchName)+'</td><td style="padding:5px 3px;border-bottom:1px solid #e3e8ef">'+escapeHTML(row.lightName)+'</td><td style="padding:5px 3px;border-bottom:1px solid #e3e8ef;white-space:nowrap"><input aria-label="Circuit reference for '+escapeHTML(row.switchName)+'" data-circuit-ref-for="'+escapeHTML(row.switchId)+'" value="'+escapeHTML(row.circuit)+'" maxlength="24" style="width:58px"><button type="button" data-circuit-update="'+escapeHTML(row.switchId)+'" data-light-id="'+escapeHTML(row.lightId)+'">Update</button> <button type="button" data-circuit-disconnect="'+escapeHTML(row.switchId)+'" data-light-id="'+escapeHTML(row.lightId)+'">Disconnect</button></td></tr>';}).join("");
 }
-function moncadUpdateCircuitReference(switchId,lightId){
+function moncadUpdateCircuitReference(switchId,lightId,input){
   var sw=elements.find(function(item){return item&&item.type==="electrical"&&item.id===switchId&&item.electricalKind==="switch";});
   var light=elements.find(function(item){return item&&item.type==="electrical"&&item.id===lightId&&(item.electricalKind==="ceiling-light"||item.electricalKind==="wall-light");});
-  var input=Array.prototype.find.call(document.querySelectorAll("[data-circuit-ref-for]"),function(node){return node.getAttribute("data-circuit-ref-for")===switchId;});
+  if(!input){input=Array.prototype.find.call(document.querySelectorAll("[data-circuit-ref-for]"),function(node){return node.getAttribute("data-circuit-ref-for")===switchId;});}
   var circuit=(input&&input.value||"").trim();
   if(!sw||!light||!Array.isArray(sw.connectedLightIds)||sw.connectedLightIds.indexOf(lightId)<0){setStatus("That circuit connection no longer exists.");renderMoncadCircuitSchedule();return;}
   if(!circuit){setStatus("Enter a circuit reference before updating.");if(input)input.focus();return;}
@@ -5092,7 +5092,7 @@ function moncadDisconnectSwitchFromLight(switchId,lightId){
 var moncadCircuitRowsContainer=document.getElementById("moncadCircuitRows");
 if(moncadCircuitRowsContainer)moncadCircuitRowsContainer.addEventListener("click",function(event){
   var updateButton=event.target.closest("[data-circuit-update]"),disconnectButton=event.target.closest("[data-circuit-disconnect]");
-  if(updateButton)moncadUpdateCircuitReference(updateButton.getAttribute("data-circuit-update"),updateButton.getAttribute("data-light-id"));
+  if(updateButton){var row=updateButton.closest("tr"),rowInput=row&&row.querySelector("[data-circuit-ref-for]");moncadUpdateCircuitReference(updateButton.getAttribute("data-circuit-update"),updateButton.getAttribute("data-light-id"),rowInput);}
   if(disconnectButton)moncadDisconnectSwitchFromLight(disconnectButton.getAttribute("data-circuit-disconnect"),disconnectButton.getAttribute("data-light-id"));
 });
 function moncadConnectSwitchToLight(){
@@ -5104,6 +5104,8 @@ function moncadConnectSwitchToLight(){
   if(!circuit){if(status){status.textContent="Enter a circuit reference, such as L1.";status.dataset.connectionStatus="error";}setStatus("Enter a circuit reference.");if(refInput)refInput.focus();return;}
   if(sw.roomId!==light.roomId){if(status){status.textContent="For this first release, connect points in the same room. Cross-room circuit routing is not implemented.";status.dataset.connectionStatus="error";}setStatus("Choose a lighting point in the same room as the switch.");return;}
   if(!Array.isArray(sw.connectedLightIds))sw.connectedLightIds=[];
+  var linkedToOtherSwitch=elements.some(function(other){return other&&other.type==="electrical"&&other.electricalKind==="switch"&&other.id!==sw.id&&Array.isArray(other.connectedLightIds)&&other.connectedLightIds.indexOf(light.id)>=0;});
+  if(linkedToOtherSwitch){if(status){status.textContent="This light is already linked to another switch. Multi-way switching is not supported in this release.";status.dataset.connectionStatus="error";}setStatus("This light is already linked to another switch. Multi-way switching is not supported yet.");return;}
   var isNewLink=sw.connectedLightIds.indexOf(light.id)<0;
   var metadataChanged=sw.circuitRef!==circuit||light.circuitRef!==circuit||sw.circuit!==circuit||light.circuit!==circuit;
   if((isNewLink||metadataChanged)&&typeof recordProjectHistory==="function")recordProjectHistory();
