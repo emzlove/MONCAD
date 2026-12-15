@@ -919,7 +919,7 @@ header.brand.moncad-editor-header .ribbon-tab{
 <div class="canvas-wrap" id="academy"><div class="academy-layout"><div class="academy-tools"><h2>MONCAD Tutorials</h2><p class="small">In-product help and workspace guidance.</p></div><div class="academy-main"><h2>MONCAD Tutorials</h2><div class="academy-card"><h3>Architecture workspace basics</h3><p>Start with room dimensions, draw walls, add openings and place objects. Save your project often.</p><button class="fullbtn" onclick="switchStudio('architecture')">Return to Architecture Studio</button></div><div class="academy-card"><h3>Drawing tools</h3><p>Select a tool from the top ribbon or left toolbar. Use the canvas to draw. Grid and snap help align objects.</p></div><div class="academy-card"><h3>Projects and drafts</h3><p>Save a project backup as JSON, or keep a local draft in this browser. Local drafts are not cloud backups.</p></div><div class="academy-card"><h3>About materials</h3><p>MONCAD material estimates are conceptual and must be reviewed against local construction methods and professional specifications.</p></div></div></div></div>
 </div>
 </main>
-<aside class="rightpanel" id="rightpanel"><div class="panel-head">AUTOMATIC DRAWING</div><div class="panel-section" id="moncadCreateNewDrawing"><h3>CREATE NEW DRAWING</h3><div class="field">Room name<input id="roomName" type="text" value="Living Room" maxlength="40" placeholder="e.g. Living Room"></div><div class="field">Room type<select id="roomType"><option value="living-room">Living room</option><option value="bedroom">Bedroom</option><option value="kitchen">Kitchen</option><option value="bathroom">Bathroom</option><option value="dining-room">Dining room</option><option value="home-office">Home office</option><option value="hallway">Hallway</option><option value="laundry">Laundry</option><option value="storage">Storage</option><option value="balcony">Balcony</option><option value="other">Other</option></select></div><div class="field">Length (m)<input id="roomLength" type="number" value="5" min="0.1" step="0.1"></div><div class="field">Width (m)<input id="roomWidth" type="number" value="4" min="0.1" step="0.1"></div><div class="field">Wall height (m)<input id="wallHeight" type="number" value="3" min="0.1" step="0.1"></div><div class="field">Wall thickness (cm)<input id="wallThickness" type="number" value="15" min="1" step="1"></div><button class="fullbtn primary" id="createRoom">Create New Drawing</button><button class="fullbtn" id="addRoom">Add Room</button></div><details class="moncad-secondary-panel" open id="moncadRoomSchedulePanel"><summary>Room Schedule</summary><div class="panel-section"><div id="moncadRoomScheduleSummary" class="small" aria-live="polite">No rooms in this drawing.</div><div style="overflow-x:auto;margin-top:7px"><table id="moncadRoomScheduleTable" style="width:100%;min-width:350px;border-collapse:collapse;font-size:10px"><thead><tr><th style="text-align:left;padding:5px 3px;border-bottom:1px solid #cbd3df">Room</th><th style="text-align:left;padding:5px 3px;border-bottom:1px solid #cbd3df">Type</th><th style="text-align:right;padding:5px 3px;border-bottom:1px solid #cbd3df">L × W</th><th style="text-align:right;padding:5px 3px;border-bottom:1px solid #cbd3df">Area</th></tr></thead><tbody id="moncadRoomScheduleRows"><tr><td colspan="4" class="small" style="padding:7px 3px">Create a room to populate this schedule.</td></tr></tbody></table></div><button type="button" class="fullbtn" id="moncadExportRoomSchedule">Export Room Schedule CSV</button><p class="small">Calculated from current room geometry. Review dimensions before construction use.</p></div></details><details class="moncad-secondary-panel" open id="moncadMaterialsSchedulePanel"><summary>Materials & Finishes Schedule</summary><div class="panel-section"><div id="moncadMaterialsScheduleSummary" class="small" aria-live="polite">No room finishes specified.</div><div style="overflow-x:auto;margin-top:7px"><table id="moncadMaterialsScheduleTable" style="width:100%;min-width:680px;border-collapse:collapse;font-size:10px"><thead><tr><th style="text-align:left;padding:5px 3px;border-bottom:1px solid #cbd3df">Room</th><th style="text-align:left;padding:5px 3px;border-bottom:1px solid #cbd3df">Surface</th><th style="text-align:left;padding:5px 3px;border-bottom:1px solid #cbd3df">Finish / product</th><th style="text-align:right;padding:5px 3px;border-bottom:1px solid #cbd3df">Area m²</th><th style="text-align:right;padding:5px 3px;border-bottom:1px solid #cbd3df">Qty incl. waste</th><th style="text-align:right;padding:5px 3px;border-bottom:1px solid #cbd3df">Est. cost</th></tr></thead><tbody id="moncadMaterialsScheduleRows"><tr><td colspan="6" class="small" style="padding:7px 3px">Specify a floor, wall or ceiling finish in a room's Properties.</td></tr></tbody></table></div><button type="button" class="fullbtn" id="moncadExportMaterialsSchedule">Export Materials Schedule CSV</button><p class="small">Quantities use room coating areas, coverage, coats and waste allowance. Material units and pricing basis follow the product data you enter. Verify manufacturer data and site conditions before procurement.</p></div></details><details class="moncad-secondary-panel" open id="moncadFurnitureSchedulePanel"><summary>Furniture Schedule</summary><div class="panel-section"><div id="moncadFurnitureScheduleSummary" class="small" aria-live="polite">No furniture in this drawing.</div><div style="overflow-x:auto;margin-top:7px"><table id="moncadFurnitureScheduleTable" style="width:100%;min-width:430px;border-collapse:collapse;font-size:10px"><thead><tr><th style="text-align:left;padding:5px 3px;border-bottom:1px solid #cbd3df">Room</th><th style="text-align:left;padding:5px 3px;border-bottom:1px solid #cbd3df">Furniture item</th><th style="text-align:left;padding:5px 3px;border-bottom:1px solid #cbd3df">Category</th><th style="text-align:right;padding:5px 3px;border-bottom:1px solid #cbd3df">Qty</th><th style="text-align:right;padding:5px 3px;border-bottom:1px solid #cbd3df">W × D (m)</th></tr></thead><tbody id="moncadFurnitureScheduleRows"><tr><td colspan="5" class="small" style="padding:7px 3px">Place furniture in a room to populate this schedule.</td></tr></tbody></table></div><button type="button" class="fullbtn" id="moncadExportFurnitureSchedule">Export Furniture Schedule CSV</button><p class="small">Grouped by room, item, category and dimensions. Unassigned legacy items are listed separately. Dimensions are based on current drawing geometry.</p></div></details><details class="moncad-secondary-panel" open><summary>Object properties & project tools</summary><div class="panel-section"><h3>Selected object</h3><div id="inspector" class="small">Select an object to view its properties.</div><button class="fullbtn" id="deleteSelected">Delete Selected</button><button class="fullbtn" id="duplicateSelected">Duplicate Selected</button></div><div class="panel-section"><h3>Insert objects</h3><select id="objectType" style="width:100%;padding:7px"><option value="furniture">Furniture</option><option value="door">Door</option><option value="window">Window</option><option value="column">Column</option><option value="stairs">Stairs</option><option value="fixture">Fixture</option></select><select id="objectPreset" style="width:100%;padding:7px;margin-top:7px"><option>Sofa</option><option>Bed</option><option>Dining table</option><option>Kitchen cabinet</option><option>Wardrobe</option><option>Desk</option><option>Toilet</option><option>Wash basin</option><option>Window</option><option>Door</option><option>Column</option><option>Stairs</option></select><button class="fullbtn" id="openFurniture">Open Furniture Library</button><button class="fullbtn" id="insertObject">Insert selected item at center</button></div><div class="panel-section"><h3>Materials estimate</h3><div id="estimate" class="small">Create a room to calculate a basic conceptual estimate.</div><button class="fullbtn" id="calculate">Recalculate</button><button class="fullbtn primary" id="exportBOMWorkbook">Export Excel BOM Workbook</button><button class="fullbtn" id="openPriceLibrary">Country-Based Material Price Library</button></div><div class="panel-section"><h3>Draft & project</h3><button class="fullbtn primary" id="saveProject">Save Draft</button><button class="fullbtn" id="exportProject">Export Project JSON</button><button class="fullbtn" id="importProject">Import Project JSON</button><button class="fullbtn" id="exportImage">Export Drawing PNG</button><input id="importFile" type="file" accept=".json,application/json" class="hidden"></div></details></aside>
+<aside class="rightpanel" id="rightpanel"><div class="panel-head">AUTOMATIC DRAWING</div><div class="panel-section" id="moncadCreateNewDrawing"><h3>CREATE NEW DRAWING</h3><div class="field">Room name<input id="roomName" type="text" value="Living Room" maxlength="40" placeholder="e.g. Living Room"></div><div class="field">Room type<select id="roomType"><option value="living-room">Living room</option><option value="bedroom">Bedroom</option><option value="kitchen">Kitchen</option><option value="bathroom">Bathroom</option><option value="dining-room">Dining room</option><option value="home-office">Home office</option><option value="hallway">Hallway</option><option value="laundry">Laundry</option><option value="storage">Storage</option><option value="balcony">Balcony</option><option value="other">Other</option></select></div><div class="field">Length (m)<input id="roomLength" type="number" value="5" min="0.1" step="0.1"></div><div class="field">Width (m)<input id="roomWidth" type="number" value="4" min="0.1" step="0.1"></div><div class="field">Wall height (m)<input id="wallHeight" type="number" value="3" min="0.1" step="0.1"></div><div class="field">Wall thickness (cm)<input id="wallThickness" type="number" value="15" min="1" step="1"></div><button class="fullbtn primary" id="createRoom">Create New Drawing</button><button class="fullbtn" id="addRoom">Add Room</button></div><details class="moncad-secondary-panel" open id="moncadRoomSchedulePanel"><summary>Room Schedule</summary><div class="panel-section"><div id="moncadRoomScheduleSummary" class="small" aria-live="polite">No rooms in this drawing.</div><div style="overflow-x:auto;margin-top:7px"><table id="moncadRoomScheduleTable" style="width:100%;min-width:350px;border-collapse:collapse;font-size:10px"><thead><tr><th style="text-align:left;padding:5px 3px;border-bottom:1px solid #cbd3df">Room</th><th style="text-align:left;padding:5px 3px;border-bottom:1px solid #cbd3df">Type</th><th style="text-align:right;padding:5px 3px;border-bottom:1px solid #cbd3df">L × W</th><th style="text-align:right;padding:5px 3px;border-bottom:1px solid #cbd3df">Area</th></tr></thead><tbody id="moncadRoomScheduleRows"><tr><td colspan="4" class="small" style="padding:7px 3px">Create a room to populate this schedule.</td></tr></tbody></table></div><button type="button" class="fullbtn" id="moncadExportRoomSchedule">Export Room Schedule CSV</button><p class="small">Calculated from current room geometry. Review dimensions before construction use.</p></div></details><details class="moncad-secondary-panel" open id="moncadMaterialsSchedulePanel"><summary>Materials & Finishes Schedule</summary><div class="panel-section"><div id="moncadMaterialsScheduleSummary" class="small" aria-live="polite">No room finishes specified.</div><div style="overflow-x:auto;margin-top:7px"><table id="moncadMaterialsScheduleTable" style="width:100%;min-width:680px;border-collapse:collapse;font-size:10px"><thead><tr><th style="text-align:left;padding:5px 3px;border-bottom:1px solid #cbd3df">Room</th><th style="text-align:left;padding:5px 3px;border-bottom:1px solid #cbd3df">Surface</th><th style="text-align:left;padding:5px 3px;border-bottom:1px solid #cbd3df">Finish / product</th><th style="text-align:right;padding:5px 3px;border-bottom:1px solid #cbd3df">Area m²</th><th style="text-align:right;padding:5px 3px;border-bottom:1px solid #cbd3df">Qty incl. waste</th><th style="text-align:right;padding:5px 3px;border-bottom:1px solid #cbd3df">Est. cost</th></tr></thead><tbody id="moncadMaterialsScheduleRows"><tr><td colspan="6" class="small" style="padding:7px 3px">Specify a floor, wall or ceiling finish in a room's Properties.</td></tr></tbody></table></div><button type="button" class="fullbtn" id="moncadExportMaterialsSchedule">Export Materials Schedule CSV</button><p class="small">Quantities use room coating areas, coverage, coats and waste allowance. Material units and pricing basis follow the product data you enter. Verify manufacturer data and site conditions before procurement.</p></div></details><details class="moncad-secondary-panel" open id="moncadElectricalPanel"><summary>Electrical Layout</summary><div class="panel-section"><label>Place in room<select id="moncadElectricalRoom"><option value="">Choose a room…</option></select></label><label>Electrical symbol<select id="moncadElectricalKind"><option value="ceiling-light">Ceiling light</option><option value="wall-light">Wall light</option><option value="switch">Light switch</option><option value="socket">Power socket</option><option value="data-point">Data / network point</option><option value="smoke-detector">Smoke detector</option></select></label><button type="button" class="fullbtn primary" id="moncadAddElectricalPoint">Add Electrical Symbol</button><p class="small">Symbols are placed in the selected room, remain associated when the room moves or resizes, and can be selected, dragged, rotated and dimension-edited. Electrical design and circuit compliance still require qualified review.</p></div><div class="panel-section"><b>Electrical Schedule</b><div id="moncadElectricalSummary" class="small" aria-live="polite">No electrical symbols placed.</div><div style="overflow-x:auto;margin-top:7px"><table style="width:100%;min-width:300px;border-collapse:collapse;font-size:10px"><thead><tr><th style="text-align:left;padding:5px 3px;border-bottom:1px solid #cbd3df">Room</th><th style="text-align:left;padding:5px 3px;border-bottom:1px solid #cbd3df">Symbol</th><th style="text-align:right;padding:5px 3px;border-bottom:1px solid #cbd3df">Qty</th></tr></thead><tbody id="moncadElectricalRows"><tr><td colspan="3" class="small" style="padding:7px 3px">Add electrical symbols to populate this schedule.</td></tr></tbody></table></div><button type="button" class="fullbtn" id="moncadExportElectricalSchedule">Export Electrical Schedule CSV</button></div></details><details class="moncad-secondary-panel" open id="moncadFurnitureSchedulePanel"><summary>Furniture Schedule</summary><div class="panel-section"><div id="moncadFurnitureScheduleSummary" class="small" aria-live="polite">No furniture in this drawing.</div><div style="overflow-x:auto;margin-top:7px"><table id="moncadFurnitureScheduleTable" style="width:100%;min-width:430px;border-collapse:collapse;font-size:10px"><thead><tr><th style="text-align:left;padding:5px 3px;border-bottom:1px solid #cbd3df">Room</th><th style="text-align:left;padding:5px 3px;border-bottom:1px solid #cbd3df">Furniture item</th><th style="text-align:left;padding:5px 3px;border-bottom:1px solid #cbd3df">Category</th><th style="text-align:right;padding:5px 3px;border-bottom:1px solid #cbd3df">Qty</th><th style="text-align:right;padding:5px 3px;border-bottom:1px solid #cbd3df">W × D (m)</th></tr></thead><tbody id="moncadFurnitureScheduleRows"><tr><td colspan="5" class="small" style="padding:7px 3px">Place furniture in a room to populate this schedule.</td></tr></tbody></table></div><button type="button" class="fullbtn" id="moncadExportFurnitureSchedule">Export Furniture Schedule CSV</button><p class="small">Grouped by room, item, category and dimensions. Unassigned legacy items are listed separately. Dimensions are based on current drawing geometry.</p></div></details><details class="moncad-secondary-panel" open><summary>Object properties & project tools</summary><div class="panel-section"><h3>Selected object</h3><div id="inspector" class="small">Select an object to view its properties.</div><button class="fullbtn" id="deleteSelected">Delete Selected</button><button class="fullbtn" id="duplicateSelected">Duplicate Selected</button></div><div class="panel-section"><h3>Insert objects</h3><select id="objectType" style="width:100%;padding:7px"><option value="furniture">Furniture</option><option value="door">Door</option><option value="window">Window</option><option value="column">Column</option><option value="stairs">Stairs</option><option value="fixture">Fixture</option></select><select id="objectPreset" style="width:100%;padding:7px;margin-top:7px"><option>Sofa</option><option>Bed</option><option>Dining table</option><option>Kitchen cabinet</option><option>Wardrobe</option><option>Desk</option><option>Toilet</option><option>Wash basin</option><option>Window</option><option>Door</option><option>Column</option><option>Stairs</option></select><button class="fullbtn" id="openFurniture">Open Furniture Library</button><button class="fullbtn" id="insertObject">Insert selected item at center</button></div><div class="panel-section"><h3>Materials estimate</h3><div id="estimate" class="small">Create a room to calculate a basic conceptual estimate.</div><button class="fullbtn" id="calculate">Recalculate</button><button class="fullbtn primary" id="exportBOMWorkbook">Export Excel BOM Workbook</button><button class="fullbtn" id="openPriceLibrary">Country-Based Material Price Library</button></div><div class="panel-section"><h3>Draft & project</h3><button class="fullbtn primary" id="saveProject">Save Draft</button><button class="fullbtn" id="exportProject">Export Project JSON</button><button class="fullbtn" id="importProject">Import Project JSON</button><button class="fullbtn" id="exportImage">Export Drawing PNG</button><input id="importFile" type="file" accept=".json,application/json" class="hidden"></div></details></aside>
 </div>
 <footer class="bottom"><span id="toolStatus">Tool: Select</span><span>Coordinates:</span><span id="coords">0, 0</span><input id="command" placeholder="Command input (e.g. room, wall, undo)"/><button style="background:#263c5b;color:white;border:1px solid #465c78;padding:3px 7px" id="runCommand">Enter</button><button id="gridToggle" style="background:#263c5b;color:white;border:1px solid #465c78;padding:4px 7px">Grid ON</button><button id="snapToggle" style="background:#263c5b;color:white;border:1px solid #465c78;padding:4px 7px">Snap ON</button>
 <button id="objectSnapMenuToggle" style="background:#263c5b;color:white;border:1px solid #465c78;padding:4px 7px">OSNAP</button><span class="status">MONCAD V4 foundation · Local draft</span></footer>
@@ -2100,6 +2100,7 @@ function renderCanvas() {
   if (typeof renderRoomSchedule === "function") renderRoomSchedule();
   if (typeof renderFurnitureSchedule === "function") renderFurnitureSchedule();
   if (typeof renderMaterialsSchedule === "function") renderMaterialsSchedule();
+  if (typeof renderElectricalSchedule === "function") renderElectricalSchedule();
   if (!canvas || !ctx) return;
 
   const rect = canvas.getBoundingClientRect();
@@ -2445,6 +2446,9 @@ function drawElement(element) {
 
   else if (element.type === "furniture") {
     moncadDrawFurnitureSymbol(ctx, element);
+  }
+  else if (element.type === "electrical") {
+    moncadDrawElectricalSymbol(ctx, element);
   }
 
   if (element === selectedElement || selectedElements.indexOf(element) >= 0) {
@@ -3464,7 +3468,7 @@ function updateInspector() {
         }
       }
 
-      if (item.type === "furniture" && item.roomId) {
+      if ((item.type === "furniture" || item.type === "electrical") && item.roomId) {
         var furnitureRoom = elements.find(function(candidate) {
           return candidate && candidate.type === "room" && candidate.id === item.roomId;
         });
@@ -4177,7 +4181,7 @@ function handleCanvasPointerMove(event) {
           if (Array.isArray(item.vertices)) item.vertices.forEach(function(p) { p.x += dx; p.y += dy; });
         }
         anyElementMoved=true;
-        if (item.type === "furniture" && item.roomId) {
+        if ((item.type === "furniture" || item.type === "electrical") && item.roomId) {
           var furnitureParentRoom = elements.find(function(candidate) {
             return candidate && candidate.type === "room" && candidate.id === item.roomId;
           });
@@ -5014,7 +5018,83 @@ var moncadMaterialsScheduleExportButton=document.getElementById("moncadExportMat
 if (moncadMaterialsScheduleExportButton) {
   moncadMaterialsScheduleExportButton.addEventListener("click",exportMaterialsScheduleCSV);
 }
-function getMoncadFurnitureScheduleRows() {
+var moncadElectricalKindLabels = {"ceiling-light":"Ceiling light","wall-light":"Wall light","switch":"Light switch","socket":"Power socket","data-point":"Data / network point","smoke-detector":"Smoke detector"};
+
+function moncadDrawElectricalSymbol(c,item) {
+  var x=Number(item.x)||0,y=Number(item.y)||0,w=Math.max(12,Number(item.width)||20),h=Math.max(12,Number(item.height)||20),cx=x+w/2,cy=y+h/2,r=Math.min(w,h)*.38;
+  c.save();c.translate(cx,cy);c.rotate((Number(item.rotation)||0)*Math.PI/180);c.strokeStyle="#111";c.fillStyle="#fff";c.lineWidth=Math.max(1.2,Math.min(2,w*.07));
+  function circle(radius){c.beginPath();c.arc(0,0,radius,0,Math.PI*2);c.stroke();}
+  function line(x1,y1,x2,y2){c.beginPath();c.moveTo(x1,y1);c.lineTo(x2,y2);c.stroke();}
+  if(item.electricalKind==="ceiling-light"){circle(r);line(-r*.68,-r*.68,r*.68,r*.68);line(-r*.68,r*.68,r*.68,-r*.68);}
+  else if(item.electricalKind==="wall-light"){c.beginPath();c.arc(0,0,r,Math.PI,Math.PI*2);c.stroke();line(-r,0,r,0);line(-r*.65,r*.3,-r*.65,r*.8);line(r*.65,r*.3,r*.65,r*.8);}
+  else if(item.electricalKind==="switch"){c.strokeRect(-r*.75,-r*.75,r*1.5,r*1.5);c.font="bold "+Math.max(8,r*1.1)+"px Arial";c.textAlign="center";c.textBaseline="middle";c.fillStyle="#111";c.fillText("S",0,0);}
+  else if(item.electricalKind==="socket"){circle(r);c.fillStyle="#111";c.beginPath();c.arc(-r*.3,-r*.12,Math.max(1,r*.1),0,Math.PI*2);c.arc(r*.3,-r*.12,Math.max(1,r*.1),0,Math.PI*2);c.fill();line(0,r*.05,0,r*.38);}
+  else if(item.electricalKind==="data-point"){c.strokeRect(-r*.8,-r*.65,r*1.6,r*1.3);c.font="bold "+Math.max(6,r*.75)+"px Arial";c.textAlign="center";c.textBaseline="middle";c.fillStyle="#111";c.fillText("D",0,0);}
+  else if(item.electricalKind==="smoke-detector"){circle(r);circle(r*.48);c.beginPath();c.arc(0,0,r*.78,Math.PI*1.12,Math.PI*1.88);c.stroke();}
+  c.restore();
+}
+
+function moncadGetElectricalScheduleRows() {
+  var grouped={};
+  elements.filter(function(item){return item&&item.type==="electrical";}).forEach(function(item){
+    var room=elements.find(function(candidate){return candidate&&candidate.type==="room"&&candidate.id===item.roomId;});
+    var roomName=room?(room.name||"Unnamed room"):"Unassigned",kind=item.electricalKind||"unknown",key=(room?room.id:"unassigned")+"|"+kind;
+    if(!grouped[key])grouped[key]={roomName:roomName,kind:kind,label:moncadElectricalKindLabels[kind]||kind,quantity:0};
+    grouped[key].quantity++;
+  });
+  return Object.keys(grouped).map(function(key){return grouped[key];});
+}
+
+function renderElectricalSchedule() {
+  var summary=document.getElementById("moncadElectricalSummary"),body=document.getElementById("moncadElectricalRows"),roomSelect=document.getElementById("moncadElectricalRoom");
+  if(!summary||!body)return;
+  if(roomSelect){
+    var prior=roomSelect.value,rooms=elements.filter(function(item){return item&&item.type==="room"&&!item.moncadTopologyOnly;});
+    roomSelect.innerHTML='<option value="">Choose a room…</option>'+rooms.map(function(room){return '<option value="'+escapeHTML(room.id||"")+'">'+escapeHTML(room.name||"Unnamed room")+'</option>';}).join("");
+    if(rooms.some(function(room){return room.id===prior;}))roomSelect.value=prior;
+  }
+  var rows=moncadGetElectricalScheduleRows(),total=rows.reduce(function(sum,row){return sum+row.quantity;},0);
+  summary.textContent=total+" electrical "+(total===1?"symbol":"symbols")+" • "+rows.length+" room / symbol entries";
+  if(!rows.length){body.innerHTML='<tr><td colspan="3" class="small" style="padding:7px 3px">Add electrical symbols to populate this schedule.</td></tr>';return;}
+  body.innerHTML=rows.map(function(row){return '<tr><td style="padding:5px 3px;border-bottom:1px solid #e3e8ef">'+escapeHTML(row.roomName)+'</td><td style="padding:5px 3px;border-bottom:1px solid #e3e8ef">'+escapeHTML(row.label)+'</td><td style="padding:5px 3px;text-align:right;border-bottom:1px solid #e3e8ef">'+row.quantity+'</td></tr>';}).join("");
+}
+
+function moncadAddElectricalPoint() {
+  var roomSelect=document.getElementById("moncadElectricalRoom"),kindSelect=document.getElementById("moncadElectricalKind"),roomId=roomSelect?roomSelect.value:"";
+  var room=elements.find(function(item){return item&&item.type==="room"&&item.id===roomId;});
+  if(!room){setStatus("Choose a room before adding an electrical symbol.");if(roomSelect)roomSelect.focus();return;}
+  var kind=kindSelect?kindSelect.value:"ceiling-light";
+  if(!moncadElectricalKindLabels[kind]){setStatus("Choose a valid electrical symbol.");return;}
+  var width=20,height=20,roomWidth=Math.abs(Number(room.width)||0),roomHeight=Math.abs(Number(room.height)||0),wallInset=getRoomWallThicknessMetres(room)*SCALE/2+width/2+2;
+  if(roomWidth<wallInset*2||roomHeight<wallInset*2){setStatus("This room is too small for the electrical symbol to fit inside its boundaries.");return;}
+  var existing=elements.filter(function(item){return item&&item.type==="electrical"&&item.roomId===room.id;}).length;
+  var columns=Math.max(1,Math.floor(Math.max(1,roomWidth-2*wallInset)/(0.45*SCALE))),col=existing%columns,row=Math.floor(existing/columns);
+  var localX=-roomWidth/2+wallInset+col*.45*SCALE,localY=-roomHeight/2+wallInset+row*.45*SCALE;
+  if(localY>roomHeight/2-wallInset){localY=0;localX=0;setStatus("Room symbol grid is full; placing this point at the room centre. Check symbol spacing.");}
+  var world=moncadRoomLocalToWorld(room,localX,localY);
+  var item={id:"electrical-"+Date.now()+"-"+Math.floor(Math.random()*100000),type:"electrical",electricalKind:kind,name:moncadElectricalKindLabels[kind],x:world.x-width/2,y:world.y-height/2,width:width,height:height,rotation:Number(room.rotation)||0,roomId:room.id,roomLocalX:(localX+roomWidth/2)/Math.max(1,roomWidth),roomLocalY:(localY+roomHeight/2)/Math.max(1,roomHeight),roomLocalRotation:0,layer:"Electrical",circuit:"Unassigned"};
+  if(typeof recordProjectHistory==="function")recordProjectHistory();
+  elements.push(item);selectedElement=item;selectedElements=[];updateInspector();renderCanvas();updateEstimate();
+  setStatus(item.name+" added to "+(room.name||"room")+". Select and drag to position precisely.");
+}
+
+function exportElectricalScheduleCSV() {
+  var rows=moncadGetElectricalScheduleRows();
+  if(!rows.length){setStatus("Add electrical symbols before exporting the schedule");return;}
+  function cell(value){return '"'+String(value==null?"":value).replace(/"/g,'""')+'"';}
+  var lines=[["Room","Electrical symbol","Quantity"]];
+  rows.forEach(function(row){lines.push([row.roomName,row.label,row.quantity]);});
+  var total=rows.reduce(function(sum,row){return sum+row.quantity;},0);
+  lines.push(["TOTAL","",total]);
+  downloadTextFile("MONCAD_Electrical_Schedule.csv","\uFEFF"+lines.map(function(line){return line.map(cell).join(",");}).join("\r\n"),"text/csv;charset=utf-8");
+  setStatus("Electrical schedule CSV exported");
+}
+var moncadExportElectricalButton=document.getElementById("moncadExportElectricalSchedule");
+if (moncadExportElectricalButton) moncadExportElectricalButton.addEventListener("click",exportElectricalScheduleCSV);
+
+var moncadAddElectricalButton=document.getElementById("moncadAddElectricalPoint");
+if (moncadAddElectricalButton) moncadAddElectricalButton.addEventListener("click",moncadAddElectricalPoint);
+
   var safeScale = Number(SCALE) > 0 ? Number(SCALE) : 45;
   var grouped = {};
   elements.filter(function(item) {
@@ -5228,7 +5308,7 @@ function deleteSelected() {
     /* Removing a room also removes its hosted doors/windows and the width
        dimensions associated with those openings. */
     elements.forEach(function(item) {
-      if(item&&(item.type==="moncadOpening"||item.type==="furniture")&&selectedRoomIds.indexOf(item.roomId)>=0&&
+      if(item&&(item.type==="moncadOpening"||item.type==="furniture"||item.type==="electrical")&&selectedRoomIds.indexOf(item.roomId)>=0&&
          item.id&&selectedSourceIds.indexOf(item.id)<0)selectedSourceIds.push(item.id);
     });
     if (selectedSourceIds.length && typeof moncadRebindDimensions === "function") {
@@ -5236,7 +5316,7 @@ function deleteSelected() {
     }
     elements = elements.filter(function(item) {
       if(selectedSet.has(item))return false;
-      if((item.type==="moncadOpening"||item.type==="furniture")&&selectedRoomIds.indexOf(item.roomId)>=0)return false;
+      if((item.type==="moncadOpening"||item.type==="furniture"||item.type==="electrical")&&selectedRoomIds.indexOf(item.roomId)>=0)return false;
       if(item.type==="dimension"&&selectedRoomIds.indexOf(item.roomId)>=0)return false;
       if(item.type==="dimension"&&selectedSourceIds.indexOf(item.sourceId)>=0)return false;
       return true;
@@ -5314,7 +5394,7 @@ function duplicateSelected() {
     .filter(function(item) { return item.type === "room" && item.id; })
     .map(function(item) { return item.id; });
   elements.forEach(function(item) {
-    if ((item.type === "dimension" || item.type === "furniture") && item.roomId &&
+    if ((item.type === "dimension" || item.type === "furniture" || item.type === "electrical") && item.roomId &&
         roomIds.indexOf(item.roomId) >= 0 && sourceItems.indexOf(item) < 0) {
       sourceItems.push(item);
     }
@@ -6253,7 +6333,7 @@ function moncadUpdateFurnitureRoomCoordinates(furniture, room) {
 function moncadSyncHostedFurnitureToRoom(room) {
   if (!room || room.type !== "room") return;
   elements.forEach(function(furniture) {
-    if (!furniture || furniture.type !== "furniture" || furniture.roomId !== room.id) return;
+    if (!furniture || !["furniture","electrical"].includes(furniture.type) || furniture.roomId !== room.id) return;
     var halfW = Math.max(1, Number(furniture.width) || 1) / 2;
     var halfH = Math.max(1, Number(furniture.height) || 1) / 2;
     var roomW = Math.max(1, Number(room.width) || 1);
@@ -7662,6 +7742,7 @@ function getElementLayer(item) {
   if (item.type === "door") return "Doors";
   if (item.type === "window") return "Windows";
   if (item.type === "furniture") return "Furniture";
+  if (item.type === "electrical") return "Electrical";
   if (item.type === "floor") return "Floors";
   if (item.type === "roof") return "Roofs";
   if (item.type === "column" || item.type === "stairs") return "Structural";
