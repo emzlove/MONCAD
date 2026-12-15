@@ -1010,7 +1010,7 @@ try {
   });
   await page.reload({waitUntil:"domcontentloaded"});
   await page.locator("#ribbon").waitFor({state:"attached",timeout:15000});
-  page.once("dialog",dialog=>dialog.accept());
+  await page.evaluate(() => { window.confirm = () => true; });
   await page.locator('button[data-tool-id="quick-recover"]').click();
   const recoveryResult=await page.evaluate(({key,previous})=>{
     try {
