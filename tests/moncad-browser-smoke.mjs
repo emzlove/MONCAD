@@ -841,7 +841,8 @@ try {
       const secondDisconnect=body.querySelector("[data-circuit-disconnect='action-switch'][data-light-id='action-light-2']");
       if(!secondDisconnect)throw new Error("Second light disconnect control was not rendered.");
       secondDisconnect.click();
-      if(remainingSwitch.connectedLightIds.length!==0||body.querySelectorAll("tr.moncad-circuit-light-row").length!==0)
+      const finalSwitch=elements.find(item=>item.id==="action-switch");
+      if(finalSwitch?.connectedLightIds.length!==0||body.querySelectorAll("tr.moncad-circuit-light-row").length!==0)
         throw new Error("Disconnecting the final light did not empty the group.");
       return {ok:true,groupUpdatePropagates:true,individualDisconnectPreservesOtherLight:true,finalDisconnectEmptiesGroup:true};
     } catch(error) {
