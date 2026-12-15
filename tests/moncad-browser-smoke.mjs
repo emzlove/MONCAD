@@ -662,6 +662,76 @@ try {
   console.log("PASS: CHAMFER real mouse clicks, 20-by-20 bevel, retained lengths, dimension rebinding, undo and redo.");
   await page.evaluate(()=>moncadCancelAdvancedTool(false));
 
+  const circuitCheck = await page.evaluate(() => {
+    const originalElements = elements.slice();
+    const originalUndo = undoHistory.slice();
+    const originalRedo = redoHistory.slice();
+    const projectName = document.getElementById("projectName");
+    const originalProjectName = projectName ? projectName.value : "";
+    const storageKey = "moncad-project-MONCAD Circuit Test";
+    try {
+      elements.splice(0, elements.length);
+      undoHistory.splice(0, undoHistory.length);
+      redoHistory.splice(0, redoHistory.length);
+      elements.push(
+        { id: "test-room-circuit", type: "room", name: "Test Bedroom" },
+        { id: "test-switch-circuit", type: "electrical", electricalKind: "switch",
+          name: "Test Switch", roomId: "test-room-circuit", x: 100, y: 100, connectedLightIds: [] },
+        { id: "test-light-circuit", type: "electrical", electricalKind: "ceiling-light",
+          name: "Test Ceiling Light", roomId: "test-room-circuit", x: 180, y: 100 }
+      );
+      const switchSelect = document.getElementById("moncadCircuitSwitch");
+      const lightSelect = document.getElementById("moncadCircuitLight");
+      const referenceInput = document.getElementById("moncadCircuitReference");
+      switchSelect.innerHTML = '<option value="test-switch-circuit">Test Switch</option>';
+      lightSelect.innerHTML = '<option value="test-light-circuit">Test Ceiling Light</option>';
+      switchSelect.value = "test-switch-circuit";
+      lightSelect.value = "test-light-circuit";
+      referenceInput.value = "L1";
+      moncadConnectSwitchToLight();
+      const linked = moncadGetCircuitConnections();
+      if (linked.length !== 1 || linked[0].circuit !== "L1") throw new Error("Connect did not create the expected L1 logical link.");
+      const rowInput = { value: "L2", focus() {} };
+      moncadUpdateCircuitReference("test-switch-circuit", "test-light-circuit", rowInput);
+      if (moncadGetCircuitConnections()[0]?.circuit !== "L2") throw new Error("Circuit reference edit did not update the schedule.");
+      undo();
+      if (moncadGetCircuitConnections()[0]?.circuit !== "L1") throw new Error("Undo did not restore the previous circuit reference.");
+      redo();
+      if (moncadGetCircuitConnections()[0]?.circuit !== "L2") throw new Error("Redo did not restore the edited circuit reference.");
+      moncadDisconnectSwitchFromLight("test-switch-circuit", "test-light-circuit");
+      if (moncadGetCircuitConnections().length !== 0) throw new Error("Disconnect did not remove the logical link.");
+      undo();
+      if (moncadGetCircuitConnections().length !== 1) throw new Error("Undo did not restore the disconnected link.");
+      redo();
+      if (moncadGetCircuitConnections().length !== 0) throw new Error("Redo did not reapply disconnect.");
+      referenceInput.value = "L3";
+      moncadConnectSwitchToLight();
+      if (moncadGetCircuitConnections()[0]?.circuit !== "L3") throw new Error("Reconnect did not create the final saved link.");
+      if (projectName) projectName.value = "MONCAD Circuit Test";
+      saveProject();
+      const saved = JSON.parse(localStorage.getItem(storageKey) || "null");
+      const savedSwitch = saved?.elements?.find(item => item.id === "test-switch-circuit");
+      const savedLight = saved?.elements?.find(item => item.id === "test-light-circuit");
+      if (!savedSwitch || !savedSwitch.connectedLightIds?.includes("test-light-circuit") ||
+          savedSwitch.circuitRef !== "L3" || savedLight?.circuitRef !== "L3") {
+        throw new Error("Saved project did not preserve circuit relationship metadata.");
+      }
+      localStorage.removeItem(storageKey);
+      return { ok: true, connect: true, edit: true, disconnect: true, undoRedo: true, saveMetadata: true };
+    } catch (error) {
+      return { ok: false, error: error.stack || error.message };
+    } finally {
+      elements.splice(0, elements.length, ...originalElements);
+      undoHistory.splice(0, undoHistory.length, ...originalUndo);
+      redoHistory.splice(0, redoHistory.length, ...originalRedo);
+      if (projectName) projectName.value = originalProjectName;
+      renderCanvas();
+      renderMoncadCircuitSchedule();
+    }
+  });
+  assert(circuitCheck.ok, `Electrical circuit regression failed: ${circuitCheck.error}`);
+  console.log("PASS: electrical logical circuits connect, edit, disconnect, undo, redo, and preserve relationship metadata in saved project JSON.");
+
   await page.waitForTimeout(500);
   assert.equal(pageErrors.length, 0, `Uncaught browser errors:\\n${pageErrors.join("\\n")}`);
 
