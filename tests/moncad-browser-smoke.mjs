@@ -1011,9 +1011,16 @@ try {
   await page.reload({waitUntil:"domcontentloaded"});
   await page.locator("#ribbon").waitFor({state:"attached",timeout:15000});
   await page.evaluate(() => { window.confirm = () => true; });
+  const recoveryBeforeCommand=await page.evaluate(({key}) => ({
+    key,
+    raw:localStorage.getItem(key),
+    configuredKey:moncadProjectManager.recoveryKey,
+    entryIds:Object.keys(monCADSafeArray([])).length
+  }),recoverySetup);
   await page.evaluate(() => handleMenuAction("Recover Work"));
   const recoveryResult=await page.evaluate(({key,previous})=>{
     try {
+      const recoveryData=moncadReadStorage(key,{});
       const sw=elements.find(item=>item.id==="recovery-switch");
       const light1=elements.find(item=>item.id==="recovery-light-1");
       const light2=elements.find(item=>item.id==="recovery-light-2");
@@ -1025,6 +1032,8 @@ try {
           links.length===2 && links.every(link=>link.circuit==="E7"),
         projectName:moncadProjectManager.currentProjectName,
         elementCount:elements.length,
+        storedRecoveryIds:Object.keys(recoveryData),
+        recoveryRaw:localStorage.getItem(key),
         restoredConnections:links.length,
         circuitReferences:[light1?.circuitRef,light2?.circuitRef]
       };
@@ -1033,7 +1042,7 @@ try {
       else localStorage.setItem(key,previous);
     }
   },recoverySetup);
-  assert(recoveryResult.ok,"Recover Work command failed to restore the interrupted session: "+JSON.stringify(recoveryResult));
+  assert(recoveryResult.ok,"Recover Work command failed to restore the interrupted session: "+JSON.stringify({before:recoveryBeforeCommand,after:recoveryResult}));
   console.log("PASS: Recover Work ribbon command restores the latest interrupted-session snapshot after editor reload, including both linked lights and their E7 circuit references.");
 
   await page.waitForTimeout(500);
