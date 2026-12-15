@@ -5085,16 +5085,25 @@ function moncadGetCircuitIntegrityIssues(){
 function renderMoncadCircuitSchedule(){
   var body=document.getElementById("moncadCircuitRows"),status=document.getElementById("moncadCircuitStatus"),warningBox=document.getElementById("moncadCircuitWarnings");
   if(!body)return;
-  var rows=moncadGetCircuitConnections(),issues=moncadGetCircuitIntegrityIssues();
+  var rows=moncadGetCircuitConnections(),issues=moncadGetCircuitIntegrityIssues(),groups={},ordered=[];
+  rows.forEach(function(row){
+    if(!groups[row.switchId]){groups[row.switchId]={switchId:row.switchId,circuit:row.circuit,room:row.room,switchName:row.switchName,lights:[]};ordered.push(groups[row.switchId]);}
+    groups[row.switchId].lights.push(row);
+  });
   if(status&&status.dataset.connectionStatus!=="error"){
-    status.textContent=rows.length+" logical switch-to-light connection"+(rows.length===1?"":"s")+" recorded."+(issues.length?" Integrity warnings: "+issues.length+". Review the details below.":" No connection-integrity warnings detected.");
+    status.textContent=rows.length+" logical switch-to-light connection"+(rows.length===1?"":"s")+" across "+ordered.length+" switch"+(ordered.length===1?"":"es")+"."+(issues.length?" Integrity warnings: "+issues.length+". Review the details below.":" No connection-integrity warnings detected.");
   }
   if(warningBox){
     warningBox.innerHTML=issues.length?'<b>Connection integrity warnings</b><ul style="margin:4px 0 4px 18px;padding:0">'+issues.map(function(issue){return '<li>'+escapeHTML(issue)+'</li>';}).join("")+'</ul>':'';
     warningBox.style.display=issues.length?"block":"none";
   }
-  if(!rows.length){body.innerHTML='<tr><td colspan="5" class="small" style="padding:7px 3px">No switch-to-light connections yet.</td></tr>';return;}
-  body.innerHTML=rows.map(function(row){return '<tr><td style="padding:5px 3px;border-bottom:1px solid #e3e8ef">'+escapeHTML(row.circuit)+'</td><td style="padding:5px 3px;border-bottom:1px solid #e3e8ef">'+escapeHTML(row.room)+'</td><td style="padding:5px 3px;border-bottom:1px solid #e3e8ef">'+escapeHTML(row.switchName)+'</td><td style="padding:5px 3px;border-bottom:1px solid #e3e8ef">'+escapeHTML(row.lightName)+'</td><td style="padding:5px 3px;border-bottom:1px solid #e3e8ef;white-space:nowrap"><input aria-label="Circuit reference for '+escapeHTML(row.switchName)+'" data-circuit-ref-for="'+escapeHTML(row.switchId)+'" value="'+escapeHTML(row.circuit)+'" maxlength="24" style="width:58px"><button type="button" data-circuit-update="'+escapeHTML(row.switchId)+'" data-light-id="'+escapeHTML(row.lightId)+'">Update</button> <button type="button" data-circuit-disconnect="'+escapeHTML(row.switchId)+'" data-light-id="'+escapeHTML(row.lightId)+'">Disconnect</button></td></tr>';}).join("");
+  if(!ordered.length){body.innerHTML='<tr><td colspan="5" class="small" style="padding:7px 3px">No switch-to-light connections yet.</td></tr>';return;}
+  body.innerHTML=ordered.map(function(group){
+    var first=group.lights[0];
+    var heading='<tr class="moncad-circuit-group" style="background:#f2f5f9"><td style="padding:6px 3px;border-bottom:1px solid #d5dde8"><input aria-label="Circuit reference for '+escapeHTML(group.switchName)+'; applies to all linked lights" data-circuit-ref-for="'+escapeHTML(group.switchId)+'" value="'+escapeHTML(group.circuit)+'" maxlength="24" style="width:58px"><button type="button" data-circuit-update="'+escapeHTML(group.switchId)+'" data-light-id="'+escapeHTML(first.lightId)+'">Update</button></td><td style="padding:6px 3px;border-bottom:1px solid #d5dde8">'+escapeHTML(group.room)+'</td><td style="padding:6px 3px;border-bottom:1px solid #d5dde8"><b>'+escapeHTML(group.switchName)+'</b></td><td style="padding:6px 3px;border-bottom:1px solid #d5dde8">'+group.lights.length+' lighting point'+(group.lights.length===1?"":"s")+'</td><td style="padding:6px 3px;border-bottom:1px solid #d5dde8" class="small">Circuit update applies to group</td></tr>';
+    var children=group.lights.map(function(row){return '<tr class="moncad-circuit-light-row"><td style="padding:5px 3px;border-bottom:1px solid #e3e8ef"></td><td style="padding:5px 3px;border-bottom:1px solid #e3e8ef"></td><td style="padding:5px 3px;border-bottom:1px solid #e3e8ef"></td><td style="padding:5px 3px;border-bottom:1px solid #e3e8ef">'+escapeHTML(row.lightName)+'</td><td style="padding:5px 3px;border-bottom:1px solid #e3e8ef"><button type="button" data-circuit-disconnect="'+escapeHTML(row.switchId)+'" data-light-id="'+escapeHTML(row.lightId)+'">Disconnect</button></td></tr>';}).join("");
+    return heading+children;
+  }).join("");
 }
 function moncadUpdateCircuitReference(switchId,lightId,input){
   var sw=elements.find(function(item){return item&&item.type==="electrical"&&item.id===switchId&&item.electricalKind==="switch";});
