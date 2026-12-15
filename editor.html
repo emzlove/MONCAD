@@ -5095,6 +5095,7 @@ if (moncadExportElectricalButton) moncadExportElectricalButton.addEventListener(
 var moncadAddElectricalButton=document.getElementById("moncadAddElectricalPoint");
 if (moncadAddElectricalButton) moncadAddElectricalButton.addEventListener("click",moncadAddElectricalPoint);
 
+function getMoncadFurnitureScheduleRows() {
   var safeScale = Number(SCALE) > 0 ? Number(SCALE) : 45;
   var grouped = {};
   elements.filter(function(item) {
