@@ -12042,7 +12042,7 @@ function moncadCreateProjectSnapshot() {
       ? JSON.parse(JSON.stringify(moncadBuilding))
       : null,
     layers: typeof moncadLayers !== "undefined"
-      ? JSON.parse(JSON.stringify(monCADSafeArray(monCADLayers)))
+      ? JSON.parse(JSON.stringify(monCADSafeArray(moncadLayers)))
       : [],
     activeLayer: typeof activeLayer !== "undefined" ? activeLayer : "Walls"
   };
