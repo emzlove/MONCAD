@@ -5057,11 +5057,37 @@ function moncadGetCircuitConnections(){
   });
   return rows;
 }
+function moncadGetCircuitIntegrityIssues(){
+  var issues=[],switches=elements.filter(function(item){return item&&item.type==="electrical"&&item.electricalKind==="switch";}),owners={};
+  switches.forEach(function(sw){
+    var ids=Array.isArray(sw.connectedLightIds)?sw.connectedLightIds:[];
+    if(!Array.isArray(sw.connectedLightIds)&&sw.connectedLightIds!=null)issues.push("Switch "+(sw.name||sw.id)+" has invalid connection data.");
+    var seen={};
+    ids.forEach(function(lightId){
+      if(seen[lightId])issues.push("Switch "+(sw.name||sw.id)+" contains a duplicate lighting-point link.");
+      seen[lightId]=true;
+      var light=elements.find(function(item){return item&&item.id===lightId;});
+      if(!light){issues.push("Switch "+(sw.name||sw.id)+" references a missing lighting point.");return;}
+      if(light.type!=="electrical"||(light.electricalKind!=="ceiling-light"&&light.electricalKind!=="wall-light")){
+        issues.push("Switch "+(sw.name||sw.id)+" references an unsupported electrical object.");return;
+      }
+      if(sw.roomId!==light.roomId)issues.push("Switch "+(sw.name||sw.id)+" and "+(light.name||light.id)+" are assigned to different rooms.");
+      if(!owners[lightId])owners[lightId]=[];
+      owners[lightId].push(sw);
+    });
+  });
+  Object.keys(owners).forEach(function(lightId){
+    if(owners[lightId].length>1)issues.push("Lighting point "+lightId+" is linked to more than one switch; multi-way switching is not supported.");
+  });
+  return issues;
+}
 function renderMoncadCircuitSchedule(){
   var body=document.getElementById("moncadCircuitRows"),status=document.getElementById("moncadCircuitStatus");
   if(!body)return;
-  var rows=moncadGetCircuitConnections();
-  if(status&&status.dataset.connectionStatus!=="error")status.textContent=rows.length+" logical switch-to-light connection"+(rows.length===1?"":"s")+" recorded.";
+  var rows=moncadGetCircuitConnections(),issues=moncadGetCircuitIntegrityIssues();
+  if(status&&status.dataset.connectionStatus!=="error"){
+    status.textContent=rows.length+" logical switch-to-light connection"+(rows.length===1?"":"s")+" recorded."+(issues.length?" Integrity warnings: "+issues.length+". Review the drawing data.":" No connection-integrity warnings detected.");
+  }
   if(!rows.length){body.innerHTML='<tr><td colspan="5" class="small" style="padding:7px 3px">No switch-to-light connections yet.</td></tr>';return;}
   body.innerHTML=rows.map(function(row){return '<tr><td style="padding:5px 3px;border-bottom:1px solid #e3e8ef">'+escapeHTML(row.circuit)+'</td><td style="padding:5px 3px;border-bottom:1px solid #e3e8ef">'+escapeHTML(row.room)+'</td><td style="padding:5px 3px;border-bottom:1px solid #e3e8ef">'+escapeHTML(row.switchName)+'</td><td style="padding:5px 3px;border-bottom:1px solid #e3e8ef">'+escapeHTML(row.lightName)+'</td><td style="padding:5px 3px;border-bottom:1px solid #e3e8ef;white-space:nowrap"><input aria-label="Circuit reference for '+escapeHTML(row.switchName)+'" data-circuit-ref-for="'+escapeHTML(row.switchId)+'" value="'+escapeHTML(row.circuit)+'" maxlength="24" style="width:58px"><button type="button" data-circuit-update="'+escapeHTML(row.switchId)+'" data-light-id="'+escapeHTML(row.lightId)+'">Update</button> <button type="button" data-circuit-disconnect="'+escapeHTML(row.switchId)+'" data-light-id="'+escapeHTML(row.lightId)+'">Disconnect</button></td></tr>';}).join("");
 }
