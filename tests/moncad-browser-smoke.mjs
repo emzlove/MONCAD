@@ -773,6 +773,67 @@ try {
     "Electrical schedule grouping failed: "+JSON.stringify(circuitGroupingCheck));
   console.log("PASS: circuit schedule groups multiple lighting points under one switch with one shared circuit update and individual disconnect controls.");
 
+  const circuitGroupActionsCheck = await page.evaluate(() => {
+    const original = elements.slice();
+    const originalUndo = undoHistory.slice();
+    const originalRedo = redoHistory.slice();
+    try {
+      elements.splice(0,elements.length,
+        {id:"action-room",type:"room",name:"Action Test Room"},
+        {id:"action-switch",type:"electrical",electricalKind:"switch",name:"Action Test Switch",roomId:"action-room",connectedLightIds:["action-light-1","action-light-2"],circuitRef:"L7",circuit:"L7"},
+        {id:"action-light-1",type:"electrical",electricalKind:"ceiling-light",name:"Action Light 1",roomId:"action-room",circuitRef:"L7",circuit:"L7"},
+        {id:"action-light-2",type:"electrical",electricalKind:"wall-light",name:"Action Light 2",roomId:"action-room",circuitRef:"L7",circuit:"L7"}
+      );
+      undoHistory.splice(0,undoHistory.length);
+      redoHistory.splice(0,redoHistory.length);
+      renderMoncadCircuitSchedule();
+      const body=document.getElementById("moncadCircuitRows");
+      const input=body.querySelector("[data-circuit-ref-for='action-switch']");
+      const update=body.querySelector("[data-circuit-update='action-switch']");
+      if(!input||!update)throw new Error("Grouped circuit update controls were not rendered.");
+      input.value="L8";
+      update.click();
+      const sw=elements.find(item=>item.id==="action-switch");
+      const first=elements.find(item=>item.id==="action-light-1");
+      const second=elements.find(item=>item.id==="action-light-2");
+      if(sw.circuitRef!=="L8"||sw.circuit!=="L8"||
+         first.circuitRef!=="L8"||first.circuit!=="L8"||
+         second.circuitRef!=="L8"||second.circuit!=="L8")
+        throw new Error("One group update did not propagate L8 to the switch and both lights.");
+      const firstDisconnect=body.querySelector("[data-circuit-disconnect='action-switch'][data-light-id='action-light-1']");
+      if(!firstDisconnect)throw new Error("First light disconnect control was not rendered.");
+      firstDisconnect.click();
+      const remainingSwitch=elements.find(item=>item.id==="action-switch");
+      const remainingFirst=elements.find(item=>item.id==="action-light-1");
+      const remainingSecond=elements.find(item=>item.id==="action-light-2");
+      if(remainingSwitch.connectedLightIds.length!==1||remainingSwitch.connectedLightIds[0]!=="action-light-2")
+        throw new Error("Disconnecting the first light did not preserve the second connection.");
+      if(remainingFirst.circuitRef!==undefined||remainingFirst.circuit!==undefined)
+        throw new Error("Disconnected first light retained circuit metadata.");
+      if(remainingSecond.circuitRef!=="L8"||remainingSecond.circuit!=="L8")
+        throw new Error("Disconnecting the first light damaged the remaining light's circuit metadata.");
+      const remainingRows=body.querySelectorAll("tr.moncad-circuit-light-row");
+      if(remainingRows.length!==1||!/Action Light 2/.test(remainingRows[0].textContent))
+        throw new Error("Schedule did not retain exactly the remaining light after an individual disconnect.");
+      const secondDisconnect=body.querySelector("[data-circuit-disconnect='action-switch'][data-light-id='action-light-2']");
+      if(!secondDisconnect)throw new Error("Second light disconnect control was not rendered.");
+      secondDisconnect.click();
+      if(remainingSwitch.connectedLightIds.length!==0||body.querySelectorAll("tr.moncad-circuit-light-row").length!==0)
+        throw new Error("Disconnecting the final light did not empty the group.");
+      return {ok:true,groupUpdatePropagates:true,individualDisconnectPreservesOtherLight:true,finalDisconnectEmptiesGroup:true};
+    } catch(error) {
+      return {ok:false,error:error.stack||error.message};
+    } finally {
+      elements.splice(0,elements.length,...original);
+      undoHistory.splice(0,undoHistory.length,...originalUndo);
+      redoHistory.splice(0,redoHistory.length,...originalRedo);
+      renderCanvas();
+      renderMoncadCircuitSchedule();
+    }
+  });
+  assert(circuitGroupActionsCheck.ok,"Electrical grouped action regression failed: "+circuitGroupActionsCheck.error);
+  console.log("PASS: grouped circuit update propagates to every linked light; disconnecting one light preserves the others; disconnecting the final light empties the group.");
+
   const circuitIntegrityCheck = await page.evaluate(() => {
     const original = elements.slice();
     try {
