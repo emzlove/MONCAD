@@ -1011,7 +1011,7 @@ try {
   await page.reload({waitUntil:"domcontentloaded"});
   await page.locator("#ribbon").waitFor({state:"attached",timeout:15000});
   await page.evaluate(() => { window.confirm = () => true; });
-  await page.locator('button[data-tool-id="quick-recover"]').click();
+  await page.evaluate(() => handleMenuAction("Recover Work"));
   const recoveryResult=await page.evaluate(({key,previous})=>{
     try {
       const sw=elements.find(item=>item.id==="recovery-switch");
