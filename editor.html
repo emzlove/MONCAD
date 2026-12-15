@@ -5074,7 +5074,10 @@ function moncadConnectSwitchToLight(){
   if(!circuit){if(status){status.textContent="Enter a circuit reference, such as L1.";status.dataset.connectionStatus="error";}setStatus("Enter a circuit reference.");if(refInput)refInput.focus();return;}
   if(sw.roomId!==light.roomId){if(status){status.textContent="For this first release, connect points in the same room. Cross-room circuit routing is not implemented.";status.dataset.connectionStatus="error";}setStatus("Choose a lighting point in the same room as the switch.");return;}
   if(!Array.isArray(sw.connectedLightIds))sw.connectedLightIds=[];
-  if(sw.connectedLightIds.indexOf(light.id)<0){if(typeof recordProjectHistory==="function")recordProjectHistory();sw.connectedLightIds.push(light.id);}
+  var isNewLink=sw.connectedLightIds.indexOf(light.id)<0;
+  var metadataChanged=sw.circuitRef!==circuit||light.circuitRef!==circuit||sw.circuit!==circuit||light.circuit!==circuit;
+  if((isNewLink||metadataChanged)&&typeof recordProjectHistory==="function")recordProjectHistory();
+  if(isNewLink)sw.connectedLightIds.push(light.id);
   sw.circuitRef=circuit;light.circuitRef=circuit;sw.circuit=circuit;light.circuit=circuit;
   if(status){status.dataset.connectionStatus="";status.textContent="Logical connection saved: "+circuit+" • "+(sw.name||"Switch")+" → "+(light.name||"Light")+". Wiring design is not validated.";}
   renderCanvas();setStatus("Logical circuit connection recorded as "+circuit+". Professional wiring review is still required.");
