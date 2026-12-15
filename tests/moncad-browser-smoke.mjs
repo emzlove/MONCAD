@@ -990,7 +990,7 @@ try {
       id:"interrupted-session-recovery-test",
       name:"Interrupted Session Recovery Test",
       createdAt:new Date().toISOString(),
-      updatedAt:new Date().toISOString(),
+      updatedAt:new Date(Date.now()+60000).toISOString(),
       roomCounter:1,
       elements:[
         {id:"recovery-room",type:"room",name:"Recovered Room"},
@@ -1013,9 +1013,8 @@ try {
   await page.evaluate(() => { window.confirm = () => true; });
   const recoveryBeforeCommand=await page.evaluate(({key}) => ({
     key,
-    raw:localStorage.getItem(key),
-    configuredKey:moncadProjectManager.recoveryKey,
-    entryIds:Object.keys(monCADSafeArray([])).length
+    storedRecoveryIds:Object.keys(monCADReadStorage(key,{})),
+    configuredKey:moncadProjectManager.recoveryKey
   }),recoverySetup);
   await page.evaluate(() => handleMenuAction("Recover Work"));
   const recoveryResult=await page.evaluate(({key,previous})=>{
