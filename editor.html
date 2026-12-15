@@ -5364,7 +5364,7 @@ function deleteSelected() {
   for(var i=elements.length-1;i>=0;i--){
     var candidate=elements[i];
     var removeRoomChild=itemToDelete.type==="room"&&candidate&&
-      (candidate.type==="moncadOpening"||candidate.type==="furniture")&&candidate.roomId===itemToDelete.id;
+      (candidate.type==="moncadOpening"||candidate.type==="furniture"||candidate.type==="electrical")&&candidate.roomId===itemToDelete.id;
     var removeRoomDimension=itemToDelete.type==="room"&&candidate&&
       candidate.type==="dimension"&&candidate.roomId===itemToDelete.id;
     var removeLinkedDimension=candidate&&candidate.type==="dimension"&&
