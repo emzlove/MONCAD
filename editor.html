@@ -926,10 +926,10 @@ header.brand.moncad-editor-header .ribbon-tab{
 
 <div class="modal hidden" id="furnitureModal" aria-label="MONCAD Furniture Library">
   <div class="modal-card furniture-card">
-    <div class="furniture-head"><div><h2>Furniture &amp; Fixtures Library</h2><p class="small">Choose a category, then tap an item to place it at the centre of the visible drawing. The item is added immediately.</p></div><button id="closeFurniture" class="close-furniture" aria-label="Close furniture library">✕</button></div>
-    <div class="furniture-controls"><input id="furnitureSearch" type="search" placeholder="Search within this category..." aria-label="Search furniture and fixtures"><div id="furnitureCategories" class="furniture-categories" aria-label="Furniture categories"></div></div>
+    <div class="furniture-head"><div><h2>Furniture &amp; Fixtures Library</h2><p class="small">Choose a room before selecting furniture. Furniture will be assigned to that room and positioned inside its boundaries.</p></div><button id="closeFurniture" class="close-furniture" aria-label="Close furniture library">✕</button></div>
+    <div class="furniture-controls"><label class="small" for="furnitureRoomSelect">Place furniture in room</label><select id="furnitureRoomSelect" aria-label="Choose the room for furniture placement"><option value="">Choose a room…</option></select><input id="furnitureSearch" type="search" placeholder="Search within this category..." aria-label="Search furniture and fixtures"><div id="furnitureCategories" class="furniture-categories" aria-label="Furniture categories"></div></div>
     <div id="furnitureItems" class="furniture-items"></div>
-    <p class="small">After placement, select the item and use Properties to adjust its width, depth, position and rotation.</p>
+    <p class="small">Furniture keeps a room association when the room is moved or resized. Select an item to adjust its dimensions and rotation.</p>
   </div>
 </div>
 
@@ -3457,6 +3457,16 @@ function updateInspector() {
         /* Refresh the existing associative dimensions in place. Recreating
            them here would discard custom offsets and dimension metadata. */
         moncadRefreshRoomAfterGeometryChange(item);
+        if (typeof moncadSyncHostedFurnitureToRoom === "function") {
+          moncadSyncHostedFurnitureToRoom(item);
+        }
+      }
+
+      if (item.type === "furniture" && item.roomId) {
+        var furnitureRoom = elements.find(function(candidate) {
+          return candidate && candidate.type === "room" && candidate.id === item.roomId;
+        });
+        if (furnitureRoom) moncadUpdateFurnitureRoomCoordinates(item, furnitureRoom);
       }
 
       if (item.type !== "room" && typeof refreshDimensionsForSource === "function") {
@@ -4127,7 +4137,7 @@ function handleCanvasPointerMove(event) {
       dragState.elements.forEach(function(item) {
         /* If a room and one of its hosted openings are selected together,
            the room topology moves the opening once; do not move it twice. */
-        if(item&&item.type==="moncadOpening"&&dragState.elements.some(function(selectedItem){
+        if(item&&(item.type==="moncadOpening"||item.type==="furniture")&&dragState.elements.some(function(selectedItem){
           return selectedItem&&selectedItem.type==="room"&&selectedItem.id===item.roomId;
         }))return;
 
@@ -4165,7 +4175,16 @@ function handleCanvasPointerMove(event) {
           if (Array.isArray(item.vertices)) item.vertices.forEach(function(p) { p.x += dx; p.y += dy; });
         }
         anyElementMoved=true;
+        if (item.type === "furniture" && item.roomId) {
+          var furnitureParentRoom = elements.find(function(candidate) {
+            return candidate && candidate.type === "room" && candidate.id === item.roomId;
+          });
+          if (furnitureParentRoom) moncadUpdateFurnitureRoomCoordinates(item, furnitureParentRoom);
+        }
         if (item.type === "room" && item.id) {
+          if (typeof moncadSyncHostedFurnitureToRoom === "function") {
+            moncadSyncHostedFurnitureToRoom(item);
+          }
           elements.forEach(function(attachedElement) {
             if (attachedElement.type === "dimension" &&
                 attachedElement.roomId === item.id &&
@@ -5015,7 +5034,7 @@ function deleteSelected() {
     /* Removing a room also removes its hosted doors/windows and the width
        dimensions associated with those openings. */
     elements.forEach(function(item) {
-      if(item&&item.type==="moncadOpening"&&selectedRoomIds.indexOf(item.roomId)>=0&&
+      if(item&&(item.type==="moncadOpening"||item.type==="furniture")&&selectedRoomIds.indexOf(item.roomId)>=0&&
          item.id&&selectedSourceIds.indexOf(item.id)<0)selectedSourceIds.push(item.id);
     });
     if (selectedSourceIds.length && typeof moncadRebindDimensions === "function") {
@@ -5023,7 +5042,7 @@ function deleteSelected() {
     }
     elements = elements.filter(function(item) {
       if(selectedSet.has(item))return false;
-      if(item.type==="moncadOpening"&&selectedRoomIds.indexOf(item.roomId)>=0)return false;
+      if((item.type==="moncadOpening"||item.type==="furniture")&&selectedRoomIds.indexOf(item.roomId)>=0)return false;
       if(item.type==="dimension"&&selectedRoomIds.indexOf(item.roomId)>=0)return false;
       if(item.type==="dimension"&&selectedSourceIds.indexOf(item.sourceId)>=0)return false;
       return true;
@@ -5070,7 +5089,7 @@ function deleteSelected() {
   for(var i=elements.length-1;i>=0;i--){
     var candidate=elements[i];
     var removeRoomChild=itemToDelete.type==="room"&&candidate&&
-      candidate.type==="moncadOpening"&&candidate.roomId===itemToDelete.id;
+      (candidate.type==="moncadOpening"||candidate.type==="furniture")&&candidate.roomId===itemToDelete.id;
     var removeRoomDimension=itemToDelete.type==="room"&&candidate&&
       candidate.type==="dimension"&&candidate.roomId===itemToDelete.id;
     var removeLinkedDimension=candidate&&candidate.type==="dimension"&&
@@ -5101,7 +5120,7 @@ function duplicateSelected() {
     .filter(function(item) { return item.type === "room" && item.id; })
     .map(function(item) { return item.id; });
   elements.forEach(function(item) {
-    if (item.type === "dimension" && item.roomId &&
+    if ((item.type === "dimension" || item.type === "furniture") && item.roomId &&
         roomIds.indexOf(item.roomId) >= 0 && sourceItems.indexOf(item) < 0) {
       sourceItems.push(item);
     }
@@ -6015,38 +6034,96 @@ var moncadFurniture = {
   ]
 };
 
-function addFurnitureToCanvas(item) {
-  recordProjectHistory();
+function moncadRoomLocalToWorld(room, localX, localY) {
+  var angle = (Number(room.rotation) || 0) * Math.PI / 180;
+  var cos = Math.cos(angle), sin = Math.sin(angle);
+  var cx = (Number(room.x) || 0) + (Number(room.width) || 0) / 2;
+  var cy = (Number(room.y) || 0) + (Number(room.height) || 0) / 2;
+  return { x: cx + localX * cos - localY * sin, y: cy + localX * sin + localY * cos };
+}
 
+function moncadUpdateFurnitureRoomCoordinates(furniture, room) {
+  if (!furniture || !room || room.type !== "room") return;
+  var angle = -(Number(room.rotation) || 0) * Math.PI / 180;
+  var cx = (Number(room.x) || 0) + (Number(room.width) || 0) / 2;
+  var cy = (Number(room.y) || 0) + (Number(room.height) || 0) / 2;
+  var fx = (Number(furniture.x) || 0) + (Number(furniture.width) || 0) / 2 - cx;
+  var fy = (Number(furniture.y) || 0) + (Number(furniture.height) || 0) / 2 - cy;
+  var lx = fx * Math.cos(angle) - fy * Math.sin(angle);
+  var ly = fx * Math.sin(angle) + fy * Math.cos(angle);
+  furniture.roomLocalX = (lx + (Number(room.width) || 0) / 2) / Math.max(1, Number(room.width) || 1);
+  furniture.roomLocalY = (ly + (Number(room.height) || 0) / 2) / Math.max(1, Number(room.height) || 1);
+  furniture.roomLocalRotation = (Number(furniture.rotation) || 0) - (Number(room.rotation) || 0);
+}
+
+function moncadSyncHostedFurnitureToRoom(room) {
+  if (!room || room.type !== "room") return;
+  elements.forEach(function(furniture) {
+    if (!furniture || furniture.type !== "furniture" || furniture.roomId !== room.id) return;
+    var halfW = Math.max(1, Number(furniture.width) || 1) / 2;
+    var halfH = Math.max(1, Number(furniture.height) || 1) / 2;
+    var roomW = Math.max(1, Number(room.width) || 1);
+    var roomH = Math.max(1, Number(room.height) || 1);
+    var u = Number.isFinite(Number(furniture.roomLocalX)) ? Number(furniture.roomLocalX) : 0.5;
+    var v = Number.isFinite(Number(furniture.roomLocalY)) ? Number(furniture.roomLocalY) : 0.5;
+    var localX = Math.max(-roomW / 2 + halfW, Math.min(roomW / 2 - halfW, (u - 0.5) * roomW));
+    var localY = Math.max(-roomH / 2 + halfH, Math.min(roomH / 2 - halfH, (v - 0.5) * roomH));
+    var world = moncadRoomLocalToWorld(room, localX, localY);
+    furniture.x = world.x - halfW;
+    furniture.y = world.y - halfH;
+    furniture.rotation = (Number(room.rotation) || 0) + (Number(furniture.roomLocalRotation) || 0);
+    moncadUpdateFurnitureRoomCoordinates(furniture, room);
+  });
+}
+
+function addFurnitureToCanvas(item) {
+  var roomSelect = document.getElementById("furnitureRoomSelect");
+  var roomId = roomSelect ? roomSelect.value : "";
+  var room = roomId ? elements.find(function(element) {
+    return element && element.type === "room" && element.id === roomId;
+  }) : null;
+  if (!room) {
+    setStatus("Choose a room in the Furniture Library before placing this item.");
+    if (roomSelect) roomSelect.focus();
+    return;
+  }
+  var furnitureWidth = Number(item.width) * SCALE;
+  var furnitureHeight = Number(item.height) * SCALE;
+  var roomWidth = Math.abs(Number(room.width) || 0);
+  var roomHeight = Math.abs(Number(room.height) || 0);
+  if (furnitureWidth > roomWidth - 12 || furnitureHeight > roomHeight - 12) {
+    setStatus(item.name + " is too large to fit inside " + (room.name || "the selected room") + ".");
+    return;
+  }
+  recordProjectHistory();
   var furniture = {
-    id: "furniture-" + Date.now() + "-" +
-      Math.floor(Math.random() * 10000),
+    id: "furniture-" + Date.now() + "-" + Math.floor(Math.random() * 10000),
     type: "furniture",
     name: item.name,
     category: furnitureCategory,
-    designZone: furnitureCategory === "Indoor Greenery" ? "interior" : "interior",
+    designZone: "interior",
     featureType: furnitureCategory === "Indoor Greenery" ? "indoor-plant" : "furniture",
-    /* Convert the visible canvas centre back into drawing coordinates.
-       This keeps new furniture correctly placed after zooming or panning. */
-    x: (canvas.clientWidth / 2 - viewOffsetX) / viewScale -
-      item.width * SCALE / 2,
-    y: (canvas.clientHeight / 2 - viewOffsetY) / viewScale -
-      item.height * SCALE / 2,
-    width: item.width * SCALE,
-    height: item.height * SCALE,
-    rotation: 0,
+    roomId: room.id,
+    roomLocalX: 0.5,
+    roomLocalY: 0.5,
+    roomLocalRotation: 0,
+    width: furnitureWidth,
+    height: furnitureHeight,
+    rotation: Number(room.rotation) || 0,
     displayStyle: "technical"
   };
-
+  var centre = moncadRoomLocalToWorld(room, 0, 0);
+  furniture.x = centre.x - furniture.width / 2;
+  furniture.y = centre.y - furniture.height / 2;
+  moncadUpdateFurnitureRoomCoordinates(furniture, room);
   elements.push(furniture);
   selectedElement = furniture;
-
+  selectedElements = [furniture];
   closeFurnitureLibrary();
   updateInspector();
   updateEstimate();
   renderCanvas();
-
-  setStatus(item.name + " placed at the centre of the visible drawing. Adjust dimensions and rotation in Properties.");
+  setStatus(item.name + " placed inside " + (room.name || "the selected room") + " and linked to its room record.");
 }
 
 function buildFurnitureCategories() {
@@ -6119,9 +6196,18 @@ function buildFurnitureItems() {
 
 function openFurnitureLibrary() {
   var modal = document.getElementById("furnitureModal");
-
+  var roomSelect = document.getElementById("furnitureRoomSelect");
+  if (roomSelect) {
+    var rooms = elements.filter(function(element) { return element && element.type === "room"; });
+    var currentRoomId = selectedElement && selectedElement.type === "room" ? selectedElement.id : "";
+    roomSelect.innerHTML = '<option value="">Choose a room…</option>' + rooms.map(function(room) {
+      return '<option value="' + escapeHTML(room.id) + '">' +
+        escapeHTML(room.name || "Unnamed room") + " — " +
+        escapeHTML(moncadRoomTypeLabel(room.roomType)) + "</option>";
+    }).join("");
+    roomSelect.value = currentRoomId;
+  }
   if (modal) modal.classList.remove("hidden");
-
   buildFurnitureCategories();
   buildFurnitureItems();
 }
