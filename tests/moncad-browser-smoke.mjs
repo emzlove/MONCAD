@@ -982,6 +982,25 @@ try {
   assert(reopenedPersistence.ok,"Browser reload persistence regression failed: "+reopenedPersistence.error);
   console.log("PASS: managed multi-light circuit project survives a full editor page reload and can be reopened with both circuit links intact.");
 
+  /* Wait for the in-session recovery timer, then verify it wrote a recent
+     snapshot without requiring a page close or reload. */
+  await page.waitForTimeout(16000);
+  const periodicRecovery = await page.evaluate(() => {
+    const key = moncadProjectManager.recoveryKey;
+    const recovery = JSON.parse(localStorage.getItem(key) || "{}");
+    const snapshot = recovery[moncadProjectManager.currentProjectId];
+    return {
+      timerStarted: !!window.monCADRecoveryCaptureTimer,
+      intervalMs: window.monCADRecoveryCaptureIntervalMs,
+      snapshotExists: !!snapshot,
+      snapshotAgeMs: snapshot ? Date.now() - new Date(snapshot.updatedAt).getTime() : null
+    };
+  });
+  assert(periodicRecovery.timerStarted && periodicRecovery.intervalMs === 15000 &&
+    periodicRecovery.snapshotExists && periodicRecovery.snapshotAgeMs >= 0 &&
+    periodicRecovery.snapshotAgeMs < 10000,
+    "Periodic recovery did not write a recent in-session snapshot: " + JSON.stringify(periodicRecovery));
+  console.log("PASS: periodic recovery timer writes a recent local project snapshot while the editor remains open.");
 
   const recoverySetup = await page.evaluate(() => {
     const key=moncadProjectManager.recoveryKey;
