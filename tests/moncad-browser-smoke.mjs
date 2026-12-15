@@ -904,6 +904,84 @@ try {
     "Electrical integrity audit missed a defect or failed to display warnings: "+JSON.stringify(circuitIntegrityCheck));
   console.log("PASS: electrical integrity audit detects relationship defects and displays actionable warnings in the editor.");
 
+
+  const browserReloadPersistence = await page.evaluate(() => {
+    const libraryKey = moncadProjectManager.storageKey;
+    const recoveryKey = moncadProjectManager.recoveryKey;
+    const versionKey = moncadProjectManager.versionKey;
+    const previous = {
+      library: localStorage.getItem(libraryKey),
+      recovery: localStorage.getItem(recoveryKey),
+      versions: localStorage.getItem(versionKey),
+      id: moncadProjectManager.currentProjectId,
+      name: moncadProjectManager.currentProjectName,
+      elements: elements.slice()
+    };
+    const projectId = "browser-reload-circuit-regression";
+    try {
+      moncadProjectManager.currentProjectId = projectId;
+      moncadProjectManager.currentProjectName = "Browser Reload Circuit Test";
+      elements.splice(0,elements.length,
+        {id:"reload-room",type:"room",name:"Reload Test Room"},
+        {id:"reload-switch",type:"electrical",electricalKind:"switch",name:"Reload Test Switch",
+          roomId:"reload-room",connectedLightIds:["reload-light-a","reload-light-b"],circuitRef:"L12",circuit:"L12"},
+        {id:"reload-light-a",type:"electrical",electricalKind:"ceiling-light",name:"Reload Light A",
+          roomId:"reload-room",circuitRef:"L12",circuit:"L12"},
+        {id:"reload-light-b",type:"electrical",electricalKind:"wall-light",name:"Reload Light B",
+          roomId:"reload-room",circuitRef:"L12",circuit:"L12"}
+      );
+      moncadSaveManagedProject();
+      const saved=moncadGetProjectLibrary().find(item=>item.id===projectId);
+      const recovery=moncadReadStorage(recoveryKey,{})[projectId];
+      if(!saved||saved.elements.length!==4||!recovery)
+        throw new Error("Managed save did not create library and recovery snapshots.");
+      return {ok:true,projectId,libraryKey,recoveryKey,versionKey,previous};
+    } catch(error) {
+      localStorage.setItem(libraryKey,previous.library||"[]");
+      localStorage.setItem(recoveryKey,previous.recovery||"{}");
+      localStorage.setItem(versionKey,previous.versions||"{}");
+      moncadProjectManager.currentProjectId=previous.id;
+      moncadProjectManager.currentProjectName=previous.name;
+      elements.splice(0,elements.length,...previous.elements);
+      return {ok:false,error:error.stack||error.message};
+    }
+  });
+  assert(browserReloadPersistence.ok,"Pre-reload managed save failed: "+browserReloadPersistence.error);
+  await page.reload({waitUntil:"domcontentloaded"});
+  await page.waitForFunction(() => typeof moncadGetProjectLibrary==="function" &&
+    typeof moncadLoadProjectData==="function",null,{timeout:15000});
+  const reopenedPersistence = await page.evaluate(({projectId,libraryKey,recoveryKey,versionKey,previous}) => {
+    try {
+      const saved=moncadGetProjectLibrary().find(item=>item.id===projectId);
+      const recovery=moncadReadStorage(recoveryKey,{})[projectId];
+      if(!saved)throw new Error("Saved project was not present in browser storage after page reload.");
+      if(!recovery)throw new Error("Recovery snapshot was not present after page reload.");
+      moncadLoadProjectData(saved);
+      const connections=moncadGetCircuitConnections();
+      const sw=elements.find(item=>item.id==="reload-switch");
+      const lightA=elements.find(item=>item.id==="reload-light-a");
+      const lightB=elements.find(item=>item.id==="reload-light-b");
+      if(connections.length!==2||connections.some(item=>item.circuit!=="L12")||
+         sw?.connectedLightIds?.length!==2||lightA?.circuitRef!=="L12"||lightB?.circuitRef!=="L12")
+        throw new Error("Reopened project did not restore both L12 lighting connections.");
+      return {ok:true,librarySurvivedReload:true,recoverySurvivedReload:true,
+        projectOpenedAfterReload:true,restoredConnections:connections.length};
+    } catch(error) {
+      return {ok:false,error:error.stack||error.message};
+    } finally {
+      localStorage.setItem(libraryKey,previous.library||"[]");
+      localStorage.setItem(recoveryKey,previous.recovery||"{}");
+      localStorage.setItem(versionKey,previous.versions||"{}");
+      moncadProjectManager.currentProjectId=previous.id;
+      moncadProjectManager.currentProjectName=previous.name;
+      elements.splice(0,elements.length,...previous.elements);
+      renderCanvas();
+      renderMoncadCircuitSchedule();
+    }
+  },browserReloadPersistence);
+  assert(reopenedPersistence.ok,"Browser reload persistence regression failed: "+reopenedPersistence.error);
+  console.log("PASS: managed multi-light circuit project survives a full editor page reload and can be reopened with both circuit links intact.");
+
   await page.waitForTimeout(500);
   assert.equal(pageErrors.length, 0, `Uncaught browser errors:\\n${pageErrors.join("\\n")}`);
 
