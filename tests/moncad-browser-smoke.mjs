@@ -668,7 +668,7 @@ try {
     const originalRedo = redoHistory.slice();
     const projectName = document.getElementById("projectName");
     const originalProjectName = projectName ? projectName.value : "";
-    const storageKey = "moncad-project-MONCAD Circuit Test";
+    const storageKey = "moncad-project-MONCAD Project";
     try {
       elements.splice(0, elements.length);
       undoHistory.splice(0, undoHistory.length);
@@ -707,14 +707,13 @@ try {
       referenceInput.value = "L3";
       moncadConnectSwitchToLight();
       if (moncadGetCircuitConnections()[0]?.circuit !== "L3") throw new Error("Reconnect did not create the final saved link.");
-      if (projectName) projectName.value = "MONCAD Circuit Test";
       saveProject();
       const saved = JSON.parse(localStorage.getItem(storageKey) || "null");
       const savedSwitch = saved?.elements?.find(item => item.id === "test-switch-circuit");
       const savedLight = saved?.elements?.find(item => item.id === "test-light-circuit");
       if (!savedSwitch || !savedSwitch.connectedLightIds?.includes("test-light-circuit") ||
           savedSwitch.circuitRef !== "L3" || savedLight?.circuitRef !== "L3") {
-        throw new Error("Saved project did not preserve circuit relationship metadata.");
+        throw new Error("Saved project did not preserve circuit relationship metadata. Saved keys: " + Object.keys(saved || {}).join(", ") + "; switch: " + JSON.stringify(savedSwitch) + "; light: " + JSON.stringify(savedLight));
       }
       localStorage.removeItem(storageKey);
       return { ok: true, connect: true, edit: true, disconnect: true, undoRedo: true, saveMetadata: true };
