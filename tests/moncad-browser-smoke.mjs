@@ -742,6 +742,35 @@ try {
   assert(circuitCheck.ok, `Electrical circuit regression failed: ${circuitCheck.error}`);
   console.log("PASS: electrical logical circuits connect, edit, disconnect, undo, redo, save, and restore switch-to-light relationships through project import.");
 
+  const circuitIntegrityCheck = await page.evaluate(() => {
+    const original = elements.slice();
+    try {
+      elements.splice(0, elements.length,
+        {id:"audit-room-a",type:"room",name:"Room A"},
+        {id:"audit-room-b",type:"room",name:"Room B"},
+        {id:"audit-switch-a",type:"electrical",electricalKind:"switch",name:"Switch A",roomId:"audit-room-a",
+          connectedLightIds:["audit-light-a","audit-light-a","missing-light","audit-light-b"]},
+        {id:"audit-switch-b",type:"electrical",electricalKind:"switch",name:"Switch B",roomId:"audit-room-a",
+          connectedLightIds:["audit-light-b"]},
+        {id:"audit-light-a",type:"electrical",electricalKind:"ceiling-light",name:"Light A",roomId:"audit-room-a"},
+        {id:"audit-light-b",type:"electrical",electricalKind:"wall-light",name:"Light B",roomId:"audit-room-b"}
+      );
+      const issues=moncadGetCircuitIntegrityIssues();
+      return {issues,duplicate:issues.some(x=>/duplicate/i.test(x)),
+        missing:issues.some(x=>/missing lighting point/i.test(x)),
+        crossRoom:issues.some(x=>/different rooms/i.test(x)),
+        multiSwitch:issues.some(x=>/more than one switch/i.test(x))};
+    } finally {
+      elements.splice(0,elements.length,...original);
+      renderCanvas();
+      renderMoncadCircuitSchedule();
+    }
+  });
+  assert(circuitIntegrityCheck.duplicate&&circuitIntegrityCheck.missing&&
+    circuitIntegrityCheck.crossRoom&&circuitIntegrityCheck.multiSwitch,
+    "Electrical integrity audit missed one or more injected relationship defects: "+JSON.stringify(circuitIntegrityCheck));
+  console.log("PASS: electrical integrity audit detects duplicate links, missing lights, cross-room links and unsupported multi-switch links.");
+
   await page.waitForTimeout(500);
   assert.equal(pageErrors.length, 0, `Uncaught browser errors:\\n${pageErrors.join("\\n")}`);
 
