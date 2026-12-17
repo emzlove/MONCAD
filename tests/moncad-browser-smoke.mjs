@@ -1039,8 +1039,7 @@ try {
         return originalSetItem.call(this, storageKey, value);
       };
       captureResult = moncadCaptureRecoveryIfNeeded();
-      statusText = document.getElementById("moncadProjectStatus")?.textContent ||
-        document.getElementById("projectStatus")?.textContent || "";
+      statusText = document.getElementById("toolStatus")?.textContent || "";
     } finally {
       Storage.prototype.setItem = originalSetItem;
     }
