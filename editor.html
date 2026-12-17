@@ -12345,7 +12345,11 @@ function moncadRecoverProject() {
   }).filter(function(entry) {
     return entry.snapshot && Array.isArray(entry.snapshot.elements);
   }).sort(function(a, b) {
-    return new Date(b.snapshot.updatedAt) - new Date(a.snapshot.updatedAt);
+    var aTime = new Date(a.snapshot.updatedAt).getTime();
+    var bTime = new Date(b.snapshot.updatedAt).getTime();
+    if (!Number.isFinite(aTime)) aTime = 0;
+    if (!Number.isFinite(bTime)) bTime = 0;
+    return bTime - aTime;
   });
 
   if (!entries.length) {
