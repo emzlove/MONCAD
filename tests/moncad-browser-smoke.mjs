@@ -1219,6 +1219,33 @@ try {
       cancelRecoveryResult.sameElements && cancelRecoveryResult.snapshotsUnchanged,
       "Cancel changed the current drawing or recovery snapshots: "+JSON.stringify(cancelRecoveryResult));
     console.log("PASS: Cancel closes the recovery picker without changing the active project, drawing elements, or saved recovery snapshots.");
+  const invalidSnapshotSetup=await page.evaluate(() => {
+    const key=moncadProjectManager.recoveryKey;
+    const previous=localStorage.getItem(key);
+    const now=new Date().toISOString();
+    localStorage.setItem(key,JSON.stringify({
+      "valid-recovery-a":{id:"valid-recovery-a",name:"Valid Recovery A",updatedAt:now,elements:[{id:"valid-a",type:"line"}]},
+      "valid-recovery-b":{id:"valid-recovery-b",name:"Valid Recovery B",updatedAt:now,elements:[{id:"valid-b",type:"line"}]},
+      "missing-elements":{id:"missing-elements",name:"Invalid Missing Elements",updatedAt:now},
+      "wrong-elements-type":{id:"wrong-elements-type",name:"Invalid Elements Type",updatedAt:now,elements:{not:"an array"}},
+      "null-snapshot":null
+    }));
+    return {key,previous};
+  });
+  try {
+    await page.evaluate(() => handleMenuAction("Recover Work"));
+    const filteredRecoveryChoices=await page.locator("#moncadRecoverySnapshotList [data-recovery-id]").evaluateAll(nodes=>nodes.map(node=>node.getAttribute("data-recovery-id")));
+    assert.deepEqual(filteredRecoveryChoices.sort(),["valid-recovery-a","valid-recovery-b"],
+      "Recovery picker displayed invalid snapshots or hid valid ones: "+JSON.stringify(filteredRecoveryChoices));
+    await page.locator("#moncadCancelRecovery").click();
+    console.log("PASS: recovery picker excludes missing, malformed, and null snapshots while retaining valid project snapshots.");
+  } finally {
+    await page.evaluate(({key,previous}) => {
+      if(previous===null)localStorage.removeItem(key);
+      else localStorage.setItem(key,previous);
+    },invalidSnapshotSetup);
+  }
+
   } finally {
     await page.evaluate(({key,previous}) => {
       if(previous===null)localStorage.removeItem(key);
