@@ -12153,13 +12153,16 @@ function moncadSaveManagedProject() {
     library.push(snapshot);
   }
 
-  if (moncadSaveProjectLibrary(library)) {
-    moncadSaveVersionSnapshot("Manual Save");
-    moncadSaveRecoverySnapshot();
-    moncadProjectStatus(
-      "Project saved: " + moncadProjectManager.currentProjectName
-    );
+  if (!moncadSaveProjectLibrary(library)) {
+    return false;
   }
+
+  moncadSaveVersionSnapshot("Manual Save");
+  moncadSaveRecoverySnapshot();
+  moncadProjectStatus(
+    "Project saved: " + moncadProjectManager.currentProjectName
+  );
+  return true;
 }
 
 /* ---------- SAVE AS ---------- */
@@ -12188,8 +12191,16 @@ function moncadRenameProject() {
 
   if (!name || !name.trim()) return;
 
+  var previousName = moncadProjectManager.currentProjectName;
   moncadProjectManager.currentProjectName = name.trim();
-  moncadSaveManagedProject();
+
+  if (!moncadSaveManagedProject()) {
+    moncadProjectManager.currentProjectName = previousName;
+    moncadProjectStatus("Rename could not be saved. The previous project name was restored.");
+    return false;
+  }
+
+  return true;
 }
 
 /* ---------- DUPLICATE PROJECT ---------- */
