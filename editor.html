@@ -12175,10 +12175,20 @@ function moncadSaveAsProject() {
 
   if (!name || !name.trim()) return;
 
+  var previousId = moncadProjectManager.currentProjectId;
+  var previousName = moncadProjectManager.currentProjectName;
+
   moncadProjectManager.currentProjectId = moncadCreateProjectId();
   moncadProjectManager.currentProjectName = name.trim();
 
-  moncadSaveManagedProject();
+  if (!moncadSaveManagedProject()) {
+    moncadProjectManager.currentProjectId = previousId;
+    moncadProjectManager.currentProjectName = previousName;
+    moncadProjectStatus("Save As could not be saved. The previous project was restored.");
+    return false;
+  }
+
+  return true;
 }
 
 /* ---------- RENAME PROJECT ---------- */
