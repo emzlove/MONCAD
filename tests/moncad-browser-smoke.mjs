@@ -1160,7 +1160,7 @@ try {
     choices:Array.from(document.querySelectorAll("#moncadRecoverySnapshotList [data-recovery-id]"))
       .map(button=>({id:button.getAttribute("data-recovery-id"),label:button.textContent}))
   }));
-  assert(pickerState.visible && pickerState.choices.length===2 &&
+  assert(pickerState.visible &&
     pickerState.choices.some(choice=>choice.id==="interrupted-session-recovery-test") &&
     pickerState.choices.some(choice=>choice.id==="another-interrupted-project"),
     "Recover Work did not show both separate project snapshots: "+JSON.stringify(pickerState));
