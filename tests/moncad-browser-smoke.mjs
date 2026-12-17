@@ -1320,6 +1320,77 @@ try {
     },projectSaveFailureSetup);
   }
 
+  /* Save As must restore the previous active project when the library write fails. */
+  const saveAsFailureSetup = await page.evaluate(() => ({
+    keys: {
+      library: moncadProjectManager.storageKey,
+      recovery: moncadProjectManager.recoveryKey,
+      versions: moncadProjectManager.versionKey
+    },
+    previous: {
+      library: localStorage.getItem(moncadProjectManager.storageKey),
+      recovery: localStorage.getItem(moncadProjectManager.recoveryKey),
+      versions: localStorage.getItem(moncadProjectManager.versionKey),
+      id: moncadProjectManager.currentProjectId,
+      name: moncadProjectManager.currentProjectName,
+      elements: elements.slice()
+    }
+  }));
+  try {
+    const saveAsFailureResult = await page.evaluate(() => {
+      const key = moncadProjectManager.storageKey;
+      const originalSetItem = Storage.prototype.setItem;
+      const originalPrompt = window.prompt;
+      const project = {
+        id:"save-as-original-project",name:"Original Before Save As",
+        createdAt:"2026-01-01T00:00:00.000Z",
+        updatedAt:"2026-12-17T00:00:00.000Z",
+        roomCounter:0,elements:[{id:"save-as-original-geometry",type:"line"}],
+        building:null,layers:[],activeLayer:"Walls"
+      };
+      localStorage.setItem(key,JSON.stringify([project]));
+      moncadProjectManager.currentProjectId=project.id;
+      moncadProjectManager.currentProjectName=project.name;
+      elements.splice(0,elements.length,...JSON.parse(JSON.stringify(project.elements)));
+      try {
+        Storage.prototype.setItem=function(storageKey,value) {
+          if(storageKey===key) throw new DOMException("Simulated quota exceeded","QuotaExceededError");
+          return originalSetItem.call(this,storageKey,value);
+        };
+        window.prompt=()=>"Unsaved Save As Copy";
+        const result=moncadSaveAsProject();
+        const savedLibrary=JSON.parse(localStorage.getItem(key)||"[]");
+        return {
+          result,
+          activeStateRestored:moncadProjectManager.currentProjectId===project.id &&
+            moncadProjectManager.currentProjectName===project.name,
+          libraryUnchanged:savedLibrary.length===1 &&
+            savedLibrary[0].id===project.id &&
+            savedLibrary[0].name===project.name &&
+            savedLibrary[0].elements[0].id==="save-as-original-geometry"
+        };
+      } finally {
+        Storage.prototype.setItem=originalSetItem;
+        window.prompt=originalPrompt;
+      }
+    });
+    assert(saveAsFailureResult.result===false &&
+      saveAsFailureResult.activeStateRestored &&
+      saveAsFailureResult.libraryUnchanged,
+      "Failed Save As did not restore the original project: "+JSON.stringify(saveAsFailureResult));
+    console.log("PASS: failed Save As restores the previous active project and preserves the saved original library record.");
+  } finally {
+    await page.evaluate(({keys,previous}) => {
+      if(previous.library===null)localStorage.removeItem(keys.library); else localStorage.setItem(keys.library,previous.library);
+      if(previous.recovery===null)localStorage.removeItem(keys.recovery); else localStorage.setItem(keys.recovery,previous.recovery);
+      if(previous.versions===null)localStorage.removeItem(keys.versions); else localStorage.setItem(keys.versions,previous.versions);
+      moncadProjectManager.currentProjectId=previous.id;
+      moncadProjectManager.currentProjectName=previous.name;
+      elements.splice(0,elements.length,...previous.elements);
+      renderCanvas();
+    },saveAsFailureSetup);
+  }
+
   /* Wait for the in-session recovery timer, then verify it wrote a recent
      snapshot without requiring a page close or reload. */
   await page.waitForTimeout(16000);
