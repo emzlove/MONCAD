@@ -12585,8 +12585,9 @@ function moncadRefreshProjectList() {
     var date = document.createElement("div");
     date.style.fontSize = "12px";
     date.style.margin = "5px 0";
+    var updatedDate = new Date(project.updatedAt);
     date.textContent = "Updated: " +
-      new Date(project.updatedAt).toLocaleString();
+      (Number.isNaN(updatedDate.getTime()) ? "Unknown" : updatedDate.toLocaleString());
 
     var openButton = document.createElement("button");
     openButton.type = "button";
