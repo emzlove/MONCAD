@@ -1279,7 +1279,7 @@ try {
         };
         window.prompt = () => "Unsaved Rename";
         renameResult = moncadRenameProject();
-        const afterRename = JSON.parse(originalSetItem.call(localStorage,key)||"[]");
+        const afterRename = JSON.parse(localStorage.getItem(key)||"[]");
         const renameRolledBack = moncadProjectManager.currentProjectName==="Saved Original" &&
           afterRename.length===1 && afterRename[0].name==="Saved Original";
         window.prompt = () => "Unsaved Duplicate";
