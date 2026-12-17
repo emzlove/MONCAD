@@ -982,6 +982,67 @@ try {
   assert(reopenedPersistence.ok,"Browser reload persistence regression failed: "+reopenedPersistence.error);
   console.log("PASS: managed multi-light circuit project survives a full editor page reload and can be reopened with both circuit links intact.");
 
+  const projectLibraryRootSetup = await page.evaluate(() => {
+    const keys = {
+      library: moncadProjectManager.storageKey,
+      recovery: moncadProjectManager.recoveryKey,
+      versions: moncadProjectManager.versionKey
+    };
+    return {
+      keys,
+      previous: {
+        library: localStorage.getItem(keys.library),
+        recovery: localStorage.getItem(keys.recovery),
+        versions: localStorage.getItem(keys.versions),
+        id: moncadProjectManager.currentProjectId,
+        name: moncadProjectManager.currentProjectName,
+        elements: elements.slice()
+      }
+    };
+  });
+  try {
+    const libraryRootVariants = await page.evaluate(() => {
+      const key = moncadProjectManager.storageKey;
+      const cases = [
+        {name:"null",raw:"null"},
+        {name:"object",raw:'{"unexpected":true}'},
+        {name:"string",raw:'"unexpected"'},
+        {name:"number",raw:"42"},
+        {name:"malformed-json",raw:"{broken"}
+      ];
+      return cases.map((test,index) => {
+        localStorage.setItem(key,test.raw);
+        const normalized = moncadGetProjectLibrary();
+        const validRoot = Array.isArray(normalized);
+        const projectId = "library-corruption-test-" + index;
+        moncadProjectManager.currentProjectId = projectId;
+        moncadProjectManager.currentProjectName = "Library Corruption Test " + test.name;
+        elements.splice(0,elements.length,{id:projectId+"-line",type:"line",x1:0,y1:0,x2:10,y2:10});
+        moncadSaveManagedProject();
+        let stored;
+        try { stored = JSON.parse(localStorage.getItem(key) || "null"); } catch(error) { stored = null; }
+        const saved = Array.isArray(stored) && stored.find(item =>
+          item.id === projectId && Array.isArray(item.elements) && item.elements.length === 1
+        );
+        return {name:test.name,validRoot,saved:!!saved};
+      });
+    });
+    assert(libraryRootVariants.every(item=>item.validRoot&&item.saved),
+      "Project library did not normalize malformed roots and save valid projects: "+JSON.stringify(libraryRootVariants));
+    console.log("PASS: project library normalizes null, object, string, number and malformed-JSON roots and successfully saves a valid project.");
+  } finally {
+    await page.evaluate(({keys,previous}) => {
+      if(previous.library===null)localStorage.removeItem(keys.library); else localStorage.setItem(keys.library,previous.library);
+      if(previous.recovery===null)localStorage.removeItem(keys.recovery); else localStorage.setItem(keys.recovery,previous.recovery);
+      if(previous.versions===null)localStorage.removeItem(keys.versions); else localStorage.setItem(keys.versions,previous.versions);
+      moncadProjectManager.currentProjectId=previous.id;
+      moncadProjectManager.currentProjectName=previous.name;
+      elements.splice(0,elements.length,...previous.elements);
+      renderCanvas();
+    },projectLibraryRootSetup);
+  }
+
+
   /* Wait for the in-session recovery timer, then verify it wrote a recent
      snapshot without requiring a page close or reload. */
   await page.waitForTimeout(16000);
