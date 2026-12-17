@@ -1127,44 +1127,72 @@ try {
       layers:[],
       activeLayer:"Walls"
     };
-    localStorage.setItem(key,JSON.stringify({[snapshot.id]:snapshot}));
-    return {key,previous};
+    const otherSnapshot={
+      id:"another-interrupted-project",
+      name:"Separate Plumbing Project",
+      createdAt:new Date().toISOString(),
+      updatedAt:new Date(Date.now()+30000).toISOString(),
+      roomCounter:1,
+      elements:[
+        {id:"plumbing-room",type:"room",name:"Plumbing Room"},
+        {id:"plumbing-fixture",type:"plumbing",name:"Separate Fixture",roomId:"plumbing-room"}
+      ],
+      building:null,
+      layers:[],
+      activeLayer:"Plumbing"
+    };
+    localStorage.setItem(key,JSON.stringify({
+      [snapshot.id]:snapshot,
+      [otherSnapshot.id]:otherSnapshot
+    }));
+    return {key,previous,otherProjectId:otherSnapshot.id};
   });
   await page.reload({waitUntil:"domcontentloaded"});
   await page.locator("#ribbon").waitFor({state:"attached",timeout:15000});
-  await page.evaluate(() => { window.confirm = () => true; });
   const recoveryBeforeCommand=await page.evaluate(({key}) => ({
     key,
     storedRecoveryIds:Object.keys(JSON.parse(localStorage.getItem(key)||"{}")),
     configuredKey:moncadProjectManager.recoveryKey
   }),recoverySetup);
   await page.evaluate(() => handleMenuAction("Recover Work"));
-  const recoveryResult=await page.evaluate(({key,previous})=>{
+  const pickerState=await page.evaluate(() => ({
+    visible:!!document.getElementById("moncadRecoveryPicker"),
+    choices:Array.from(document.querySelectorAll("#moncadRecoverySnapshotList [data-recovery-id]"))
+      .map(button=>({id:button.getAttribute("data-recovery-id"),label:button.textContent}))
+  }));
+  assert(pickerState.visible && pickerState.choices.length===2 &&
+    pickerState.choices.some(choice=>choice.id==="interrupted-session-recovery-test") &&
+    pickerState.choices.some(choice=>choice.id==="another-interrupted-project"),
+    "Recover Work did not show both separate project snapshots: "+JSON.stringify(pickerState));
+  await page.locator('#moncadRecoverySnapshotList [data-recovery-id="interrupted-session-recovery-test"]').click();
+  const recoveryResult=await page.evaluate(({key,previous,otherProjectId})=>{
     try {
       const recoveryData=JSON.parse(localStorage.getItem(key)||"{}");
       const sw=elements.find(item=>item.id==="recovery-switch");
       const light1=elements.find(item=>item.id==="recovery-light-1");
       const light2=elements.find(item=>item.id==="recovery-light-2");
       const links=typeof moncadGetCircuitConnections==="function"?moncadGetCircuitConnections():[];
+      const noForeignElements=!elements.some(item=>item.id==="plumbing-room"||item.id==="plumbing-fixture");
       return {
         ok:moncadProjectManager.currentProjectId==="interrupted-session-recovery-test" &&
           elements.length===4 && sw?.connectedLightIds?.length===2 &&
           light1?.circuitRef==="E7" && light2?.circuitRef==="E7" &&
-          links.length===2 && links.every(link=>link.circuit==="E7"),
+          links.length===2 && links.every(link=>link.circuit==="E7") &&
+          noForeignElements && !!recoveryData[otherProjectId],
         projectName:moncadProjectManager.currentProjectName,
         elementCount:elements.length,
         storedRecoveryIds:Object.keys(recoveryData),
-        recoveryRaw:localStorage.getItem(key),
         restoredConnections:links.length,
-        circuitReferences:[light1?.circuitRef,light2?.circuitRef]
+        circuitReferences:[light1?.circuitRef,light2?.circuitRef],
+        noForeignElements
       };
     } finally {
       if(previous===null)localStorage.removeItem(key);
       else localStorage.setItem(key,previous);
     }
   },recoverySetup);
-  assert(recoveryResult.ok,"Recover Work command failed to restore the interrupted session: "+JSON.stringify({before:recoveryBeforeCommand,after:recoveryResult}));
-  console.log("PASS: Recover Work ribbon command restores the latest interrupted-session snapshot after editor reload, including both linked lights and their E7 circuit references.");
+  assert(recoveryResult.ok,"Project-specific recovery mixed or failed to restore the selected interrupted session: "+JSON.stringify({before:recoveryBeforeCommand,after:recoveryResult}));
+  console.log("PASS: Recover Work presents separate project snapshots; selecting one restores only its geometry and E7 circuit links while preserving the other project's recovery snapshot.");
 
   await page.waitForTimeout(500);
   assert.equal(pageErrors.length, 0, `Uncaught browser errors:\\n${pageErrors.join("\\n")}`);
