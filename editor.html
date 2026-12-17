@@ -12326,7 +12326,7 @@ function moncadSaveRecoverySnapshot() {
   recovery[moncadProjectManager.currentProjectId] =
     moncadCreateProjectSnapshot();
 
-  moncadWriteStorage(
+  return moncadWriteStorage(
     moncadProjectManager.recoveryKey,
     recovery
   );
