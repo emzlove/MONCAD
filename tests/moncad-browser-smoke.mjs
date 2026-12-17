@@ -1236,6 +1236,90 @@ try {
     },projectLifecycleSetup);
   }
 
+  /* A failed library write must not leave a renamed or duplicated
+     project active in memory when the saved library remains unchanged. */
+  const projectSaveFailureSetup = await page.evaluate(() => ({
+    keys: {
+      library: moncadProjectManager.storageKey,
+      recovery: moncadProjectManager.recoveryKey,
+      versions: moncadProjectManager.versionKey
+    },
+    previous: {
+      library: localStorage.getItem(moncadProjectManager.storageKey),
+      recovery: localStorage.getItem(moncadProjectManager.recoveryKey),
+      versions: localStorage.getItem(moncadProjectManager.versionKey),
+      id: moncadProjectManager.currentProjectId,
+      name: moncadProjectManager.currentProjectName,
+      elements: elements.slice()
+    }
+  }));
+  try {
+    const saveFailureResult = await page.evaluate(() => {
+      const key = moncadProjectManager.storageKey;
+      const originalSetItem = Storage.prototype.setItem;
+      const originalPrompt = window.prompt;
+      const project = {
+        id:"save-failure-project",name:"Saved Original",
+        createdAt:"2026-01-01T00:00:00.000Z",
+        updatedAt:"2026-12-17T00:00:00.000Z",
+        roomCounter:0,elements:[{id:"saved-original-geometry",type:"line"}],
+        building:null,layers:[],activeLayer:"Walls"
+      };
+      localStorage.setItem(key,JSON.stringify([project]));
+      moncadProjectManager.currentProjectId = project.id;
+      moncadProjectManager.currentProjectName = project.name;
+      elements.splice(0,elements.length,...JSON.parse(JSON.stringify(project.elements)));
+      let renameResult = null;
+      let duplicateActiveStateUnchanged = false;
+      let duplicateLibraryUnchanged = false;
+      try {
+        Storage.prototype.setItem = function(storageKey,value) {
+          if(storageKey===key) throw new DOMException("Simulated quota exceeded","QuotaExceededError");
+          return originalSetItem.call(this,storageKey,value);
+        };
+        window.prompt = () => "Unsaved Rename";
+        renameResult = moncadRenameProject();
+        const afterRename = JSON.parse(originalSetItem.call(localStorage,key)||"[]");
+        const renameRolledBack = moncadProjectManager.currentProjectName==="Saved Original" &&
+          afterRename.length===1 && afterRename[0].name==="Saved Original";
+        window.prompt = () => "Unsaved Duplicate";
+        moncadDuplicateProject();
+        const afterDuplicate = JSON.parse(originalSetItem.call(localStorage,key)||"[]");
+        duplicateActiveStateUnchanged = moncadProjectManager.currentProjectId===project.id &&
+          moncadProjectManager.currentProjectName==="Saved Original";
+        duplicateLibraryUnchanged = afterDuplicate.length===1 &&
+          afterDuplicate[0].id===project.id &&
+          afterDuplicate[0].elements[0].id==="saved-original-geometry";
+        return {
+          renameResult,
+          renameRolledBack,
+          duplicateActiveStateUnchanged,
+          duplicateLibraryUnchanged,
+          statusText:document.getElementById("toolStatus")?.textContent||""
+        };
+      } finally {
+        Storage.prototype.setItem = originalSetItem;
+        window.prompt = originalPrompt;
+      }
+    });
+    assert(saveFailureResult.renameResult===false &&
+      saveFailureResult.renameRolledBack &&
+      saveFailureResult.duplicateActiveStateUnchanged &&
+      saveFailureResult.duplicateLibraryUnchanged,
+      "Project state changed despite failed library storage write: "+JSON.stringify(saveFailureResult));
+    console.log("PASS: failed project-library writes roll back rename and prevent duplicate activation while preserving the saved original project.");
+  } finally {
+    await page.evaluate(({keys,previous}) => {
+      if(previous.library===null)localStorage.removeItem(keys.library); else localStorage.setItem(keys.library,previous.library);
+      if(previous.recovery===null)localStorage.removeItem(keys.recovery); else localStorage.setItem(keys.recovery,previous.recovery);
+      if(previous.versions===null)localStorage.removeItem(keys.versions); else localStorage.setItem(keys.versions,previous.versions);
+      moncadProjectManager.currentProjectId=previous.id;
+      moncadProjectManager.currentProjectName=previous.name;
+      elements.splice(0,elements.length,...previous.elements);
+      renderCanvas();
+    },projectSaveFailureSetup);
+  }
+
   /* Wait for the in-session recovery timer, then verify it wrote a recent
      snapshot without requiring a page close or reload. */
   await page.waitForTimeout(16000);
