@@ -1049,7 +1049,7 @@ try {
       key,
       previous: {
         library: localStorage.getItem(key),
-        recovery: localStorage.getItem(monadRecoveryKey = moncadProjectManager.recoveryKey),
+        recovery: localStorage.getItem(moncadProjectManager.recoveryKey),
         versions: localStorage.getItem(moncadProjectManager.versionKey),
         id: moncadProjectManager.currentProjectId,
         name: moncadProjectManager.currentProjectName,
