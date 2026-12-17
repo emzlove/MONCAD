@@ -12132,7 +12132,9 @@ function moncadNewProject() {
 
 /* ---------- SAVE PROJECT ---------- */
 
-function moncadSaveManagedProject() {
+function moncadSaveManagedProject(options) {
+  options = options || {};
+
   if (!moncadProjectManager.currentProjectId) {
     moncadProjectManager.currentProjectId = moncadCreateProjectId();
   }
@@ -12157,7 +12159,9 @@ function moncadSaveManagedProject() {
     return false;
   }
 
-  moncadSaveVersionSnapshot("Manual Save");
+  if (!options.skipVersionSnapshot) {
+    moncadSaveVersionSnapshot("Manual Save");
+  }
   moncadSaveRecoverySnapshot();
   moncadProjectStatus(
     "Project saved: " + moncadProjectManager.currentProjectName
@@ -12385,11 +12389,23 @@ function moncadRestoreVersion(versionId) {
     return;
   }
 
-  moncadLoadProjectData(version);
-  moncadSaveManagedProject();
-  moncadSaveVersionSnapshot("Restored Version");
+  /* Keep a complete copy of the active editor state so a failed storage
+     write cannot leave the screen showing a version that was not saved. */
+  var previousProject = moncadCreateProjectSnapshot();
 
+  moncadLoadProjectData(version);
+
+  if (!moncadSaveManagedProject({ skipVersionSnapshot: true })) {
+    moncadLoadProjectData(previousProject);
+    moncadProjectStatus(
+      "Restore failed. Your previous project state was kept."
+    );
+    return false;
+  }
+
+  moncadSaveVersionSnapshot("Restored Version");
   moncadProjectStatus("Previous version restored.");
+  return true;
 }
 
 /* ---------- RECOVERY SNAPSHOT ---------- */
