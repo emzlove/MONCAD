@@ -1219,6 +1219,42 @@ try {
       cancelRecoveryResult.sameElements && cancelRecoveryResult.snapshotsUnchanged,
       "Cancel changed the current drawing or recovery snapshots: "+JSON.stringify(cancelRecoveryResult));
     console.log("PASS: Cancel closes the recovery picker without changing the active project, drawing elements, or saved recovery snapshots.");
+  const corruptRecoveryRootSetup=await page.evaluate(() => {
+    const key=moncadProjectManager.recoveryKey;
+    const previous=localStorage.getItem(key);
+    localStorage.setItem(key,"null");
+    return {key,previous};
+  });
+  try {
+    await page.evaluate(() => handleMenuAction("Recover Work"));
+    const nullRootRecoveryResult=await page.evaluate(() => ({
+      pickerVisible:!!document.getElementById("moncadRecoveryPicker"),
+      status:document.getElementById("toolStatus")?.textContent||""
+    }));
+    assert(!nullRootRecoveryResult.pickerVisible &&
+      nullRootRecoveryResult.status.includes("No recovery snapshots found"),
+      "A null recovery-storage root did not safely report that no snapshots were found: "+JSON.stringify(nullRootRecoveryResult));
+    const normalizedSaveResult=await page.evaluate(() => {
+      localStorage.setItem(moncadProjectManager.recoveryKey,"null");
+      const saved=moncadSaveRecoverySnapshot();
+      const stored=JSON.parse(localStorage.getItem(moncadProjectManager.recoveryKey)||"null");
+      return {
+        saved,
+        isObject:!!stored&&typeof stored==="object"&&!Array.isArray(stored),
+        currentProjectPresent:!!stored&&!!stored[moncadProjectManager.currentProjectId]&&
+          Array.isArray(stored[moncadProjectManager.currentProjectId].elements)
+      };
+    });
+    assert(normalizedSaveResult.saved && normalizedSaveResult.isObject && normalizedSaveResult.currentProjectPresent,
+      "Saving recovery over a null storage root did not rebuild a valid recovery store: "+JSON.stringify(normalizedSaveResult));
+    console.log("PASS: recovery read and save safely normalize a null or invalid top-level storage value without crashing or losing the new snapshot.");
+  } finally {
+    await page.evaluate(({key,previous})=>{
+      if(previous===null)localStorage.removeItem(key);
+      else localStorage.setItem(key,previous);
+    },corruptRecoveryRootSetup);
+  }
+
   const invalidSnapshotSetup=await page.evaluate(() => {
     const key=moncadProjectManager.recoveryKey;
     const previous=localStorage.getItem(key);
