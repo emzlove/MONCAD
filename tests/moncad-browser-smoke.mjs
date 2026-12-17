@@ -1119,6 +1119,123 @@ try {
     },projectRecordIntegritySetup);
   }
 
+  /* Rename, duplicate and reopen must remain safe when the stored library
+     also contains malformed records and duplicate IDs. */
+  const projectLifecycleSetup = await page.evaluate(() => ({
+    keys: {
+      library: moncadProjectManager.storageKey,
+      recovery: moncadProjectManager.recoveryKey,
+      versions: moncadProjectManager.versionKey
+    },
+    previous: {
+      library: localStorage.getItem(moncadProjectManager.storageKey),
+      recovery: localStorage.getItem(moncadProjectManager.recoveryKey),
+      versions: localStorage.getItem(moncadProjectManager.versionKey),
+      id: moncadProjectManager.currentProjectId,
+      name: moncadProjectManager.currentProjectName,
+      elements: elements.slice(),
+      layers: typeof moncadLayers !== "undefined" ? JSON.parse(JSON.stringify(moncadLayers)) : null,
+      activeLayer: typeof activeLayer !== "undefined" ? activeLayer : null,
+      building: typeof moncadBuilding !== "undefined" ? JSON.parse(JSON.stringify(moncadBuilding)) : null
+    }
+  }));
+  try {
+    const lifecycleResult = await page.evaluate(() => {
+      const key = moncadProjectManager.storageKey;
+      const make = (id,name,elementId) => ({
+        id,name,createdAt:"2026-01-01T00:00:00.000Z",
+        updatedAt:"2026-12-17T00:00:00.000Z",
+        roomCounter:0,elements:[{id:elementId,type:"line",x1:1,y1:2,x2:3,y2:4}],
+        building:null,layers:[],activeLayer:"Walls"
+      });
+      const original = make("lifecycle-original","Original Project","original-geometry");
+      const other = make("lifecycle-other","Other Valid Project","other-geometry");
+      localStorage.setItem(key,JSON.stringify([
+        original,
+        null,
+        {name:"Missing ID",elements:[]},
+        make("lifecycle-original","Stale Duplicate","stale-geometry"),
+        other,
+        {id:"bad-elements",name:"Malformed",elements:{}},
+        "not-a-project"
+      ]));
+      moncadProjectManager.currentProjectId = original.id;
+      moncadProjectManager.currentProjectName = original.name;
+      elements.splice(0,elements.length,...JSON.parse(JSON.stringify(original.elements)));
+
+      const originalPrompt = window.prompt;
+      const originalConfirm = window.confirm;
+      try {
+        window.prompt = () => "Original Renamed";
+        moncadRenameProject();
+        const afterRename = JSON.parse(localStorage.getItem(key)||"[]");
+        const renamedMatches = afterRename.filter(project=>project.id===original.id);
+        const otherAfterRename = afterRename.find(project=>project.id===other.id);
+
+        window.prompt = () => "Original Working Copy";
+        moncadDuplicateProject();
+        const afterDuplicate = JSON.parse(localStorage.getItem(key)||"[]");
+        const duplicate = afterDuplicate.find(project=>
+          project.id!==original.id && project.name==="Original Working Copy"
+        );
+        const originalAfterDuplicate = afterDuplicate.filter(project=>project.id===original.id);
+        const otherAfterDuplicate = afterDuplicate.find(project=>project.id===other.id);
+
+        window.confirm = () => true;
+        moncadOpenManagedProject(original.id);
+        const reopenedOriginal = {
+          id:moncadProjectManager.currentProjectId,
+          name:moncadProjectManager.currentProjectName,
+          elementIds:elements.map(item=>item.id)
+        };
+        return {
+          renameKeptSingleRecord:renamedMatches.length===1 &&
+            renamedMatches[0].name==="Original Renamed" &&
+            renamedMatches[0].elements[0].id==="original-geometry",
+          renamePreservedOther:otherAfterRename?.elements[0]?.id==="other-geometry",
+          malformedRecordsRemoved:afterRename.every(project=>
+            project && typeof project.id==="string" && Array.isArray(project.elements)),
+          duplicateCreated:!!duplicate && duplicate.id!==original.id &&
+            duplicate.elements[0].id==="original-geometry",
+          originalPreservedAfterDuplicate:originalAfterDuplicate.length===1 &&
+            originalAfterDuplicate[0].name==="Original Renamed" &&
+            originalAfterDuplicate[0].elements[0].id==="original-geometry",
+          otherPreservedAfterDuplicate:otherAfterDuplicate?.elements[0]?.id==="other-geometry",
+          reopenedOriginalCorrectly:reopenedOriginal.id===original.id &&
+            reopenedOriginal.name==="Original Renamed" &&
+            reopenedOriginal.elementIds.length===1 &&
+            reopenedOriginal.elementIds[0]==="original-geometry",
+          finalIds:afterDuplicate.map(project=>project.id)
+        };
+      } finally {
+        window.prompt = originalPrompt;
+        window.confirm = originalConfirm;
+      }
+    });
+    assert(lifecycleResult.renameKeptSingleRecord &&
+      lifecycleResult.renamePreservedOther &&
+      lifecycleResult.malformedRecordsRemoved &&
+      lifecycleResult.duplicateCreated &&
+      lifecycleResult.originalPreservedAfterDuplicate &&
+      lifecycleResult.otherPreservedAfterDuplicate &&
+      lifecycleResult.reopenedOriginalCorrectly,
+      "Project rename/duplicate/reopen lifecycle damaged valid project data: "+JSON.stringify(lifecycleResult));
+    console.log("PASS: rename, duplicate and reopen preserve the original and other valid projects while filtering malformed and duplicate library records.");
+  } finally {
+    await page.evaluate(({keys,previous}) => {
+      if(previous.library===null)localStorage.removeItem(keys.library); else localStorage.setItem(keys.library,previous.library);
+      if(previous.recovery===null)localStorage.removeItem(keys.recovery); else localStorage.setItem(keys.recovery,previous.recovery);
+      if(previous.versions===null)localStorage.removeItem(keys.versions); else localStorage.setItem(keys.versions,previous.versions);
+      moncadProjectManager.currentProjectId=previous.id;
+      moncadProjectManager.currentProjectName=previous.name;
+      elements.splice(0,elements.length,...previous.elements);
+      if(previous.layers!==null && typeof moncadLayers!=="undefined") moncadLayers=previous.layers;
+      if(previous.activeLayer!==null && typeof activeLayer!=="undefined") activeLayer=previous.activeLayer;
+      if(previous.building!==null && typeof moncadBuilding!=="undefined") moncadBuilding=previous.building;
+      renderCanvas();
+    },projectLifecycleSetup);
+  }
+
   /* Wait for the in-session recovery timer, then verify it wrote a recent
      snapshot without requiring a page close or reload. */
   await page.waitForTimeout(16000);
