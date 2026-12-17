@@ -1002,6 +1002,29 @@ try {
     "Periodic recovery did not write a recent in-session snapshot: " + JSON.stringify(periodicRecovery));
   console.log("PASS: periodic recovery timer writes a recent local project snapshot while the editor remains open.");
 
+  /* A tab becoming hidden should trigger an immediate recovery snapshot. */
+  const visibilityRecovery = await page.evaluate(() => {
+    const key = moncadProjectManager.recoveryKey;
+    const recovery = JSON.parse(localStorage.getItem(key) || "{}");
+    const projectId = moncadProjectManager.currentProjectId;
+    const snapshot = recovery[projectId];
+    if (!snapshot) return { ok:false, reason:"No baseline recovery snapshot exists." };
+    snapshot.updatedAt = new Date(Date.now() - 60000).toISOString();
+    recovery[projectId] = snapshot;
+    localStorage.setItem(key, JSON.stringify(recovery));
+    Object.defineProperty(document, "visibilityState", {
+      configurable:true,
+      value:"hidden"
+    });
+    document.dispatchEvent(new Event("visibilitychange"));
+    const updated = JSON.parse(localStorage.getItem(key) || "{}")[projectId];
+    const ageMs = updated ? Date.now() - new Date(updated.updatedAt).getTime() : null;
+    return { ok:!!updated && ageMs >= 0 && ageMs < 10000, ageMs };
+  });
+  assert(visibilityRecovery.ok,
+    "Hiding the editor tab did not trigger an immediate recovery snapshot: " + JSON.stringify(visibilityRecovery));
+  console.log("PASS: document visibilitychange triggers an immediate local recovery snapshot when the editor tab becomes hidden.");
+
   const recoverySetup = await page.evaluate(() => {
     const key=moncadProjectManager.recoveryKey;
     const previous=localStorage.getItem(key);
