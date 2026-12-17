@@ -1193,6 +1193,39 @@ try {
   },recoverySetup);
   assert(recoveryResult.ok,"Project-specific recovery mixed or failed to restore the selected interrupted session: "+JSON.stringify({before:recoveryBeforeCommand,after:recoveryResult}));
   console.log("PASS: Recover Work presents separate project snapshots; selecting one restores only its geometry and E7 circuit links while preserving the other project's recovery snapshot.");
+  const cancelRecoverySetup=await page.evaluate(() => {
+    const key=moncadProjectManager.recoveryKey;
+    const previous=localStorage.getItem(key);
+    const currentProjectId=moncadProjectManager.currentProjectId;
+    const currentElementIds=elements.map(item=>item.id).sort();
+    const snapshots={
+      "cancel-test-project-a":{id:"cancel-test-project-a",name:"Cancel Test Project A",updatedAt:new Date().toISOString(),elements:[{id:"cancel-a",type:"line"}]},
+      "cancel-test-project-b":{id:"cancel-test-project-b",name:"Cancel Test Project B",updatedAt:new Date().toISOString(),elements:[{id:"cancel-b",type:"line"}]}
+    };
+    localStorage.setItem(key,JSON.stringify(snapshots));
+    return {key,previous,currentProjectId,currentElementIds,snapshotStorage:JSON.stringify(snapshots)};
+  });
+  try {
+    await page.evaluate(() => handleMenuAction("Recover Work"));
+    assert.equal(await page.locator("#moncadRecoveryPicker").count(),1,"Recover Work did not open the picker for Cancel test.");
+    await page.locator("#moncadCancelRecovery").click();
+    const cancelRecoveryResult=await page.evaluate(({key,currentProjectId,currentElementIds,snapshotStorage}) => ({
+      pickerClosed:!document.getElementById("moncadRecoveryPicker"),
+      sameProject:moncadProjectManager.currentProjectId===currentProjectId,
+      sameElements:JSON.stringify(elements.map(item=>item.id).sort())===JSON.stringify(currentElementIds),
+      snapshotsUnchanged:localStorage.getItem(key)===snapshotStorage
+    }),cancelRecoverySetup);
+    assert(cancelRecoveryResult.pickerClosed && cancelRecoveryResult.sameProject &&
+      cancelRecoveryResult.sameElements && cancelRecoveryResult.snapshotsUnchanged,
+      "Cancel changed the current drawing or recovery snapshots: "+JSON.stringify(cancelRecoveryResult));
+    console.log("PASS: Cancel closes the recovery picker without changing the active project, drawing elements, or saved recovery snapshots.");
+  } finally {
+    await page.evaluate(({key,previous}) => {
+      if(previous===null)localStorage.removeItem(key);
+      else localStorage.setItem(key,previous);
+    },cancelRecoverySetup);
+  }
+
 
   await page.waitForTimeout(500);
   assert.equal(pageErrors.length, 0, `Uncaught browser errors:\\n${pageErrors.join("\\n")}`);
