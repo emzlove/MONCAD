@@ -12054,13 +12054,39 @@ function monCADSafeArray(value) {
 
 /* ---------- PROJECT LIBRARY ---------- */
 
+function moncadNormalizeProjectLibrary(library) {
+  if (!Array.isArray(library)) return [];
+
+  var normalized = [];
+  var indexById = Object.create(null);
+
+  library.forEach(function(project) {
+    if (!project || typeof project !== "object" || Array.isArray(project)) return;
+    if (typeof project.id !== "string" || !project.id.trim()) return;
+    if (!Array.isArray(project.elements)) return;
+
+    var id = project.id.trim();
+    var cleanProject = project;
+    cleanProject.id = id;
+
+    if (Object.prototype.hasOwnProperty.call(indexById, id)) {
+      normalized[indexById[id]] = cleanProject;
+    } else {
+      indexById[id] = normalized.length;
+      normalized.push(cleanProject);
+    }
+  });
+
+  return normalized;
+}
+
 function moncadGetProjectLibrary() {
   var library = moncadReadStorage(
     moncadProjectManager.storageKey,
     []
   );
 
-  return Array.isArray(library) ? library : [];
+  return moncadNormalizeProjectLibrary(library);
 }
 
 function moncadSaveProjectLibrary(library) {
@@ -12071,7 +12097,7 @@ function moncadSaveProjectLibrary(library) {
 
   return moncadWriteStorage(
     moncadProjectManager.storageKey,
-    library
+    moncadNormalizeProjectLibrary(library)
   );
 }
 
