@@ -12303,10 +12303,33 @@ function moncadLoadProjectData(project) {
 
 /* ---------- PROJECT VERSION HISTORY ---------- */
 
+function moncadNormalizeVersionHistory(history) {
+  if (!history || typeof history !== "object" || Array.isArray(history)) {
+    return {};
+  }
+
+  var normalized = {};
+  Object.keys(history).forEach(function(projectId) {
+    var versions = history[projectId];
+    if (!Array.isArray(versions)) return;
+
+    normalized[projectId] = versions.filter(function(version) {
+      return version && typeof version === "object" &&
+        !Array.isArray(version) &&
+        typeof version.versionId === "string" && version.versionId.trim() &&
+        Array.isArray(version.elements);
+    });
+  });
+
+  return normalized;
+}
+
 function moncadGetVersionHistory() {
-  return moncadReadStorage(
-    moncadProjectManager.versionKey,
-    {}
+  return moncadNormalizeVersionHistory(
+    moncadReadStorage(
+      moncadProjectManager.versionKey,
+      {}
+    )
   );
 }
 
