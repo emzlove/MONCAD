@@ -1434,6 +1434,51 @@ try {
     }, projectDateSetup);
   }
 
+  const versionDateSetup = await page.evaluate(() => ({
+    key: moncadProjectManager.versionKey,
+    previous: localStorage.getItem(moncadProjectManager.versionKey)
+  }));
+  try {
+    const versionDateLabels = await page.evaluate(() => {
+      const key = moncadProjectManager.versionKey;
+      const makeVersion = (id, savedAt) => ({
+        versionId:id, versionLabel:id, savedAt,
+        elements:[{id:id+"-geometry",type:"line"}]
+      });
+      const history = {};
+      history[moncadProjectManager.currentProjectId] = [
+        makeVersion("version-date-invalid", "not-a-date"),
+        makeVersion("version-date-missing", undefined),
+        makeVersion("version-date-valid", new Date().toISOString())
+      ];
+      localStorage.setItem(key, JSON.stringify(history));
+      moncadBuildProjectWindow();
+      moncadRefreshVersionHistory();
+      return Array.from(document.querySelectorAll("#moncadVersionList > div")).map(row => ({
+        name: row.querySelector("strong")?.textContent,
+        date: row.querySelector("div")?.textContent,
+        restore: row.querySelector("button")?.textContent
+      }));
+    });
+    const unknownVersionDates = versionDateLabels.filter(item =>
+      item.name === "version-date-invalid" || item.name === "version-date-missing"
+    );
+    assert(unknownVersionDates.length === 2 &&
+      unknownVersionDates.every(item => item.date === "Unknown") &&
+      versionDateLabels.some(item => item.name === "version-date-valid" &&
+        item.date && item.date !== "Unknown") &&
+      versionDateLabels.every(item => item.restore === "Restore This Version"),
+      "Version History did not safely label invalid/missing dates, preserve valid dates, or retain restore controls: " +
+        JSON.stringify(versionDateLabels));
+    console.log("PASS: Version History labels invalid and missing save dates as Unknown, formats valid dates, and retains restore controls.");
+  } finally {
+    await page.evaluate(({key, previous}) => {
+      if (previous === null) localStorage.removeItem(key);
+      else localStorage.setItem(key, previous);
+      document.getElementById("moncadProjectWindow")?.remove();
+    }, versionDateSetup);
+  }
+
   /* Wait for the in-session recovery timer, then verify it wrote a recent
      snapshot without requiring a page close or reload. */
   await page.waitForTimeout(16000);
