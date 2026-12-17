@@ -1025,6 +1025,35 @@ try {
     "Hiding the editor tab did not trigger an immediate recovery snapshot: " + JSON.stringify(visibilityRecovery));
   console.log("PASS: document visibilitychange triggers an immediate local recovery snapshot when the editor tab becomes hidden.");
 
+  /* A storage quota failure must be reported as a failed recovery capture. */
+  const storageFailureRecovery = await page.evaluate(() => {
+    const key = moncadProjectManager.recoveryKey;
+    const originalSetItem = Storage.prototype.setItem;
+    let captureResult = null;
+    let statusText = "";
+    try {
+      Storage.prototype.setItem = function(storageKey, value) {
+        if (storageKey === key) {
+          throw new DOMException("Simulated storage quota exceeded", "QuotaExceededError");
+        }
+        return originalSetItem.call(this, storageKey, value);
+      };
+      captureResult = moncadCaptureRecoveryIfNeeded();
+      statusText = document.getElementById("moncadProjectStatus")?.textContent ||
+        document.getElementById("projectStatus")?.textContent || "";
+    } finally {
+      Storage.prototype.setItem = originalSetItem;
+    }
+    return {
+      captureResult,
+      statusText,
+      reportedFailure: /storage unavailable or full|export a backup/i.test(statusText)
+    };
+  });
+  assert(storageFailureRecovery.captureResult === false && storageFailureRecovery.reportedFailure,
+    "Recovery storage failure was not returned and reported clearly: " + JSON.stringify(storageFailureRecovery));
+  console.log("PASS: recovery capture returns failure and reports a clear message when browser storage is full.");
+
   const recoverySetup = await page.evaluate(() => {
     const key=moncadProjectManager.recoveryKey;
     const previous=localStorage.getItem(key);
