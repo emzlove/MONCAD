@@ -1053,6 +1053,50 @@ try {
     "Recovery storage failure was not returned and reported clearly: " + JSON.stringify(storageFailureRecovery));
   console.log("PASS: recovery capture returns failure and reports a clear message when browser storage is full.");
 
+  /* Benchmark snapshot creation and serialization with increasingly large drawings.
+     This measures serialization cost without writing benchmark data into user storage. */
+  const recoveryBenchmark = await page.evaluate(() => {
+    const originalElements = elements.slice();
+    const results = [];
+    try {
+      [500, 2500, 5000].forEach(count => {
+        const synthetic = Array.from({length:count}, (_, index) => ({
+          id:"benchmark-line-" + index,
+          type:"line",
+          x1:index * 2,
+          y1:index % 97,
+          x2:index * 2 + 120,
+          y2:index % 97 + 80,
+          stroke:"#ffffff",
+          strokeWidth:2,
+          layer:"Walls",
+          visible:true,
+          locked:false,
+          metadata:{source:"recovery-benchmark",revision:1}
+        }));
+        elements.splice(0, elements.length, ...synthetic);
+        const started = performance.now();
+        const snapshot = moncadCreateProjectSnapshot();
+        const serialized = JSON.stringify(snapshot);
+        const elapsedMs = performance.now() - started;
+        results.push({
+          elements:count,
+          serializedBytes:new TextEncoder().encode(serialized).length,
+          elapsedMs:Number(elapsedMs.toFixed(2)),
+          snapshotCount:snapshot.elements.length
+        });
+      });
+    } finally {
+      elements.splice(0, elements.length, ...originalElements);
+      renderCanvas();
+    }
+    return results;
+  });
+  assert(recoveryBenchmark.length === 3 &&
+    recoveryBenchmark.every(result => result.snapshotCount === result.elements && result.serializedBytes > 0),
+    "Large-drawing recovery snapshot benchmark produced incomplete snapshots: " + JSON.stringify(recoveryBenchmark));
+  console.log("PASS: large-drawing recovery snapshot benchmark completed: " + JSON.stringify(recoveryBenchmark));
+
   const recoverySetup = await page.evaluate(() => {
     const key=moncadProjectManager.recoveryKey;
     const previous=localStorage.getItem(key);
