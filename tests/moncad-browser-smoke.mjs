@@ -1053,10 +1053,12 @@ try {
     "Recovery storage failure was not returned and reported clearly: " + JSON.stringify(storageFailureRecovery));
   console.log("PASS: recovery capture returns failure and reports a clear message when browser storage is full.");
 
-  /* Benchmark snapshot creation and serialization with increasingly large drawings.
-     This measures serialization cost without writing benchmark data into user storage. */
+  /* Benchmark the complete recovery save path, including localStorage writes.
+     Restore the original drawing and recovery record after each test. */
   const recoveryBenchmark = await page.evaluate(() => {
     const originalElements = elements.slice();
+    const recoveryKey = moncadProjectManager.recoveryKey;
+    const previousRecovery = localStorage.getItem(recoveryKey);
     const results = [];
     try {
       [500, 2500, 5000].forEach(count => {
@@ -1076,26 +1078,32 @@ try {
         }));
         elements.splice(0, elements.length, ...synthetic);
         const started = performance.now();
-        const snapshot = moncadCreateProjectSnapshot();
-        const serialized = JSON.stringify(snapshot);
+        const saveSucceeded = moncadSaveRecoverySnapshot();
         const elapsedMs = performance.now() - started;
+        const recovery = JSON.parse(localStorage.getItem(recoveryKey) || "{}");
+        const saved = recovery[moncadProjectManager.currentProjectId];
+        const serialized = saved ? JSON.stringify(saved) : "";
         results.push({
           elements:count,
+          saveSucceeded,
           serializedBytes:new TextEncoder().encode(serialized).length,
           elapsedMs:Number(elapsedMs.toFixed(2)),
-          snapshotCount:snapshot.elements.length
+          snapshotCount:saved && Array.isArray(saved.elements) ? saved.elements.length : 0
         });
       });
     } finally {
       elements.splice(0, elements.length, ...originalElements);
+      if (previousRecovery === null) localStorage.removeItem(recoveryKey);
+      else localStorage.setItem(recoveryKey, previousRecovery);
       renderCanvas();
     }
     return results;
   });
   assert(recoveryBenchmark.length === 3 &&
-    recoveryBenchmark.every(result => result.snapshotCount === result.elements && result.serializedBytes > 0),
-    "Large-drawing recovery snapshot benchmark produced incomplete snapshots: " + JSON.stringify(recoveryBenchmark));
-  console.log("PASS: large-drawing recovery snapshot benchmark completed: " + JSON.stringify(recoveryBenchmark));
+    recoveryBenchmark.every(result => result.saveSucceeded &&
+      result.snapshotCount === result.elements && result.serializedBytes > 0),
+    "Full recovery save benchmark failed or produced incomplete snapshots: " + JSON.stringify(recoveryBenchmark));
+  console.log("PASS: full recovery save benchmark including localStorage writes completed: " + JSON.stringify(recoveryBenchmark));
 
   const recoverySetup = await page.evaluate(() => {
     const key=moncadProjectManager.recoveryKey;
