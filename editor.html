@@ -12633,7 +12633,10 @@ function moncadRefreshVersionHistory() {
 
     var date = document.createElement("div");
     date.style.fontSize = "12px";
-    date.textContent = new Date(version.savedAt).toLocaleString();
+    var savedDate = new Date(version.savedAt);
+    date.textContent = Number.isNaN(savedDate.getTime())
+      ? "Unknown"
+      : savedDate.toLocaleString();
 
     var restore = document.createElement("button");
     restore.type = "button";
