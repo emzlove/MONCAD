@@ -12055,13 +12055,20 @@ function monCADSafeArray(value) {
 /* ---------- PROJECT LIBRARY ---------- */
 
 function moncadGetProjectLibrary() {
-  return moncadReadStorage(
+  var library = moncadReadStorage(
     moncadProjectManager.storageKey,
     []
   );
+
+  return Array.isArray(library) ? library : [];
 }
 
 function moncadSaveProjectLibrary(library) {
+  if (!Array.isArray(library)) {
+    moncadProjectStatus("Project library data is invalid. No changes were saved.");
+    return false;
+  }
+
   return moncadWriteStorage(
     moncadProjectManager.storageKey,
     library
