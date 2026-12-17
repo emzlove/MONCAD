@@ -1255,6 +1255,48 @@ try {
     },corruptRecoveryRootSetup);
   }
 
+  const recoveryRootVariantsSetup=await page.evaluate(() => {
+    const key=moncadProjectManager.recoveryKey;
+    const previous=localStorage.getItem(key);
+    return {key,previous};
+  });
+  try {
+    const rootVariants=await page.evaluate(() => {
+      const key=moncadProjectManager.recoveryKey;
+      const cases=[
+        {name:"null",raw:"null"},
+        {name:"array",raw:"[]"},
+        {name:"number",raw:"42"},
+        {name:"string",raw:'"unexpected"'},
+        {name:"malformed-json",raw:"{broken"}
+      ];
+      return cases.map(test=>{
+        localStorage.setItem(key,test.raw);
+        const before=moncadGetRecoveryStore();
+        const validRoot=!!before&&typeof before==="object"&&!Array.isArray(before);
+        const saved=moncadSaveRecoverySnapshot();
+        let after;
+        try{after=JSON.parse(localStorage.getItem(key)||"null");}catch(e){after=null;}
+        return {
+          name:test.name,
+          validRoot,
+          saved,
+          rebuilt:!!after&&typeof after==="object"&&!Array.isArray(after)&&
+            !!after[moncadProjectManager.currentProjectId]&&
+            Array.isArray(after[moncadProjectManager.currentProjectId].elements)
+        };
+      });
+    });
+    assert(rootVariants.every(item=>item.validRoot&&item.saved&&item.rebuilt),
+      "Recovery storage did not safely normalize every malformed root variant: "+JSON.stringify(rootVariants));
+    console.log("PASS: recovery storage normalizes null, array, number, string and malformed-JSON roots and successfully writes a valid project snapshot.");
+  } finally {
+    await page.evaluate(({key,previous})=>{
+      if(previous===null)localStorage.removeItem(key);
+      else localStorage.setItem(key,previous);
+    },recoveryRootVariantsSetup);
+  }
+
   const invalidSnapshotSetup=await page.evaluate(() => {
     const key=moncadProjectManager.recoveryKey;
     const previous=localStorage.getItem(key);
