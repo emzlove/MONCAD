@@ -1434,6 +1434,62 @@ try {
     }, projectDateSetup);
   }
 
+  const versionHistoryIntegritySetup = await page.evaluate(() => ({
+    key: moncadProjectManager.versionKey,
+    previous: localStorage.getItem(moncadProjectManager.versionKey)
+  }));
+  try {
+    const versionHistoryIntegrity = await page.evaluate(() => {
+      const key = moncadProjectManager.versionKey;
+      const projectId = moncadProjectManager.currentProjectId;
+      const validVersion = {versionId:"version-valid",versionLabel:"Valid",savedAt:new Date().toISOString(),elements:[{id:"valid-line",type:"line"}]};
+      const cases = [
+        {name:"null",raw:"null"},
+        {name:"array",raw:"[]"},
+        {name:"number",raw:"42"},
+        {name:"string",raw:"\\"unexpected\\""},
+        {name:"malformed-json",raw:"{broken"}
+      ];
+      const roots = cases.map(test => {
+        localStorage.setItem(key,test.raw);
+        const result = moncadGetVersionHistory();
+        return {name:test.name,isObject:!!result&&typeof result==="object"&&!Array.isArray(result),empty:Object.keys(result).length===0};
+      });
+      const malformedRecords = [
+        null,
+        "unexpected",
+        [],
+        {versionLabel:"Missing ID",elements:[]},
+        {versionId:"missing-elements"},
+        {versionId:"wrong-elements",elements:{not:"an array"}},
+        validVersion
+      ];
+      const stored = {};
+      stored[projectId] = malformedRecords;
+      stored["invalid-project-entry"] = {not:"an array"};
+      localStorage.setItem(key,JSON.stringify(stored));
+      const normalized = moncadGetVersionHistory();
+      return {
+        roots,
+        validVersionKept:normalized[projectId]?.length===1 && normalized[projectId][0].versionId==="version-valid",
+        invalidProjectEntryDropped:!Object.prototype.hasOwnProperty.call(normalized,"invalid-project-entry"),
+        validProjectIsArray:Array.isArray(normalized[projectId])
+      };
+    });
+    assert(versionHistoryIntegrity.roots.length===5 &&
+      versionHistoryIntegrity.roots.every(item=>item.isObject&&item.empty) &&
+      versionHistoryIntegrity.validVersionKept &&
+      versionHistoryIntegrity.invalidProjectEntryDropped &&
+      versionHistoryIntegrity.validProjectIsArray,
+      "Version History did not normalize malformed storage roots or filter invalid records while preserving a valid snapshot: "+JSON.stringify(versionHistoryIntegrity));
+    console.log("PASS: Version History normalizes malformed storage roots, removes invalid project entries and incomplete snapshots, and preserves valid versions.");
+  } finally {
+    await page.evaluate(({key,previous}) => {
+      if(previous===null)localStorage.removeItem(key);
+      else localStorage.setItem(key,previous);
+    },versionHistoryIntegritySetup);
+  }
+
   const versionDateSetup = await page.evaluate(() => ({
     key: moncadProjectManager.versionKey,
     previous: localStorage.getItem(moncadProjectManager.versionKey)
