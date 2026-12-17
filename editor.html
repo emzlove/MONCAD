@@ -12533,7 +12533,7 @@ function moncadStartRecoveryCapture() {
     moncadCaptureRecoveryIfNeeded();
   }, window.monCADRecoveryCaptureIntervalMs);
 
-  window.addEventListener("visibilitychange", function() {
+  document.addEventListener("visibilitychange", function() {
     if (document.visibilityState === "hidden") {
       moncadCaptureRecoveryIfNeeded();
     }
