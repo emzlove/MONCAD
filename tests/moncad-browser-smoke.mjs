@@ -1447,7 +1447,7 @@ try {
         {name:"null",raw:"null"},
         {name:"array",raw:"[]"},
         {name:"number",raw:"42"},
-        {name:"string",raw:"\\"unexpected\\""},
+        {name:"string",raw:'"unexpected"'},
         {name:"malformed-json",raw:"{broken"}
       ];
       const roots = cases.map(test => {
