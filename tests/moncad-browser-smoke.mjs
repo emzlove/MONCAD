@@ -1434,6 +1434,115 @@ try {
     }, projectDateSetup);
   }
 
+  /* Restoring a historical version must be atomic when the managed
+     project-library write fails: keep the active drawing and do not add a
+     misleading restore snapshot or success status. */
+  const versionRestoreFailureSetup = await page.evaluate(() => ({
+    keys: {
+      library: moncadProjectManager.storageKey,
+      recovery: moncadProjectManager.recoveryKey,
+      versions: moncadProjectManager.versionKey
+    },
+    previous: {
+      library: localStorage.getItem(moncadProjectManager.storageKey),
+      recovery: localStorage.getItem(moncadProjectManager.recoveryKey),
+      versions: localStorage.getItem(moncadProjectManager.versionKey),
+      id: moncadProjectManager.currentProjectId,
+      name: moncadProjectManager.currentProjectName,
+      elements: JSON.parse(JSON.stringify(elements)),
+      roomCounter,
+      building: typeof moncadBuilding !== "undefined" ? JSON.parse(JSON.stringify(moncadBuilding)) : null,
+      layers: typeof moncadLayers !== "undefined" ? JSON.parse(JSON.stringify(moncadLayers)) : null,
+      activeLayer: typeof activeLayer !== "undefined" ? activeLayer : null
+    }
+  }));
+  try {
+    const restoreFailureResult = await page.evaluate(() => {
+      const libraryKey = moncadProjectManager.storageKey;
+      const versionsKey = moncadProjectManager.versionKey;
+      const originalSetItem = Storage.prototype.setItem;
+      const originalConfirm = window.confirm;
+      const project = {
+        id:"version-restore-failure-project",
+        name:"Current Saved Project",
+        createdAt:"2026-01-01T00:00:00.000Z",
+        updatedAt:"2026-12-17T00:00:00.000Z",
+        roomCounter:2,
+        elements:[{id:"current-project-line",type:"line",x1:0,y1:0,x2:100,y2:0}],
+        building:null,layers:[],activeLayer:"Walls"
+      };
+      const oldVersion = {
+        ...project,
+        name:"Historical Version",
+        roomCounter:1,
+        elements:[{id:"historical-version-line",type:"line",x1:0,y1:0,x2:50,y2:0}],
+        versionId:"restore-failure-version",
+        versionLabel:"Earlier Drawing",
+        savedAt:"2026-12-01T00:00:00.000Z"
+      };
+      localStorage.setItem(libraryKey,JSON.stringify([project]));
+      localStorage.setItem(versionsKey,JSON.stringify({
+        [project.id]:[oldVersion]
+      }));
+      moncadProjectManager.currentProjectId=project.id;
+      moncadProjectManager.currentProjectName=project.name;
+      elements.splice(0,elements.length,...JSON.parse(JSON.stringify(project.elements)));
+      roomCounter=project.roomCounter;
+      window.confirm=()=>true;
+      try {
+        Storage.prototype.setItem=function(key,value) {
+          if(key===libraryKey) throw new DOMException("Simulated quota exceeded","QuotaExceededError");
+          return originalSetItem.call(this,key,value);
+        };
+        moncadRestoreVersion(oldVersion.versionId);
+        const storedLibrary=JSON.parse(localStorage.getItem(libraryKey)||"[]");
+        const storedHistory=JSON.parse(localStorage.getItem(versionsKey)||"{}");
+        const versions=storedHistory[project.id]||[];
+        const status=document.getElementById("toolStatus")?.textContent||"";
+        return {
+          activeProjectUnchanged:moncadProjectManager.currentProjectId===project.id &&
+            moncadProjectManager.currentProjectName===project.name,
+          activeDrawingUnchanged:elements.length===1 &&
+            elements[0].id==="current-project-line" && roomCounter===2,
+          libraryUnchanged:storedLibrary.length===1 &&
+            storedLibrary[0].id===project.id &&
+            storedLibrary[0].elements[0].id==="current-project-line",
+          historyUnchanged:versions.length===1 &&
+            versions[0].versionId===oldVersion.versionId,
+          noFalseSuccess:!status.toLowerCase().includes("previous version restored"),
+          reportsFailure:/fail|unavailable|kept|preserv/i.test(status),
+          status
+        };
+      } finally {
+        Storage.prototype.setItem=originalSetItem;
+        window.confirm=originalConfirm;
+      }
+    });
+    assert(restoreFailureResult.activeProjectUnchanged &&
+      restoreFailureResult.activeDrawingUnchanged &&
+      restoreFailureResult.libraryUnchanged &&
+      restoreFailureResult.historyUnchanged &&
+      restoreFailureResult.noFalseSuccess &&
+      restoreFailureResult.reportsFailure,
+      "Failed Version History restore changed active data or reported success: "+
+        JSON.stringify(restoreFailureResult));
+    console.log("PASS: failed Version History restore preserves the active drawing and saved project, adds no restore snapshot, and reports failure.");
+  } finally {
+    await page.evaluate(({keys,previous}) => {
+      if(previous.library===null)localStorage.removeItem(keys.library); else localStorage.setItem(keys.library,previous.library);
+      if(previous.recovery===null)localStorage.removeItem(keys.recovery); else localStorage.setItem(keys.recovery,previous.recovery);
+      if(previous.versions===null)localStorage.removeItem(keys.versions); else localStorage.setItem(keys.versions,previous.versions);
+      moncadProjectManager.currentProjectId=previous.id;
+      moncadProjectManager.currentProjectName=previous.name;
+      elements.splice(0,elements.length,...previous.elements);
+      roomCounter=previous.roomCounter;
+      if(previous.building!==null && typeof moncadBuilding!=="undefined") moncadBuilding=previous.building;
+      if(previous.layers!==null && typeof moncadLayers!=="undefined") moncadLayers=previous.layers;
+      if(previous.activeLayer!==null && typeof activeLayer!=="undefined") activeLayer=previous.activeLayer;
+      renderCanvas();
+    },versionRestoreFailureSetup);
+  }
+
   const versionHistoryIntegritySetup = await page.evaluate(() => ({
     key: moncadProjectManager.versionKey,
     previous: localStorage.getItem(moncadProjectManager.versionKey)
