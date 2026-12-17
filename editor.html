@@ -12340,27 +12340,114 @@ function moncadRecoverProject() {
     {}
   );
 
-  var entries = Object.keys(recovery);
+  var entries = Object.keys(recovery).map(function(id) {
+    return { id: id, snapshot: recovery[id] };
+  }).filter(function(entry) {
+    return entry.snapshot && Array.isArray(entry.snapshot.elements);
+  }).sort(function(a, b) {
+    return new Date(b.snapshot.updatedAt) - new Date(a.snapshot.updatedAt);
+  });
 
   if (!entries.length) {
     moncadProjectStatus("No recovery snapshots found.");
     return;
   }
 
-  var latest = entries.map(function(id) {
-    return recovery[id];
-  }).sort(function(a, b) {
-    return new Date(b.updatedAt) - new Date(a.updatedAt);
-  })[0];
+  var existing = document.getElementById("moncadRecoveryPicker");
+  if (existing) existing.remove();
 
-  if (!window.confirm(
-    "Recover the most recent local snapshot: '" + latest.name + "'?"
-  )) {
-    return;
-  }
+  var modal = document.createElement("div");
+  modal.id = "moncadRecoveryPicker";
+  modal.setAttribute("role", "dialog");
+  modal.setAttribute("aria-modal", "true");
+  modal.setAttribute("aria-labelledby", "moncadRecoveryPickerTitle");
+  modal.style.cssText =
+    "position:fixed;inset:0;z-index:10040;display:flex;align-items:center;" +
+    "justify-content:center;padding:18px;background:rgba(0,0,0,.78);";
 
-  moncadLoadProjectData(latest);
-  moncadProjectStatus("Recovery snapshot loaded.");
+  var panel = document.createElement("div");
+  panel.style.cssText =
+    "box-sizing:border-box;width:min(620px,100%);max-height:82vh;overflow:auto;" +
+    "padding:20px;background:#14243a;color:#fff;border:1px solid #c7a35a;" +
+    "border-radius:12px;box-shadow:0 18px 60px rgba(0,0,0,.45);";
+
+  var heading = document.createElement("h2");
+  heading.id = "moncadRecoveryPickerTitle";
+  heading.textContent = "RECOVER A PROJECT";
+  heading.style.cssText = "margin:0 0 8px;color:#d8b56c;font-size:20px;";
+
+  var intro = document.createElement("p");
+  intro.textContent = "Choose the interrupted project you want to restore. Each snapshot is kept separate.";
+  intro.style.cssText = "margin:0 0 14px;line-height:1.45;";
+
+  var list = document.createElement("div");
+  list.id = "moncadRecoverySnapshotList";
+
+  entries.forEach(function(entry) {
+    var snapshot = entry.snapshot;
+    var card = document.createElement("div");
+    card.style.cssText =
+      "display:flex;gap:12px;align-items:center;justify-content:space-between;" +
+      "flex-wrap:wrap;padding:12px;margin:9px 0;background:#20334c;" +
+      "border:1px solid #52657b;border-radius:8px;";
+
+    var details = document.createElement("div");
+    details.style.cssText = "flex:1;min-width:180px;";
+
+    var name = document.createElement("strong");
+    name.textContent = snapshot.name || "Untitled Project";
+    name.style.cssText = "display:block;overflow-wrap:anywhere;";
+
+    var meta = document.createElement("div");
+    var date = new Date(snapshot.updatedAt);
+    meta.textContent =
+      "Last snapshot: " + (Number.isNaN(date.getTime()) ? "Unknown" : date.toLocaleString()) +
+      " · " + snapshot.elements.length + " drawing elements";
+    meta.style.cssText = "margin-top:5px;color:#c4ceda;font-size:12px;";
+
+    var restore = document.createElement("button");
+    restore.type = "button";
+    restore.textContent = "Recover This Project";
+    restore.setAttribute("data-recovery-id", entry.id);
+    restore.style.cssText =
+      "padding:9px 12px;border:1px solid #d8b56c;border-radius:6px;" +
+      "background:#d8b56c;color:#14243a;font-weight:700;cursor:pointer;";
+    restore.addEventListener("click", function() {
+      moncadLoadProjectData(snapshot);
+      modal.remove();
+      moncadProjectStatus("Recovered '" + (snapshot.name || "Untitled Project") + "'.");
+    });
+
+    details.appendChild(name);
+    details.appendChild(meta);
+    card.appendChild(details);
+    card.appendChild(restore);
+    list.appendChild(card);
+  });
+
+  var footer = document.createElement("div");
+  footer.style.cssText = "display:flex;justify-content:flex-end;margin-top:16px;";
+
+  var cancel = document.createElement("button");
+  cancel.type = "button";
+  cancel.id = "moncadCancelRecovery";
+  cancel.textContent = "Cancel";
+  cancel.style.cssText =
+    "padding:9px 16px;border:1px solid #8291a4;border-radius:6px;" +
+    "background:transparent;color:#fff;cursor:pointer;";
+  cancel.addEventListener("click", function() { modal.remove(); });
+
+  footer.appendChild(cancel);
+  panel.appendChild(heading);
+  panel.appendChild(intro);
+  panel.appendChild(list);
+  panel.appendChild(footer);
+  modal.appendChild(panel);
+  modal.addEventListener("click", function(event) {
+    if (event.target === modal) modal.remove();
+  });
+  document.body.appendChild(modal);
+  cancel.focus();
 }
 
 /* ---------- PROJECT LIST WINDOW ---------- */
