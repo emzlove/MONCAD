@@ -1284,7 +1284,7 @@ try {
           afterRename.length===1 && afterRename[0].name==="Saved Original";
         window.prompt = () => "Unsaved Duplicate";
         moncadDuplicateProject();
-        const afterDuplicate = JSON.parse(originalSetItem.call(localStorage,key)||"[]");
+        const afterDuplicate = JSON.parse(localStorage.getItem(key)||"[]");
         duplicateActiveStateUnchanged = moncadProjectManager.currentProjectId===project.id &&
           moncadProjectManager.currentProjectName==="Saved Original";
         duplicateLibraryUnchanged = afterDuplicate.length===1 &&
