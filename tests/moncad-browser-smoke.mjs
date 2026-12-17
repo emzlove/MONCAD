@@ -1043,6 +1043,82 @@ try {
   }
 
 
+  const projectRecordIntegritySetup = await page.evaluate(() => {
+    const key = moncadProjectManager.storageKey;
+    return {
+      key,
+      previous: {
+        library: localStorage.getItem(key),
+        recovery: localStorage.getItem(monadRecoveryKey = moncadProjectManager.recoveryKey),
+        versions: localStorage.getItem(moncadProjectManager.versionKey),
+        id: moncadProjectManager.currentProjectId,
+        name: moncadProjectManager.currentProjectName,
+        elements: elements.slice()
+      }
+    };
+  });
+  try {
+    const recordIntegrity = await page.evaluate(() => {
+      const key = moncadProjectManager.storageKey;
+      const make = (id,name,marker) => ({
+        id,name,createdAt:"2026-01-01T00:00:00.000Z",
+        updatedAt:"2026-12-17T00:00:00.000Z",
+        elements:[{id:marker,type:"line"}]
+      });
+      localStorage.setItem(key,JSON.stringify([
+        make("duplicate-project","Older duplicate","older-line"),
+        null,
+        {name:"Missing ID",elements:[]},
+        make("keep-project","Keep Project","keep-line"),
+        {id:"wrong-elements",name:"Wrong elements",elements:{}},
+        make("duplicate-project","Latest duplicate","latest-line"),
+        "not-a-project"
+      ]));
+      const normalized = moncadGetProjectLibrary();
+      const ids = normalized.map(project=>project.id);
+      const duplicate = normalized.find(project=>project.id==="duplicate-project");
+      const kept = normalized.find(project=>project.id==="keep-project");
+      const validRecordsOnly = normalized.every(project =>
+        project && typeof project.id==="string" && project.id.trim() &&
+        Array.isArray(project.elements)
+      );
+      const latestDuplicateWon = duplicate?.name==="Latest duplicate" &&
+        duplicate.elements[0].id==="latest-line";
+      const projectId = "duplicate-project";
+      moncadProjectManager.currentProjectId = projectId;
+      moncadProjectManager.currentProjectName = "Updated Duplicate";
+      elements.splice(0,elements.length,{id:"updated-geometry",type:"line"});
+      const saveBefore = moncadSaveProjectLibrary(normalized);
+      moncadSaveManagedProject();
+      const stored = JSON.parse(localStorage.getItem(key)||"[]");
+      const storedMatches = stored.filter(project=>project.id===projectId);
+      const savedOnce = storedMatches.length===1 &&
+        storedMatches[0].name==="Updated Duplicate" &&
+        storedMatches[0].elements.length===1 &&
+        storedMatches[0].elements[0].id==="updated-geometry";
+      return {
+        ids,validRecordsOnly,latestDuplicateWon,keptValid:!!kept,
+        saveBefore,savedOnce,storedIds:stored.map(project=>project.id)
+      };
+    });
+    assert(recordIntegrity.validRecordsOnly && recordIntegrity.latestDuplicateWon &&
+      recordIntegrity.keptValid && recordIntegrity.saveBefore && recordIntegrity.savedOnce &&
+      recordIntegrity.ids.length===2 &&
+      new Set(recordIntegrity.storedIds).size===recordIntegrity.storedIds.length,
+      "Project library record integrity failed: "+JSON.stringify(recordIntegrity));
+    console.log("PASS: project library filters malformed and missing-ID records, keeps the latest duplicate ID, and saves one updated record per project.");
+  } finally {
+    await page.evaluate(({key,previous}) => {
+      if(previous.library===null)localStorage.removeItem(key); else localStorage.setItem(key,previous.library);
+      if(previous.recovery===null)localStorage.removeItem(moncadProjectManager.recoveryKey); else localStorage.setItem(moncadProjectManager.recoveryKey,previous.recovery);
+      if(previous.versions===null)localStorage.removeItem(moncadProjectManager.versionKey); else localStorage.setItem(moncadProjectManager.versionKey,previous.versions);
+      moncadProjectManager.currentProjectId=previous.id;
+      moncadProjectManager.currentProjectName=previous.name;
+      elements.splice(0,elements.length,...previous.elements);
+      renderCanvas();
+    },projectRecordIntegritySetup);
+  }
+
   /* Wait for the in-session recovery timer, then verify it wrote a recent
      snapshot without requiring a page close or reload. */
   await page.waitForTimeout(16000);
