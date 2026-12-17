@@ -1391,6 +1391,49 @@ try {
     },saveAsFailureSetup);
   }
 
+  /* Project Library dates must safely handle malformed and missing timestamps. */
+  const projectDateSetup = await page.evaluate(() => ({
+    key: moncadProjectManager.storageKey,
+    previous: localStorage.getItem(moncadProjectManager.storageKey)
+  }));
+  try {
+    const projectDateLabels = await page.evaluate(() => {
+      const key = moncadProjectManager.storageKey;
+      const makeProject = (id, updatedAt) => ({
+        id, name:id, createdAt:"2026-01-01T00:00:00.000Z",
+        updatedAt, roomCounter:0, elements:[{id:id+"-geometry",type:"line"}],
+        building:null, layers:[], activeLayer:"Walls"
+      });
+      localStorage.setItem(key, JSON.stringify([
+        makeProject("project-date-invalid", "not-a-date"),
+        makeProject("project-date-missing", undefined),
+        makeProject("project-date-valid", new Date().toISOString())
+      ]));
+      moncadBuildProjectWindow();
+      moncadRefreshProjectList();
+      return Array.from(document.querySelectorAll("#moncadProjectList > div")).map(row => ({
+        name: row.querySelector("strong")?.textContent,
+        date: row.querySelector("div")?.textContent
+      }));
+    });
+    const unknownProjectDates = projectDateLabels.filter(item =>
+      item.name === "project-date-invalid" || item.name === "project-date-missing"
+    );
+    assert(unknownProjectDates.length === 2 &&
+      unknownProjectDates.every(item => item.date === "Updated: Unknown") &&
+      projectDateLabels.some(item => item.name === "project-date-valid" &&
+        item.date.startsWith("Updated: ") && !item.date.includes("Unknown")),
+      "Project Library did not safely label invalid/missing dates or preserve valid dates: " +
+        JSON.stringify(projectDateLabels));
+    console.log("PASS: Project Library labels invalid and missing update dates as Unknown while formatting valid dates normally.");
+  } finally {
+    await page.evaluate(({key, previous}) => {
+      if (previous === null) localStorage.removeItem(key);
+      else localStorage.setItem(key, previous);
+      document.getElementById("moncadProjectWindow")?.remove();
+    }, projectDateSetup);
+  }
+
   /* Wait for the in-session recovery timer, then verify it wrote a recent
      snapshot without requiring a page close or reload. */
   await page.waitForTimeout(16000);
