@@ -1239,6 +1239,45 @@ try {
       "Recovery picker displayed invalid snapshots or hid valid ones: "+JSON.stringify(filteredRecoveryChoices));
     await page.locator("#moncadCancelRecovery").click();
     console.log("PASS: recovery picker excludes missing, malformed, and null snapshots while retaining valid project snapshots.");
+
+  const recoverySortSetup=await page.evaluate(() => {
+    const key=moncadProjectManager.recoveryKey;
+    const previous=localStorage.getItem(key);
+    const now=Date.now();
+    const makeSnapshot=(id,updatedAt)=>({
+      id,name:id,updatedAt,elements:[{id:id+"-element",type:"line"}]
+    });
+    localStorage.setItem(key,JSON.stringify({
+      "sort-old-valid":makeSnapshot("sort-old-valid",new Date(now-60000).toISOString()),
+      "sort-invalid-date":makeSnapshot("sort-invalid-date","not-a-date"),
+      "sort-new-valid":makeSnapshot("sort-new-valid",new Date(now).toISOString()),
+      "sort-missing-date":makeSnapshot("sort-missing-date",undefined)
+    }));
+    return {key,previous};
+  });
+  try {
+    await page.evaluate(() => handleMenuAction("Recover Work"));
+    const sortedRecoveryChoices=await page.locator("#moncadRecoverySnapshotList [data-recovery-id]").evaluateAll(nodes=>
+      nodes.map(node=>node.getAttribute("data-recovery-id"))
+    );
+    assert.deepEqual(sortedRecoveryChoices,
+      ["sort-new-valid","sort-old-valid","sort-invalid-date","sort-missing-date"],
+      "Recovery snapshots with invalid or missing dates were not placed after valid dated snapshots: "+JSON.stringify(sortedRecoveryChoices));
+    const unknownDateLabels=await page.locator("#moncadRecoverySnapshotList [data-recovery-id]").evaluateAll(nodes=>
+      nodes.filter(node=>/sort-invalid-date|sort-missing-date/.test(node.getAttribute("data-recovery-id")))
+        .map(node=>node.parentElement.textContent)
+    );
+    assert(unknownDateLabels.length===2 && unknownDateLabels.every(label=>label.includes("Last snapshot: Unknown")),
+      "Recovery picker did not label invalid or missing snapshot dates as Unknown: "+JSON.stringify(unknownDateLabels));
+    await page.locator("#moncadCancelRecovery").click();
+    console.log("PASS: recovery picker sorts valid snapshot dates newest-first and safely places invalid or missing dates last with an Unknown label.");
+  } finally {
+    await page.evaluate(({key,previous})=>{
+      if(previous===null)localStorage.removeItem(key);
+      else localStorage.setItem(key,previous);
+    },recoverySortSetup);
+  }
+
   } finally {
     await page.evaluate(({key,previous}) => {
       if(previous===null)localStorage.removeItem(key);
